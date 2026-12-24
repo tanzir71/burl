@@ -155,16 +155,37 @@ Run `cargo test --locked -p burl-term --test shells -- --ignored --nocapture` on
 
 Windows x64 with Rust 1.100.1 and Ubuntu 24.04.5 x64 under WSL2 with Rust 1.101.0 passed the locked workspace build and tests. Windows also passed strict Clippy, 312 Python reference cases, skill lint, 21 hidden native render stages, 43 local pages and 23 widths. The temporary Ubuntu distribution was removed. Apple Silicon passed `cargo check --workspace --locked --target aarch64-apple-darwin --features gpui_platform/runtime_shaders` from Windows using Zig 0.14.1 for C and C++. GPUI 0.3 gates its shader generator on the build host. To run that check, a separate local helper ran its header generator with cbindgen 0.28 and combined the generated header and GPUI Metal source. No substitute shader was used. This did not link or launch a Mac app.
 
-A simulated accessibility client read the composer, command, output and shortcut labels at 200%. Folding the block removed its hidden output. The native 200% run exposed stale hidden frames, overlapping labels and clipped actions. Forcing a fresh draw before capture and scaling row and panel space resolved the reviewed case. A real screen reader still needs to read a live command, its result and a confirmation dialog. Check focus and keyboard navigation on the target system.
+A simulated accessibility client read the composer, command, output and shortcut labels at 200%. Folding the block removed its hidden output. The native 200% run exposed stale hidden frames, overlapping labels and clipped actions. Forcing a fresh draw before capture and scaling row and panel space resolved the reviewed case. The [Linux screen reader test](#screen-reader-on-linux) now also checks the actual spoken messages.
 
 ```
 cargo test -p burl --bin burl --features render-check accessible_output
 cargo test -p burl --bin burl --features render-check rendered_restart -- --ignored --nocapture
 ```
 
+### Screen reader on Linux
+
+Orca 46.1 ran on a private Ubuntu 24.04.5 X11 desktop under WSL2 with Xvfb, Openbox, AT-SPI, Speech Dispatcher and eSpeak NG. Speech went to an isolated audio file. The test checked Orca's English speech log in order, starting at the end of the file when the test began. It used GPUI key events, Bash and a temporary database.
+
+- Orca read the composer label. After Bash ran `printf '%s%s\n' apri cot`, Ctrl Up read the command and its result, `apricot`. Ctrl Down followed by Ctrl Up read both again.
+- Orca read the memory plan, its read-only risk, Enter to run and Escape to cancel. Escape cancelled the plan before execution.
+- Orca announced “Hard to undo”, the question, the sample target, Control Enter to confirm and Escape to decline. Enter alone sent no reply. Escape sent a refusal. The high-risk prompt had no worker attached.
+
+The initial run exposed silent output and a missed confirmation when the accessibility node was reused. Burl now keeps the announcement areas mounted while keyboard focus stays in the composer. Only the active pane in the focused window announces selected output and questions.
+
+Repeat in a disposable desktop with an English Orca session and an isolated audio sink. Use a new private log and wait for Orca to say “Screen reader on” before starting the test. Debug logs can contain desktop text. Keep them out of personal sessions and source control.
+
+```sh
+export BURL_ORCA_LOG="$(mktemp)"
+orca --debug --debug-file="$BURL_ORCA_LOG" -e speech &
+# Once Orca is ready
+SHELL=/bin/bash cargo test --locked -p burl --bin burl --features render-check screen_reader -- --ignored --nocapture
+```
+
+This checks Orca's speech events. A person has yet to review pronunciation, pacing and navigation on the target desktop. Windows Narrator and macOS VoiceOver remain untested.
+
 ### Windows speed sample
 
-Run `cargo test --locked -p burl --bin burl --release --features render-check native_speed -- --ignored --nocapture`. The test uses a temporary database, one thread and Git for Windows cat. The Windows driver capped the first window at 43 rows. The following run used 80% text for a measured 80 by 50 grid. GPUI reported a 16.95 ms refresh interval, about 59 Hz.
+Run `cargo test --locked -p burl --bin burl --release --features render-check native_speed -- --ignored --nocapture`. The test uses a temporary database, one thread and Git for Windows cat. The Windows driver capped the first window at 43 rows. The initial benchmark used 80% text for a measured 80 by 50 grid. GPUI reported a 16.95 ms refresh interval, about 59 Hz.
 
 | Measurement | Observation |
 |---|---|
@@ -175,10 +196,29 @@ Run `cargo test --locked -p burl --bin burl --release --features render-check na
 | Working set sampled every 220 ms for the test process | 55.5 MB maximum during idle sampling, 84.0 MB maximum overall |
 | Workspace startup to prompt, excluding test process creation | 969 ms, including the shell. Separate PTY baseline 683 ms, difference 286 ms |
 
-These timings exclude physical input, compositor presentation and display scanout. They cannot qualify the 40 ms target on a 120 Hz display. The startup sample excludes process launch and uses a temporary store. Repeat a cold installed launch and the physical latency test on the target machine.
+After the launch change, a repeat used the same 80 by 50 grid. It read 100,014,015 bytes in 7.77 s with 507 event loop probes and 509 draws. The 10 ms timer had a 16.16 ms p95 and 16.55 ms maximum. Idle redraws stayed at zero. Thirty simulated keys to GPU readback took 4.07 ms median, 4.82 ms p95 and 17.83 ms maximum. The test child peaked at 107.34 MB across 45 working set samples taken about 220 ms apart, including seven idle samples with a 73.59 MB peak.
+
+These timings exclude physical input, compositor presentation and display scanout. Both connected monitors reported a maximum supported refresh rate of about 75 Hz. The 40 ms requirement on a physical 120 Hz display remains open.
+
+### Process launch to a rendered prompt
+
+Run `cargo test --locked -p burl --bin burl --release --features render-check launch_to_prompt -- --ignored --nocapture` on Windows. The parent starts a new optimized test process with an empty store, a temporary profile, welcome completed and updates disabled. The child enters Burl's normal startup code. The timer stops at a marker sent after the first integrated prompt, forced draw and GPU readback. A separate process times a PowerShell PTY without a window. Each set reverses the order for its middle pair. Profile cleanup happens outside the timed interval.
+
+Two of the first nine pairs exceeded 400 ms of overhead. Startup had been waiting for the graphics and text systems before starting PowerShell. The first workspace took 237–312 ms to initialize in the instrumented run. Burl now starts the focused pane's PTY after reading the saved workspace and resizes it when the window opens. The restart test uses three different directories and checks the last pane retains focus.
+
+| Three consecutive runs | Extra ms over the paired shell start, rounded |
+|---|---|
+| Original startup | 318, 375, 322 |
+| Repeat | 260, 488, 439 |
+| With workspace and prompt markers | 358, 362, 262 |
+| Starting the shell during window setup | 41, 76, 141 |
+| Repeat | 106, −62, 207 |
+| Final test with parent cleanup | 36, 52, 185 |
+
+All nine revised pairs were under 400 ms. The last three app launches took 908, 915 and 964 ms, including the shell. One shell-only process was slower than its paired app process, which illustrates run-to-run noise. This measures a fresh process and a hidden window. A cold installed launch with a visible window still needs verification.
 
 ### Still required before 0.2
 
 - Record seven days of ordinary use. Record dates, risk levels, questions, refusals and completion checks without saving commands or sensitive output. Any unprompted H, accepted X or unchecked success is a failure. Include the pending M1 hour and drag the window during a 100 MB transfer.
-- Run the native Mac build and real screen-reader checks and measure 120 Hz key-to-screen latency.
+- Build and launch on a Mac. Measure key-to-screen latency on a physical 120 Hz Windows display. Include desktop screen-reader navigation and installed startup in the manual review.
 - The [SignPath application](https://signpath.org/apply) offered GitHub Actions and GitLab CI/CD as the required build system. Burl builds locally and AGENTS.md rules out CI. No application or personal information was sent. The [signing page](https://tanzir71.github.io/burl/docs/signing/) and [privacy statement](https://tanzir71.github.io/burl/privacy/) are public. Resolve build eligibility before applying and review the [terms](https://signpath.org/terms) with the maintainer.
