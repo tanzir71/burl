@@ -138,12 +138,23 @@ impl Worker {
             ensure!(publishing, "Could not identify a supported project");
             return Ok(());
         };
-        let manager = string(route, "manager");
+        let mut manager = string(route, "manager");
         let mut install = string(route, "install");
         if route["classic"].is_string()
             && read(&folder.join("yarn.lock")).contains("yarn lockfile v1")
         {
             install = string(route, "classic");
+        }
+        let chosen = self
+            .directory
+            .as_ref()
+            .filter(|d| d.locked.is_empty())
+            .and_then(|d| d.apply(&Gate::new(cfg!(windows), "", ""), install, &self.sheet.line));
+        if let Some((cmd, why, swap)) = &chosen {
+            install = cmd;
+            manager = cmd.split_whitespace().next().context("Missing manager")?;
+            self.sheet.checks.push_str(why);
+            self.substituted = Some((cmd.clone(), swap.clone()));
         }
         self.b.vars["manager"] = manager.into();
         self.b.vars["install_cmd"] = install.into();

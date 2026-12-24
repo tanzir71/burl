@@ -204,6 +204,8 @@ impl Shell {
     pub(super) fn model_request(&self, line: &str) -> Request {
         let mut req = Request::new(line, &self.composer.folder);
         req.store = self.history.clone();
+        req.library = self.library.clone();
+        req.learning = self.learning;
         req.model = self.local.clone();
         req.router = self.router.clone();
         req.thread_id = self.thread_id;
@@ -237,6 +239,7 @@ impl Shell {
                 .collect::<Vec<_>>()
                 .join("\n")
         });
+        self.offers = text.lines().map(str::to_owned).collect();
         let _ = v.send.try_send(Command::Cancel);
         self.composer.set(text, w, cx);
         self.composer.message =
@@ -265,6 +268,7 @@ impl Shell {
         }
         let mut req = self.model_request(&line);
         if let Some(original) = self.editing_plan.take() {
+            req.offered = std::mem::take(&mut self.offers);
             req.edited = Some(line.lines().map(str::to_owned).collect());
             req.line = original;
         }
@@ -412,6 +416,7 @@ impl Shell {
             return true;
         }
         if self.editing_plan.is_some() && key == "escape" {
+            self.offers.clear();
             self.editing_plan = None;
             self.composer.set(String::new(), w, cx);
             return true;

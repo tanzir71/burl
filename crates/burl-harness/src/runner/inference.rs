@@ -166,7 +166,37 @@ impl<'a> Session<'a> {
     }
     pub fn resolve(&mut self) -> Result<(V, V)> {
         let req = self.request;
-        if req.error.is_some() || req.line.starts_with("/skill ") {
+        if req.error.is_none()
+            && req.edited.is_none()
+            && let Some(skill) = req.directory.as_ref().and_then(|d| {
+                d.personal.iter().find(|skill| {
+                    req.line
+                        .strip_prefix("/skill ")
+                        .is_some_and(|name| name.trim() == skill.id)
+                        || skill
+                            .recipe
+                            .as_ref()
+                            .and_then(|r| r["phrases"].as_array())
+                            .is_some_and(|a| {
+                                a.iter().any(|s| {
+                                    s.as_str()
+                                        .is_some_and(|p| p.eq_ignore_ascii_case(req.line.trim()))
+                                })
+                            })
+                })
+            })
+        {
+            let recipe = skill.recipe.clone().context(
+                "This skill has instructions only. Review SKILL.md before running any commands.",
+            )?;
+            self.sheet.personal = true;
+            self.sheet.source = format!(
+                "{} skill · review every step",
+                if skill.project { "Project" } else { "Personal" }
+            );
+            return Ok((recipe, json!({})));
+        }
+        if req.error.is_some() || req.line.starts_with("/skill ") && req.edited.is_none() {
             return super::resolve(req);
         }
         if let Some(lines) = &req.edited {
@@ -288,7 +318,8 @@ impl<'a> Session<'a> {
     }
     pub fn cache(&self) -> Option<Recall> {
         let req = self.request;
-        if self.plan.steps.is_empty() && self.plan.pick.is_none()
+        if self.plan.steps.iter().any(|step| step["habit"].is_string())
+            || self.plan.steps.is_empty() && self.plan.pick.is_none()
             || self.plan.steps.iter().any(|s| s["ask"].is_string())
             || !mask(&req.line, "").1.is_empty()
             || !mask(&self.plan.lines.join("\n"), "").1.is_empty()

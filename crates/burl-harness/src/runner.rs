@@ -38,6 +38,10 @@ pub fn typed_warning(line: &str, cwd: &str) -> bool {
 
 #[derive(Clone, Debug)]
 pub struct Request {
+    pub library: Option<crate::learning::Library>,
+    pub learning: bool,
+    pub offered: Vec<String>,
+    pub directory: Option<std::sync::Arc<crate::learning::Directory>>,
     pub router: crate::router::Router,
     pub thread_id: u64,
     pub last_block: Option<std::sync::Arc<burl_term::Block>>,
@@ -81,6 +85,10 @@ impl Request {
         Self {
             router: Default::default(),
             thread_id: 0,
+            library: None,
+            learning: false,
+            offered: vec![],
+            directory: None,
             last_block: None,
             model: None,
             store: None,
@@ -149,6 +157,8 @@ pub struct Row {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Sheet {
+    pub learned: Option<burl_core::taste::Habit>,
+    pub personal: bool,
     pub patch: bool,
     pub another_patch: bool,
     pub source: String,
@@ -365,6 +375,10 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     }
     sheet.title = text(&recipe["title"]);
     Ok(Worker {
+        directory: req.directory,
+        offered: req.offered,
+        observer: req.library.filter(|_| req.learning),
+        substituted: None,
         recall,
         _temp: temp,
         backups,
@@ -416,6 +430,13 @@ fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
             line
         });
     }
+    if let Some(lib) = &req.library {
+        match lib.inspect(&req.cwd) {
+            Ok(directory) => req.directory = Some(std::sync::Arc::new(directory)),
+            Err(e) if req.line.starts_with("/skill ") => return Err(e),
+            Err(_) => {}
+        }
+    }
     let mut worker = prepare(req, commands, events)?;
     let result = worker.execute().and_then(|message| {
         worker.backups.finish()?;
@@ -449,6 +470,10 @@ fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
 }
 
 struct Worker {
+    directory: Option<std::sync::Arc<crate::learning::Directory>>,
+    offered: Vec<String>,
+    observer: Option<crate::learning::Library>,
+    substituted: Option<(String, String)>,
     recall: Option<inference::Recall>,
     _temp: tempfile::TempDir,
     backups: restore::Backups,
@@ -583,7 +608,34 @@ impl Worker {
         Ok(result)
     }
     fn execute(&mut self) -> Result<String> {
-        self.prepare_project()?;
+        if !self.sheet.personal {
+            self.prepare_project()?;
+            if let Some((start, port)) = self.directory.as_ref().and_then(|d| d.server()) {
+                let allowed = |key: &str| {
+                    self.recipe["slots"][key]["from"]
+                        .as_array()
+                        .is_some_and(|a| a.iter().any(|v| v == "project"))
+                };
+                let consistent = self.b.vars["port"].is_null() || self.b.vars["port"] == port;
+                let mut used = false;
+                if allowed("start_cmd") && self.b.vars["start_cmd"].is_null() && consistent {
+                    self.b.vars["start_cmd"] = start.clone().into();
+                    used = true;
+                }
+                if allowed("port")
+                    && self.b.vars["port"].is_null()
+                    && self.b.vars["start_cmd"] == start
+                {
+                    self.b.vars["port"] = port.into();
+                    used = true;
+                }
+                if used {
+                    self.sheet
+                        .checks
+                        .push_str(&format!("  ·  Project memory · {start} on port {port}"))
+                }
+            }
+        }
         let mut recipe = self.recipe.clone();
         if let Some(then) = recipe["then"].as_str() {
             let next = json!({"title":self.b.raw(then)?,"both":then,"risk":"R"});
@@ -614,7 +666,11 @@ impl Worker {
             if !step["each"].is_null() || self.b.prepare(step, None).is_err() {
                 self.b.prepare(&json!({}), None)?;
             }
-            let line = self.command(step).ok().flatten().unwrap_or_default();
+            let line = if self.sheet.personal {
+                self.command(step)?.context("Missing skill command")?
+            } else {
+                self.command(step).ok().flatten().unwrap_or_default()
+            };
             let mut risk = Risk::declared(step);
             if !line.is_empty() {
                 risk.raise(self.risk(&line));
@@ -646,7 +702,8 @@ impl Worker {
                     State::Pending
                 },
                 hidden: step["hidden"] == true,
-                asks: step["do"] == "pick"
+                asks: self.sheet.personal
+                    || step["do"] == "pick"
                     || !step["ask"].is_null()
                     || risk.level >= Level::H
                     || risk.network
@@ -784,7 +841,19 @@ impl Worker {
             .as_str()
             .or_else(|| s[key].as_str())
             .context("No command for this shell")?;
-        self.b.fill(raw, self.mode()).map(Some)
+        let line = self.b.fill(raw, self.mode())?;
+        if self.sheet.personal {
+            let gate = Gate::new(cfg!(windows), "", "");
+            let parts = burl_core::written::parse(&gate, &line)?;
+            ensure!(
+                parts.len() == 1
+                    && !burl_core::written::listed("indirect", &gate.name(&parts[0].name))
+                    && !self.risk(&line).blocked(),
+                "Choose a single safe, direct program"
+            );
+            return Ok(Some(parts[0].line(cfg!(windows))?));
+        }
+        Ok(Some(line))
     }
     fn shell(&mut self, line: &str, s: &V) -> Result<String> {
         ensure!(
@@ -810,6 +879,31 @@ impl Worker {
             }
             Ok(())
         })?;
+        if let Some(lib) = &self.observer
+            && !self.undoing
+            && !self.cleaning
+            && !self.sheet.personal
+        {
+            let picked = self
+                .substituted
+                .as_ref()
+                .filter(|(cmd, _)| cmd == line)
+                .map(|(_, swap)| swap.as_str());
+            if s["written"].is_string() || picked.is_some() {
+                let offer = self
+                    .sheet
+                    .rows
+                    .iter()
+                    .position(|r| r.state == State::Running)
+                    .and_then(|i| self.offered.get(i))
+                    .map_or(line, String::as_str);
+                if let Ok(Some(h)) =
+                    lib.record(&cwd, offer, line, out.code, s["habit"].as_str().or(picked))
+                {
+                    self.sheet.learned = Some(h)
+                }
+            }
+        }
         let ok = s["ok_exits"]
             .as_array()
             .map_or(out.code == 0, |codes| codes.iter().any(|c| *c == out.code));

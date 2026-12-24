@@ -53,6 +53,9 @@ struct Shell {
     local: Option<burl_harness::models::Model>,
     history: Option<Store>,
     turns: Vec<burl_core::model::Turn>,
+    library: Option<burl_harness::learning::Library>,
+    learning: bool,
+    offers: Vec<String>,
     editing_plan: Option<String>,
     cached: Option<u64>,
     slow: usize,
@@ -220,6 +223,9 @@ impl Shell {
             local: None,
             history: None,
             turns: vec![],
+            library: None,
+            learning: false,
+            offers: vec![],
             editing_plan: None,
             cached: None,
             slow: 0,
@@ -613,6 +619,10 @@ fn main() {
     let storage = window::storage()
         .ok_or_else(|| anyhow::anyhow!("No local storage directory"))
         .and_then(|path| Store::start(&path.with_file_name("burl.db")));
+    let library = storage
+        .as_ref()
+        .ok()
+        .and_then(|(s, _, _)| burl_harness::learning::Library::system(s.clone()).ok());
     let folder = std::env::current_dir()
         .unwrap_or_default()
         .to_string_lossy()
@@ -659,6 +669,7 @@ fn main() {
             cx.new(|cx| {
                 let mut root = workspace::Workspace::new(window, cx, theme, save, folder, storage);
                 root.configure(settings, window, cx);
+                root.attach_library(library, cx);
                 root
             })
         })

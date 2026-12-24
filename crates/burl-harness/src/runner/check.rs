@@ -174,6 +174,19 @@ impl Plan {
             req.cwd.to_str().unwrap_or(""),
             home.to_str().unwrap_or(""),
         );
+        let swap = if req.edited.is_none() {
+            req.directory
+                .as_ref()
+                .and_then(|prefs| prefs.apply(&gate, raw, &req.line))
+        } else {
+            None
+        };
+        let raw = if let Some((line, why, _)) = &swap {
+            self.notes.push(why.clone());
+            line.as_str()
+        } else {
+            raw
+        };
         let mut pieces = written::parse(&gate, raw)?;
         let mut lines = vec![];
         let mut questions = vec![];
@@ -327,6 +340,9 @@ impl Plan {
         }
         for item in &outputs {
             self.created.insert(req.cwd.join(item));
+        }
+        if let Some((_, _, pair)) = &swap {
+            step["habit"] = pair.clone().into();
         }
         self.steps.push(step);
         self.lines.push(line);

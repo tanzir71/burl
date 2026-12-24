@@ -21,12 +21,14 @@ type Addition = Option<(Id, Arc<Block>)>;
 pub enum Cache {
     Recall,
     Help,
+    Events,
 }
 impl Cache {
     fn table(self) -> &'static str {
         match self {
             Self::Recall => "recall",
             Self::Help => "help",
+            Self::Events => "events",
         }
     }
 }
@@ -58,7 +60,7 @@ impl Store {
         }
         let db = Connection::open(path)?;
         let version: i32 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(version <= 3, "History needs a newer Burl");
+        ensure!(version <= 4, "History needs a newer Burl");
         db.execute_batch(
             "PRAGMA journal_mode=WAL;
             PRAGMA foreign_keys=ON;
@@ -69,7 +71,8 @@ impl Store {
             CREATE TABLE IF NOT EXISTS recall(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS help(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS usage(at INTEGER,model TEXT,input INTEGER,output INTEGER,cost REAL);
-            PRAGMA user_version=3;
+            CREATE TABLE IF NOT EXISTS events(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            PRAGMA user_version=4;
             COMMIT;",
         )?;
         let json: Option<String> = db
@@ -92,7 +95,7 @@ impl Store {
         let _ = self.0.send(Work::Read(id, before, tx));
         rx
     }
-    // The model worker is the only caller that waits for these reads.
+    // Only background workers wait for these reads.
     pub(crate) fn lookup(&self, table: Cache, key: String) -> Option<String> {
         let (tx, rx) = async_channel::bounded(1);
         self.0.send(Work::Lookup(table, key, tx)).ok()?;

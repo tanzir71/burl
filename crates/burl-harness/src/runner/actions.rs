@@ -81,7 +81,8 @@ impl Worker {
             let ask = s["ask"]
                 .as_str()
                 .filter(|_| !asked && (s["try_first"] != true || n == 1));
-            let must = self.single
+            let must = self.sheet.personal
+                || self.single
                 || self.review.contains(&i)
                 || risk.admin
                 || risk.network

@@ -74,6 +74,7 @@ impl Workspace {
         for pane in self.panes.values() {
             pane.update(cx, |shell, cx| {
                 shell.theme = t;
+                shell.learning = self.preferences.learn[0];
                 shell.composer.input.update(cx, |field, cx| {
                     field.set_editor_style(t.editor());
                     cx.notify();

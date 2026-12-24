@@ -21,6 +21,8 @@ use commands::{Action, Dialog};
 pub struct Workspace {
     theme: Theme,
     models: models::Local,
+    library: Option<burl_harness::learning::Library>,
+    observer: Option<Sender<Arc<burl_term::Block>>>,
     preferences: settings::Preferences,
     bindings: settings::Bindings,
     update: update_notice::Notice,
@@ -169,6 +171,8 @@ impl Workspace {
             writer: None,
             book,
             store,
+            library: None,
+            observer: None,
             error,
             panes: BTreeMap::new(),
             programs: Arc::default(),
@@ -207,6 +211,20 @@ impl Workspace {
             }
         }
     }
+    pub fn attach_library(
+        &mut self,
+        library: Option<burl_harness::learning::Library>,
+        cx: &mut Context<Self>,
+    ) {
+        self.library = library;
+        self.observer = self.library.as_ref().map(|lib| lib.observer());
+        for entity in self.panes.values() {
+            entity.update(cx, |s, _| {
+                s.library = self.library.as_ref().map(|lib| lib.thread());
+                s.learning = self.preferences.learn[0]
+            });
+        }
+    }
     fn active(&self) -> Entity<Shell> {
         self.panes[&self.book.current().focus].clone()
     }
@@ -228,6 +246,8 @@ impl Workspace {
                     s.router = self.models.router.clone();
                     s.thread_id = tid;
                     s.history = self.store.clone();
+                    s.library = self.library.as_ref().map(|lib| lib.thread());
+                    s.learning = self.preferences.learn[0];
                 });
                 cx.subscribe_in(&entity, w, move |this, entity, event: &PaneEvent, w, cx| {
                     if this.panes.get(&id) == Some(entity) {
@@ -401,6 +421,11 @@ impl Workspace {
                     }
                 }
                 let addition = if let PaneEvent::Block(block) = event {
+                    if self.preferences.learn[0]
+                        && let Some(tx) = &self.observer
+                    {
+                        let _ = tx.send(block.clone());
+                    }
                     p.last.clone_from(&block.command);
                     p.exit = block.exit;
                     t.updated = now();
