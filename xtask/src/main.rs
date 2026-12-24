@@ -88,6 +88,30 @@ fn markdown(path: impl AsRef<Path>) -> Result<String> {
     Ok(html)
 }
 
+// All rings share a single baseline. The four labelled outlines have
+// individual groups so the matching row can highlight the whole layer.
+fn rings() -> String {
+    let mut svg = String::from(r#"<svg class="rings" viewBox="0 0 300 300" aria-hidden="true">"#);
+    for (name, radius, x, y, lines) in [
+        ("model", 148, 239, 32, 11),
+        ("error", 100, 189, 106, 9),
+        ("skill", 62, 177, 180, 8),
+        ("shell", 28, 173, 254, 0),
+    ] {
+        svg.push_str(&format!(r#"<g class="{name}">"#));
+        for i in (1..=lines).rev() {
+            let r = radius - 4 * i;
+            svg.push_str(&format!(
+                r#"<circle class="grain" cx="150" cy="{}" r="{r}"/>"#,
+                298 - r
+            ));
+        }
+        svg.push_str(&format!(r#"<circle class="edge" cx="150" cy="{}" r="{radius}"/><path d="M{x} {y}H328"/><circle class="pin" cx="{x}" cy="{y}" r="2.5"/></g>"#, 298-radius));
+    }
+    svg.push_str("</svg>");
+    svg
+}
+
 fn build() -> Result<()> {
     fs::create_dir_all("docs/assets")?;
     fs::write("docs/.nojekyll", "")?;
@@ -113,7 +137,7 @@ fn build() -> Result<()> {
         css.push_str(&format!("  --site-{}: {v}px;\n", k.replace('_', "-")));
     }
     css.push_str("}\n");
-    for file in ["site", "preview", "skills"] {
+    for file in ["site", "preview", "home", "skills"] {
         css.push_str(&fs::read_to_string(format!("site/{file}.css"))?);
     }
     shared_bytes += css.len();
@@ -142,9 +166,12 @@ fn build() -> Result<()> {
             data.replace('<', "\\u003c")
         ));
     }
-    index = index.replace("@chips@", &chips).replace("@replays@", &runs);
+    index = index
+        .replace("@chips@", &chips)
+        .replace("@replays@", &runs)
+        .replace("@featured@", &skills::generate(&site)?)
+        .replace("@rings@", &rings());
     site.page("", "Burl — A native terminal in Rust", &index)?;
-    skills::generate(&site)?;
     for entry in fs::read_dir("site/docs")? {
         let path = entry?.path();
         if path.extension().is_some_and(|ext| ext == "md") {
@@ -181,6 +208,45 @@ fn build() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn homepage_sections_and_replays() {
+        let page = include_str!("../../site/index.html");
+        let mut remaining = page;
+        for section in [
+            "@chips@",
+            "@replays@",
+            "class=\"facts",
+            "@rings@",
+            "class=\"thread-demo",
+            "@featured@",
+            "class=\"comparison",
+            "id=\"get\"",
+        ] {
+            remaining = remaining
+                .split_once(section)
+                .unwrap_or_else(|| panic!("Missing or misplaced {section}"))
+                .1;
+        }
+        let diagram = rings();
+        assert_eq!(diagram.matches("<g ").count(), 4);
+        for layer in ["model", "error", "skill", "shell"] {
+            assert!(page.contains(&format!("<a class=\"{layer}\"")));
+            assert!(diagram.contains(&format!("<g class=\"{layer}\"")));
+        }
+        for run in ["project", "port", "undo", "space", "test"] {
+            let path =
+                Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../site/replays/{run}.json"));
+            let data: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+            let steps = data["steps"].as_array().unwrap();
+            assert_eq!(steps.is_empty(), data["needsModel"].is_string());
+            assert!(
+                steps
+                    .windows(2)
+                    .all(|w| w[0][0].as_u64().unwrap() < w[1][0].as_u64().unwrap())
+            );
+        }
+    }
+
     #[test]
     fn project_paths() {
         for link in [

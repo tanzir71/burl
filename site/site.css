@@ -24,6 +24,7 @@ header { border-bottom: 1px solid var(--line-soft) }
 body:has(.hero) header { border: 0 }
 header .wrap, header nav, header a, .actions, .button, .actions span { display: flex; align-items: center }
 header .wrap { height: 60px; justify-content: space-between }
+header nav, .actions .button { font-size: 13px }
 header nav { color: var(--text-muted); gap: 26px }
 header a { gap: 8px }
 .brand { color: var(--text-main) }
@@ -43,10 +44,10 @@ header .button { min-height: 30px }
 .chips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px }
 .chips button { white-space: nowrap; flex: none; line-height: 26px; padding: 0 10px; font-size: 13px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); color: var(--text-muted) }
 .chips [aria-pressed=true] { background: var(--bg-tint); border-color: var(--accent-glass); color: var(--accent-glass) }
-.showcase { margin-bottom: var(--site-section-padding) }
-#get, footer { border-top: 1px solid var(--line-soft) }
-#get .wrap { display: grid; grid-template-columns: var(--site-text-column) 1fr; gap: var(--site-gap); padding: var(--site-section-padding) 0 }
-#get p { margin-top: 14px }
+.showcase { margin-bottom: 44px }
+.feature, footer { border-top: 1px solid var(--line-soft) }
+.feature .wrap { display: grid; grid-template-columns: var(--site-text-column) 1fr; gap: var(--site-gap); padding: var(--site-section-padding) 0 }
+.feature p { margin-top: 14px }
 #get p a, .prose a, dl a:hover { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
 .platforms > div { display: grid; grid-template-columns: auto 30% 1fr; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); gap: 16px }
 .platforms > div:last-child { border-bottom: 1px solid var(--line-soft) }
@@ -77,18 +78,18 @@ footer small:last-child { grid-column: -2; text-align: right }
   .menu { display: grid; place-items: center; height: 40px; width: 40px; margin-right: -10px }
   .menu span { width: 15px; height: 1.5px; background: var(--text-muted); box-shadow: 0 5px var(--text-muted),0 -5px var(--text-muted) }
   .menu[aria-expanded=true] + nav { display: grid }
-  .hero { display: block; padding: 28px 0 20px }
+  .hero { display: block; padding: 28px 0 22px }
   .hero h1 { font: 600 36px/40px SUSE,sans-serif; letter-spacing: -.016em; margin-bottom: 12px }
   .hero p { font: inherit }
   .hero .actions { margin-top: 22px; gap: 20px }
-  .hero .button, #get .button { width: 100%; min-height: 44px }
+  .hero .actions .button, #get .button { font-size: 14px; width: 100%; min-height: 44px }
   .actions small { margin: 0 }
   .picker { margin-bottom: 22px }
   .chips button { line-height: 30px; padding: 0 11px }
   .showcase { margin-bottom: 48px }
-  #get .wrap { grid-template-columns: 1fr; gap: 24px; padding: 48px 0 }
-  .platforms > div { grid-template-columns: auto 1fr; gap: 8px }
-  .platforms button { grid-column: 1/-1 }
+  .feature .wrap { grid-template-columns: 1fr; gap: 24px; padding: 48px 0 }
+  footer nav, footer small:first-of-type { display: none }
+  footer small:last-child { grid-column: 1/-1; text-align: left }
   footer .wrap { grid-template-columns: 1fr 1fr; gap: 20px; padding: 32px 0 }
   footer section { grid-column: 1/-1 }
 }

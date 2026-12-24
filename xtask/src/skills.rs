@@ -307,7 +307,7 @@ fn count(s: &Skill) -> String {
     }
 }
 
-pub(super) fn generate(site: &Site) -> Result<()> {
+pub(super) fn generate(site: &Site) -> Result<String> {
     let skills = collect()?;
     fs::write("docs/skills.json", serde_json::to_string_pretty(&skills)?)?;
     let mut nav = String::from(
@@ -355,5 +355,25 @@ pub(super) fn generate(site: &Site) -> Result<()> {
         )?;
     }
     println!("Generated {} skill pages.", skills.len());
-    Ok(())
+    let mut featured = String::new();
+    for id in [
+        "free-port",
+        "undo-last-commit",
+        "set-up-repo",
+        "batch-convert",
+        "clean-disk",
+        "publish-pages",
+    ] {
+        let skill = skills
+            .iter()
+            .find(|s| s.id == id)
+            .with_context(|| format!("Missing featured skill {id}"))?;
+        featured.push_str(&format!(
+            r#"<a href="{}">{}<small>{}</small></a>"#,
+            skill.url,
+            escape(&skill.title),
+            count(skill)
+        ));
+    }
+    Ok(featured)
 }

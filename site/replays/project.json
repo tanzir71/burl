@@ -2,9 +2,9 @@
   "prompt": "get this project running",
   "title": "Set up plotlume",
   "folder": "plotlume",
-  "caption": "Set up a cloned repo, 4 blanks filled on this machine",
+  "caption": "Set up a cloned repo, no model used",
   "summary": "Stops for you at 3 of them",
-  "end": "Finished when localhost:5173 answers. Opening servers in a new tab comes from your taste.",
+  "end": "Finished when localhost:5173 answers.",
   "history": [
     [
       "ls",
@@ -71,7 +71,7 @@
     [
       2010,
       "waiting",
-      "Wait for an answer on port 5173",
+      "Check that port 5173 answers",
       "Wait for port 5173",
       "up to 30 s",
       "",

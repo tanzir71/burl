@@ -2,7 +2,7 @@
   <section class="hero">
     <h1 class="site-display">Type a command, or say what you want</h1>
     <div>
-      <p class="site-lead">A native terminal in development, with plans for threads, slash commands and small local models.</p>
+      <p class="site-lead">A native terminal with threads, slash commands and skills that check their work on your machine.</p>
       <div class="actions">
         <a class="button primary" href="#get"><span class="desktop">@icon:windows-logo@ Build from source</span><span class="phone">See how to install</span></a>
         <a class="button desktop" href="docs/">Read the docs</a>
@@ -13,7 +13,7 @@
   <section aria-label="Design previews" class="showcase">
     <div class="picker">
       <div class="chips" role="group" aria-label="Pick a design preview to replay">@chips@</div>
-      <small>Design previews · Pick one to replay it</small>
+      <small>Pick one to replay it</small>
     </div>
     <div class="window" data-theme="dark">
       <div class="threads">
@@ -28,7 +28,7 @@
         <div><span>3 h</span>Ubuntu<br><small>home folder</small></div>
         <div><span>5 h</span>Convert scans to WebP<br><small>rosid, main</small></div>
         <div class="shelves">Running &nbsp;1 @icon:caret-right@<br>Done &nbsp;43 @icon:caret-right@</div>
-        <div class="views">Taste &emsp; Skills &emsp; Models &emsp; Sync</div>
+        <div class="views">Skills &emsp; Settings</div>
       </div>
       <div class="terminal">
         <div class="rail">@icon:sidebar-simple@ <span data-project></span><span class="slash">/</span><strong data-title></strong>
@@ -41,11 +41,12 @@
           <div class="steps"></div>
           <div class="keys"><b class="run"><span></span><kbd>Enter</kbd></b><b class="desktop">One step at a time <kbd>S</kbd></b><b>Edit steps <kbd>E</kbd></b><strong class="desktop">Cancel &nbsp; <kbd>Esc</kbd></strong></div>
         </div>
+        <div class="needs-model" hidden><p></p><a class="button primary" href="skills/">Browse skills <kbd>Enter</kbd></a></div>
         <div class="outcome" aria-live="polite"></div>
         <div class="composer">
           <span class="desktop">Slash for commands &nbsp; <kbd>/</kbd></span>
           <span class="cursor"></span><span class="desktop">Type a command, or say what you want</span><span class="phone">Say what you want</span>
-          <div><span><img src="assets/ring-local-dark.svg" alt=""> qwen3.5:4b</span>@icon:folder-simple@ <span data-path></span> &emsp; @icon:git-branch@ main</div>
+          <div><span><img src="assets/ring-skill-dark.svg" alt=""> No model</span>@icon:folder-simple@ <span data-path></span> &emsp; @icon:git-branch@ main</div>
         </div>
       </div>
     </div>
@@ -54,11 +55,106 @@
     @replays@
     <noscript>Enable JavaScript to play these design previews.</noscript>
   </section>
+  <dl class="facts ui-body">
+    <div><dt>Built for</dt><dd>Windows</dd></div>
+    <div><dt>Shell</dt><dd>PowerShell</dd></div>
+    <div><dt>Requests</dt><dd>Local phrase matching</dd></div>
+    <div><dt>History</dt><dd>On this computer</dd></div>
+    <div><dt>Licence</dt><dd>Apache 2.0</dd></div>
+  </dl>
 </div>
-<section id="get"><div class="wrap">
+<section class="feature"><div class="wrap">
+  <div><h2 class="site-headline">It tries the smallest thing first</h2>
+    <p>Each request stops at the first ring that can settle it.<span class="desktop"> Commands, skills and known errors work without a model.</span></p>
+  </div>
+  <div class="layers">
+    @rings@
+    <div>
+      <div class="legend"><small>Layer</small><small>Action</small></div>
+      <a class="model" href="docs/skills/"><strong>Needs a model</strong> <code>fix the failing test</code><small>stops here</small><p>This version runs without a model</p></a>
+      <a class="error" href="docs/terminal/"><strong>Known errors</strong> <code>EADDRINUSE</code><small>offers a fix</small><p>See the offer in the failed command block</p></a>
+      <a class="skill" href="skills/free-port/"><strong>Skills</strong> <code>port 3000 is taken</code><small>shows steps</small><p>Tested steps, matched by phrase or error</p></a>
+      <a class="shell" href="docs/terminal/"><strong>Your shell</strong> <code>git status</code><small>as typed</small><p>A command is a command</p></a>
+    </div>
+  </div>
+</div></section>
+<section class="feature"><div class="wrap">
+  <div><h2 class="site-headline">Tabs that behave like threads</h2>
+    <p>They name themselves, move up when they need you and fold away when they do not.<span class="desktop"> The shortcuts are the ones you know from Warp.</span></p>
+  </div>
+  <div class="thread-demo">
+    <div class="example-list ui-body" data-theme="dark">
+      <div class="rail">@icon:mark@ @icon:sidebar-simple@</div>
+      <div class="search">@icon:magnifying-glass@ Search @icon:plus@</div>
+      <div class="selected"><small>now</small><strong>New thread</strong><p>ingle, main</p></div>
+      <div><small class="warn">● &nbsp; asks you</small><strong>Publish brew to Pages</strong><br>Push gh-pages? It goes public
+        <div class="answers"><b>Push</b> <span>Not now</span></div>
+      </div>
+      <div><small class="danger">■ &nbsp; stopped</small>Ship ingle 0.4.2<p>No signing certificate</p></div>
+      <div class="hover"><small>6 min</small>Keep tab order after restart<p>ingle, main</p></div>
+      <div class="fold">Running &nbsp;2 @icon:caret-down@</div>
+      <div class="job"><small>port 5173</small>plotlume dev</div>
+      <div class="job"><small>141 of 214</small>ingle tests</div>
+      <div class="fold">Done &nbsp;43 @icon:caret-down@</div>
+      <div><small>5 h</small>@icon:check@ Convert scans to WebP</div>
+      <div class="desktop"><small>Tue</small>@icon:check@ Tidy old branches</div>
+      <div class="desktop"><small>Mon</small>@icon:check@ Fix the tray icon</div>
+      <div class="desktop more">Show 40 more</div>
+      <div class="tools">Skills &emsp; Settings</div>
+    </div>
+    <dl class="notes desktop">
+      <dt>It names itself</dt><dd>After the first thing you run or ask.</dd>
+      <dt>Answer from the row</dt><dd>What waits for you goes to the top, with the question on it.</dd>
+      <dt>Hover for the rest</dt><dd>Folder, branch, panes and the last command.</dd>
+      <dt>Running folds up</dt><dd>Servers and long tests carry on without taking space.</dd>
+      <dt>Nothing is lost</dt><dd>Put a thread away and it stays searchable. It opens where it was.</dd>
+    </dl>
+  </div>
+</div></section>
+<section class="feature"><div class="wrap">
+  <div><h2 class="site-headline">Chains that know when to stop</h2>
+    <p>Each skill shows its steps, asks at the risky ones and ends with a check.<span class="desktop"> You can add stops before it runs.</span></p>
+  </div>
+  <div>
+    <div class="cleanup ui-body desktop" data-theme="dark">
+      <strong><img src="assets/ring-skill-dark.svg" alt=""> I'm out of space, clean something up</strong>
+      <div class="choices">
+        <div><strong>6.1 GB free now</strong> About 24.7 GB free after this</div>
+        <div><strong>Rebuilds itself</strong> Picked for you
+          <div><span>@icon:check@</span>Packages in 9 old projects <code>11.8 GB</code><small>Reinstall to bring back</small></div>
+          <div><span>@icon:check@</span>Docker build cache <code>3.7 GB</code><small>Rebuilt on next build</small></div>
+          <div><span>@icon:check@</span>npm cache <code>3.1 GB</code><small>Downloads again</small></div>
+        </div>
+        <div><strong>Your files</strong> Nothing picked. Look before you choose
+          <div><span></span>Large downloads, 4 files <code>9.2 GB</code><small>Goes to the Recycle Bin</small></div>
+          <div><span></span>Recycle Bin <code>2.4 GB</code><small class="danger">Cannot be brought back</small></div>
+          <div><span></span>Docker volumes, 2 databases <code>5.0 GB</code><small class="danger">Cannot be brought back</small></div>
+        </div>
+        <div class="review"><b>Clear 18.6 GB <kbd>Ctrl Enter</kbd></b><b>Show every path <kbd>Space</kbd></b><strong>Cancel <kbd>Esc</kbd></strong></div>
+      </div>
+    </div>
+    <nav class="featured ui-body" aria-label="Featured skills">@featured@</nav>
+  </div>
+</div></section>
+<section class="feature"><div class="wrap">
+  <div><h2 class="site-headline">Where it differs from Warp</h2>
+    <p class="desktop">Checked against Warp’s documentation on 24 December 2026. Burl is independent and has no connection to Warp.</p>
+  </div>
+  <table class="comparison ui-body">
+    <thead><tr><td></td><th scope="col">Burl</th><th scope="col">Warp</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First launch</th><td>Works offline</td><td><a href="https://docs.warp.dev/support-and-community/troubleshooting-and-support/using-warp-offline/">Requires a connection</a></td></tr>
+      <tr><th scope="row">Without a connection</th><td>Shell and local skills</td><td><a href="https://docs.warp.dev/support-and-community/troubleshooting-and-support/using-warp-offline/">Terminal after setup, no agent</a></td></tr>
+      <tr><th scope="row">Usage reports</th><td>None</td><td><a href="https://docs.warp.dev/support-and-community/privacy-and-security/privacy/">Controlled in privacy settings</a></td></tr>
+      <tr><th scope="row">Licence</th><td>Apache 2.0</td><td><a href="https://github.com/warpdotdev/warp#licensing">AGPL v3, with MIT for the UI framework</a></td></tr>
+    </tbody>
+  </table>
+</div></section>
+<section id="get" class="feature"><div class="wrap">
   <div><h2 class="site-headline">Get Burl</h2>
-  <p>There are no installers yet. <a href="docs/install/">Clone the repository</a> and build the Rust workspace. The replays show the planned interface.</p></div>
-  <div class="platforms">
+  <p class="desktop">There are no installers yet. <a href="docs/install/">Clone the repository</a> and build from source. Windows is the first supported platform.</p>
+  <p class="phone">Send this page to your computer to build Burl from source.</p></div>
+  <div class="platforms desktop">
     <div>@icon:windows-logo@<strong>Windows<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
     <div>@icon:apple-logo@<strong>macOS<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
     <div>@icon:linux-logo@<strong>Linux<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>

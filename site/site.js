@@ -94,6 +94,14 @@ function previews() {
     }
     const steps = find('.steps')
     steps.replaceChildren()
+    const message = find('.needs-model')
+    message.hidden = !run.needsModel
+    find('.sheet').hidden = !!run.needsModel
+    delete message.dataset.pending
+    if (run.needsModel) {
+      find('p', message).textContent = run.needsModel
+      reveal(message, 350)
+    }
     for (const [time, status, label, compact, code, risk, result] of run.steps) {
       const row = find('#step').content.firstElementChild.cloneNode(true)
       const [symbol, title, command, badge, state] = row.children
@@ -113,7 +121,7 @@ function previews() {
     }
     for (const node of all('.sheet .keys, .outcome')) {
       delete node.dataset.pending
-      reveal(node, run.steps.at(-1)[0] + 250)
+      reveal(node, (run.steps.at(-1)?.[0] ?? 350) + 250)
     }
   }
   chips.forEach((chip, i) => chip.onclick = () => {
