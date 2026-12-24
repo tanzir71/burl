@@ -44,6 +44,8 @@ pub struct Preferences {
     pub welcomed: bool,
     pub appearance: Appearance,
     pub updates: bool,
+    pub local_only: bool,
+    pub free_only: bool,
     pub learn: [bool; 4],
 }
 impl Default for Preferences {
@@ -52,6 +54,8 @@ impl Default for Preferences {
             welcomed: false,
             appearance: Appearance::System,
             updates: false,
+            local_only: false,
+            free_only: false,
             learn: [true, false, false, false],
         }
     }

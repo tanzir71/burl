@@ -42,7 +42,7 @@ Worth knowing, because the same traps wait in the Rust version.
 | Folder of another process on Windows through sysinfo | M4 | Show the name and command only, and undo in the thread's folder |
 | Windows-only lines: ports, processes, `icacls` | M4, one by one | Fix the line, set `tested.windows` |
 | Local model quality and prompt reuse | M6 results below | Keep slot validation and deterministic matching ahead of inference |
-| OpenRouter sign-in, limits, real cost | M7 | |
+| OpenRouter sign-in, limits, real cost | M7 isolated checks below | Live provider charge pending |
 | Two computers, same habit offline, both orders | M8 | |
 | zsh, fish, WSL, PowerShell 5.1 | M9 | Plain terminal without blocks |
 
@@ -96,3 +96,21 @@ Of the 17 drops, 10 values had no basis in the request or state (six invented pi
 The revised second request took about one eighth as long as the first. Cache reuse was partial. The ten reported prompt counts ranged from 1,426 to 1,576. A preliminary cold start exceeded 90 seconds, so loading now allows 300 seconds.
 
 Both completed 111-request runs used loopback only in sampled established TCP connections for the test and model processes (626 observations in 175 snapshots, then 222 in 59). The PC stayed online. This measures local operation with a preinstalled model and cannot rule out brief connections between samples. During the preliminary timeout the sampler counted 90 non-loopback observations without recording destinations, so their cause is unknown.
+
+## M7 on Windows, 25 December 2026
+
+The OpenRouter tests use a loopback HTTP server and a synthetic account. The callback test sent a wrong state before the correct one, checked the PKCE challenge against the verifier and exercised Windows Credential Manager using a unique temporary entry. Disconnect removed it. An explanation was declined and then approved, with only the masked command in the user message. SQLite recorded the simulated 22 input tokens, 7 output tokens and USD 0.002 charge. A second 200 response containing an error was rejected. All 12 masking cases went through the request builder. Changing either privacy switch invalidated a pending send.
+
+No real OpenRouter account or provider charge was used. **Live billing pending.** A live check needs an authorized account. Compare the send preview, returned charge, local usage and provider balance for one synthetic command. Revoke the test key afterward. The preview estimates input tokens and uses the output cap. The final cost comes from the response.
+
+The local Qwen model from M6 proposed a one-line arithmetic repair for each of three temporary Git repositories. Cargo, Node 24.24.0 and Python 3.13.17 unittest each passed the focused test and both tests together. Every undo recovered the original source including uncommitted text. The test driver permits only the expected synthetic change. Scripted cases also exercised refusal, a patch aimed at a test file and a repair that passed one test but broke another. The latter was restored before retrying. This sample checks the workflow on tiny functions. It cannot predict success on large projects.
+
+With OpenRouter disconnected, 16 native launches including the Models and patch screens passed. Sampling the render driver and its child processes found 26 TCP observations in 104 snapshots, all on loopback. A second run, including the local-only, free-only and usage controls, found 16 loopback observations in 93 snapshots and no external TCP connections. Separate tests watched a listening socket while disconnected and with local-only mode on. No connection arrived. Sampling alone cannot rule out shorter connections.
+
+To repeat the isolated checks, use these commands. The keychain test writes and removes a temporary entry. The final command needs the preinstalled model on the loopback listener in `OLLAMA_HOST`.
+
+```
+cargo test --locked -p burl-harness --lib router:: -- --include-ignored
+cargo test --locked -p burl-harness --test models repair:: -- --ignored --skip repair_with_qwen
+cargo test --locked -p burl-harness --test models repair::repair_with_qwen -- --ignored --exact
+```

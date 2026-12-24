@@ -4,6 +4,24 @@ use super::*;
 use burl_harness::runner::{Choice, Question, Row, Sheet, State};
 use gpui::{Bounds, WindowBounds};
 
+fn example_patch() -> Sheet {
+    use burl_core::risk::{Level, Risk};
+    Sheet{
+        line:"fix the failing test".into(),source:"Fix the failing test".into(),patch:true,another_patch:true,
+        goal:"all 214 tests pass. The count may not drop and test files stay as they are.".into(),
+        rows:[
+            ("Save a restore point","refs/burl/0412",State::Passed),
+            ("Run the tests","cargo test · 213 passed, 1 failed",State::Passed),
+            ("Find the first failure","session_restore::keeps_tab_order · src/session.rs:88",State::Passed),
+            ("Patch it on this machine","qwen3.5:4b",State::Failed),
+            ("Patch through OpenRouter","z-ai/glm-5.2 · 2100 tokens sent · 2 masked · USD 0.002",State::Passed)
+        ].into_iter().enumerate().map(|(i,(title,detail,state))|Row{
+            title:title.into(),detail:detail.into(),state,risk:Risk{network:i==4,..Default::default()},asks:false,hidden:false
+        }).collect(),
+        question:Some(Question{input:false,preview:false,choices:vec![],text:"Only src/session.rs changes. Run the selected test and the full suite?".into(),risk:Risk{level:Level::C,..Default::default()},target:"--- a/src/session.rs\n+++ b/src/session.rs\n@@ -86,3 +86,4 @@\n let order = saved.tabs.iter().map(|t| t.id);\n-for tab in open.values() {\n+for id in order {\n+    let Some(tab) = open.get(&id) else { continue };\n     strip.push(tab.clone());".into()}),
+        ..Default::default()
+    }
+}
 // Exercise the layout without measuring, clearing, or publishing any user data.
 fn example_sheet(done: bool) -> Sheet {
     if done {
@@ -116,6 +134,7 @@ fn rendered_restart() {
             "context",
             "exact",
             "written",
+            "patch",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -182,6 +201,7 @@ fn rendered_restart() {
             | "context"
             | "exact"
             | "written"
+            | "patch"
     );
     if !preview {
         assert_eq!(book.current().panes.len(), 3);
@@ -247,6 +267,15 @@ fn rendered_restart() {
             }
             if matches!(stage.as_str(), "models" | "context" | "exact") {
                 workspace.update(cx, |this, cx| {
+                    if stage == "models" {
+                        this.open_models("/local", w, cx);
+                        assert!(this.active().read(cx).router.account().local);
+                        this.remote_action("B", cx);
+                        this.remote_action("T", cx);
+                        assert!(this.active().read(cx).router.account().free);
+                        this.remote_action("T", cx);
+                        this.open_models("/usage", w, cx);
+                    }
                     this.open_models(
                         if stage == "models" {
                             "/model"
@@ -286,7 +315,11 @@ fn rendered_restart() {
                             shell.composer.message = Some("Waiting for you above".into());
                         }
                         shell.task = Some(run_sheet::RunView::new(
-                            example_sheet(stage == "done"),
+                            if stage == "patch" {
+                                example_patch()
+                            } else {
+                                example_sheet(stage == "done")
+                            },
                             send,
                         ));
                         cx.emit(PaneEvent::State);
@@ -322,6 +355,7 @@ fn rendered_restart() {
                     } else if preview {
                         let task = view.active().read(cx).task.as_ref().unwrap();
                         match stage.as_str() {
+                            "patch" => assert!(task.sheet.patch && !task.row_reply()),
                             "done" => assert!(task.sheet.undo && !task.active()),
                             "cleanup" => {
                                 assert_eq!(task.sheet.question.as_ref().unwrap().choices.len(), 6)
@@ -366,6 +400,7 @@ fn rendered_restart() {
                                             "models" => "../../target/burl-models.png",
                                             "context" => "../../target/burl-context.png",
                                             "exact" => "../../target/burl-exact.png",
+                                            "patch" => "../../target/burl-patch.png",
                                             "written" => "../../target/burl-written.png",
                                             "cleanup" => "../../target/burl-cleanup.png",
                                             "done" => "../../target/burl-done.png",

@@ -41,9 +41,9 @@ impl Pick {
             "explain" => "Explain a command without running it",
             "context" => "See exactly what the model would read",
             "compact" => "Shorten old outputs",
-            "model" => "Find or switch a local model",
+            "model" => "Select a local model or connect OpenRouter",
             "local" => "Only use this computer",
-            "usage" => "No paid models connected",
+            "usage" => "See tokens, spend and remaining credit",
             "trust" => "See when Burl asks",
             "redact" => "Known secrets are hidden automatically",
             _ => "Not available in this version",
@@ -173,7 +173,7 @@ impl Workspace {
             return;
         }
         let name = pick.name();
-        if matches!(name, "model" | "context" | "compact" | "local") {
+        if matches!(name, "model" | "context" | "compact" | "local" | "usage") {
             self.close_menu(w, cx);
             self.open_models(&format!("/{name}"), w, cx);
             return;
@@ -203,14 +203,11 @@ impl Workspace {
                 Pick::Skill(_) => s.request(format!("/skill {name}"), None, w, cx),
                 Pick::Slash("fix" | "undo") => {
                     if !s.handle_submit(&format!("/{name}"), w, cx) {
-                        s.composer.message = Some(
-                            if name == "fix" {
-                                "No known fix in the last block"
-                            } else {
-                                "Nothing to put back"
-                            }
-                            .into(),
-                        );
+                        if name == "fix" {
+                            s.request("/fix".into(), None, w, cx);
+                        } else {
+                            s.composer.message = Some("Nothing to put back".into());
+                        }
                     }
                 }
                 Pick::Slash("trust") => {

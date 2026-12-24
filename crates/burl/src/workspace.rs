@@ -225,6 +225,8 @@ impl Workspace {
                     cx.new(|cx| Shell::new(w, cx, self.theme, &p, self.programs.clone(), path));
                 entity.update(cx, |s, _| {
                     s.local = self.models.current.clone();
+                    s.router = self.models.router.clone();
+                    s.thread_id = tid;
                     s.history = self.store.clone();
                 });
                 cx.subscribe_in(&entity, w, move |this, entity, event: &PaneEvent, w, cx| {

@@ -1,4 +1,6 @@
 use super::*;
+#[path = "models_router.rs"]
+mod models_router;
 use burl_core::{
     InputMode,
     model::{ANSWER, Ask, DEFAULT_MODEL, LABELS, Prompt, WINDOW},
@@ -20,6 +22,11 @@ impl Page {
 }
 #[derive(Default)]
 pub(super) struct Local {
+    pub(super) router: burl_harness::router::Router,
+    paste: Option<burl_harness::router::SignIn>,
+    auth_id: u64,
+    signing: bool,
+    usage: Option<String>,
     pub(super) page: Option<Page>,
     pub(super) current: Option<Model>,
     servers: Vec<Server>,
@@ -150,7 +157,14 @@ impl Workspace {
             self.refresh_context(if name == "/compact" { "S" } else { "" }, cx);
         } else {
             self.models.page = Some(Page::Models);
-            if !query.is_empty() {
+            if name == "/local" {
+                if !self.preferences.local_only {
+                    self.remote_action("B", cx);
+                }
+                self.models.status = "Stay on this machine is on. No OpenRouter requests.".into();
+            } else if name == "/usage" {
+                self.remote_action("U", cx);
+            } else if !query.is_empty() {
                 if let Some(m) = self
                     .models
                     .servers
@@ -161,6 +175,9 @@ impl Workspace {
                 {
                     self.select_model(Some(m), cx);
                     self.models.status = "Model selected for this session.".into();
+                } else if self.models.router.choose(query) {
+                    self.models.status =
+                        format!("OpenRouter will offer {query} for one reviewed step.");
                 } else if ["http://", "localhost:", "127.", "[::1]:"]
                     .iter()
                     .any(|p| query.starts_with(p))
@@ -258,7 +275,10 @@ impl Workspace {
             let line = input.value().to_string();
             self.active()
                 .update(cx, |s, cx| s.composer.set(String::new(), w, cx));
-            if line.starts_with("/model") || line.starts_with("/context") {
+            if matches!(line.as_str(), "/local" | "/usage")
+                || line.starts_with("/model")
+                || line.starts_with("/context")
+            {
                 self.open_models(&line, w, cx);
             } else if page == Page::Models {
                 self.open_models(&format!("/model {line}"), w, cx);
@@ -270,7 +290,10 @@ impl Workspace {
         if input.value().is_empty()
             && page == Page::Models
             && k.modifiers.alt
-            && matches!(key, "d" | "5" | "6" | "7" | "8")
+            && matches!(
+                key,
+                "d" | "5" | "6" | "7" | "8" | "o" | "k" | "p" | "x" | "u" | "t" | "b" | "m"
+            )
         {
             self.model_action(&key.to_ascii_uppercase(), w, cx);
             return true;
@@ -289,7 +312,9 @@ impl Workspace {
     }
     fn model_action(&mut self, key: &str, w: &mut Window, cx: &mut Context<Self>) {
         match key {
+            "O" | "K" | "P" | "X" | "U" | "T" | "B" | "M" => self.remote_action(key, cx),
             "Esc" => {
+                self.cancel_login();
                 self.models.page = None;
                 self.active().update(cx, |s, cx| {
                     s.composer.message = None;
@@ -412,7 +437,10 @@ impl Workspace {
         let t = self.theme;
         let wide = a.w >= 810.;
         let button = |label: String, key: &'static str| {
-            let hint = if matches!(key, "D" | "5" | "6" | "7" | "8") {
+            let hint = if matches!(
+                key,
+                "D" | "5" | "6" | "7" | "8" | "O" | "K" | "P" | "X" | "U" | "T" | "B" | "M"
+            ) {
                 format!("Alt {key}")
             } else {
                 key.into()
@@ -508,6 +536,8 @@ impl Workspace {
         };
         if page == Page::Models {
             let selected = local.current.as_ref();
+            let account = local.router.account();
+            let remote_on = !account.local && account.balance.is_some();
             let mut table = panel();
             for (title, reason, detail, cost, icon) in [
                 (
@@ -540,8 +570,28 @@ impl Workspace {
                     ),
                     "local",
                 ),
+                (
+                    "OpenRouter",
+                    "After two local tries, or by request",
+                    if remote_on {
+                        account
+                            .selected
+                            .as_ref()
+                            .map_or_else(|| "No model".into(), |m| m.name.clone())
+                    } else {
+                        "Off".into()
+                    },
+                    if account.free {
+                        "Free only".into()
+                    } else {
+                        "Ask first".into()
+                    },
+                    "remote",
+                ),
             ] {
                 let asset = match (icon, t.light) {
+                    ("remote", true) => "remote-light.svg",
+                    ("remote", false) => "remote.svg",
                     ("local", true) => "local-light.svg",
                     ("local", false) => "local.svg",
                     ("skill", true) => "skill-light.svg",
@@ -684,6 +734,98 @@ impl Workspace {
                     )
                     .child(muted(format!("{} · {}", model.name, model.addr)));
             }
+            let mut remote = div().flex_1().min_w_0().child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .child(heading("OpenRouter"))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_color(rgb(t.colors.cursor))
+                            .child(if remote_on { "Connected" } else { "Off" }),
+                    )
+                    .when(account.balance.is_some(), |d| {
+                        d.child(button("Disconnect".into(), "X"))
+                    }),
+            );
+            if !account.local {
+                if let Some(b) = account.balance.as_ref() {
+                    remote = remote.child(
+                        row()
+                            .child(div().flex_1().child(format!(
+                                "USD {:.3} of {:.2} used · ends {}",
+                                b.usage, b.limit, b.expires
+                            )))
+                            .child(button("Refresh".into(), "K")),
+                    );
+                    if let Some(p) = account.selected.as_ref() {
+                        remote = remote.child(
+                            row()
+                                .child(div().flex_1().child(p.name.clone()).child(muted(format!(
+                                    "USD {:.3} in / {:.3} out per million",
+                                    p.input * 1e6,
+                                    p.output * 1e6
+                                ))))
+                                .child(button("Next".into(), "M")),
+                        );
+                    } else {
+                        remote = remote.child(muted("No eligible model is available.".into()));
+                    }
+                } else {
+                    remote = remote
+                        .child(
+                            row()
+                                .child(div().flex_1().child("USD 10 limit · 90 days"))
+                                .child(button("Sign in".into(), "O")),
+                        )
+                        .child(
+                            row()
+                                .flex_wrap()
+                                .child(button(
+                                    if local.paste.is_some() {
+                                        "Paste code"
+                                    } else {
+                                        "Use a code"
+                                    }
+                                    .into(),
+                                    "P",
+                                ))
+                                .child(button("Use saved key".into(), "K")),
+                        );
+                }
+                remote = remote
+                    .child(
+                        row()
+                            .child(div().flex_1().child("Never train on my data"))
+                            .child(muted("Always on".into())),
+                    )
+                    .child(
+                        row()
+                            .child(div().flex_1().child("Ask before sending"))
+                            .child(muted("Every time".into())),
+                    )
+                    .child(
+                        row()
+                            .child(div().flex_1().child("Keep it free"))
+                            .child(button(if account.free { "On" } else { "Off" }.into(), "T")),
+                    );
+            }
+            remote = remote
+                .child(
+                    row()
+                        .child(div().flex_1().child("Stay on this machine"))
+                        .child(button(if account.local { "On" } else { "Off" }.into(), "B")),
+                )
+                .child(
+                    row()
+                        .child(div().flex_1().child("Tokens and spend"))
+                        .child(button("Usage".into(), "U")),
+                );
+            if let Some(usage) = &local.usage {
+                remote = remote.child(div().pt(px(8.)).child(muted(usage.clone())));
+            }
             body = body
                 .child(table)
                 .child(
@@ -692,8 +834,8 @@ impl Workspace {
                         .flex()
                         .when(!wide, |d| d.flex_col())
                         .gap(px(if wide { 40. } else { 18. }))
-                        .child(servers)
-                        .child(choices),
+                        .child(servers.child(div().mt(px(16.)).child(choices)))
+                        .child(remote),
                 )
                 .child(
                     div()

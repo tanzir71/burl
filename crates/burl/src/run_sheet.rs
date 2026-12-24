@@ -9,6 +9,7 @@ pub struct RunView {
     send: async_channel::Sender<Command>,
     expanded: bool,
     editing: bool,
+    editing_patch: bool,
     review: Vec<usize>,
     checks: Vec<bool>,
     cursor: usize,
@@ -21,6 +22,7 @@ impl RunView {
             send,
             expanded: false,
             editing: false,
+            editing_patch: false,
             review: vec![],
             checks: vec![],
             cursor: 0,
@@ -51,7 +53,10 @@ impl RunView {
     }
     pub fn row_reply(&self) -> bool {
         self.sheet.question.as_ref().is_some_and(|q| {
-            !q.preview
+            !self.sheet.patch
+                && self.sheet.line != "/fix"
+                && !self.sheet.line.starts_with("/explain")
+                && !q.preview
                 && q.choices.is_empty()
                 && !q.risk.admin
                 && q.risk.level <= Level::C
@@ -141,6 +146,7 @@ impl RunView {
         };
         let base = match &self.sheet.question {
             Some(q) if !q.choices.is_empty() => 260.,
+            Some(q) if q.target.contains('\n') => 410.,
             Some(q) if !q.preview => 256.,
             _ if self.active() || self.expanded => 174.,
             _ => 94.,
@@ -199,6 +205,8 @@ impl Shell {
         let mut req = Request::new(line, &self.composer.folder);
         req.store = self.history.clone();
         req.model = self.local.clone();
+        req.router = self.router.clone();
+        req.thread_id = self.thread_id;
         req.programs = self.composer.programs.clone();
         req.last_block = self.blocks.entries.last().map(|b| b.block.clone());
         req.context.shell = self.title.clone();
@@ -207,6 +215,18 @@ impl Shell {
         req
     }
     fn edit_written(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if let Some(v) = self.task.as_mut()
+            && v.sheet.patch
+            && let Some(q) = &v.sheet.question
+        {
+            v.editing_patch = true;
+            self.composer.set(q.target.clone(), w, cx);
+            self.composer.message =
+                Some("Edit this diff · Enter reviews it again · Esc cancels".into());
+            self.composer.focus(w, cx);
+            cx.notify();
+            return;
+        }
         let Some(v) = self.task.take() else { return };
         self.editing_plan = Some(v.sheet.line.clone());
         let text = v.sheet.edit.clone().unwrap_or_else(|| {
@@ -237,7 +257,7 @@ impl Shell {
         }
         if matches!(
             line.split_whitespace().next(),
-            Some("/context" | "/model" | "/compact" | "/local")
+            Some("/context" | "/model" | "/compact" | "/local" | "/usage")
         ) {
             self.composer.set(String::new(), w, cx);
             cx.emit(PaneEvent::Models(line));
@@ -320,6 +340,16 @@ impl Shell {
         .detach();
     }
     pub fn handle_submit(&mut self, line: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if let Some(v) = self.task.as_mut()
+            && v.editing_patch
+        {
+            if !line.trim().is_empty() {
+                v.editing_patch = false;
+                v.answer(Command::Fill(line.into()));
+                self.composer.set(String::new(), w, cx);
+            }
+            return true;
+        }
         if self.editing_plan.is_some() {
             if !line.trim().is_empty() {
                 self.request(line.to_owned(), None, w, cx);
@@ -386,9 +416,22 @@ impl Shell {
             self.composer.set(String::new(), w, cx);
             return true;
         }
+        if let Some(v) = self.task.as_mut()
+            && v.editing_patch
+        {
+            if key == "escape" {
+                v.editing_patch = false;
+                self.composer.set(String::new(), w, cx);
+                self.composer.message = Some("Waiting for you above".into());
+                cx.notify();
+                return true;
+            }
+            return false;
+        }
         if key == "tab"
             && self.task.as_ref().is_some_and(|v| {
-                v.sheet.edit.is_some() && v.sheet.completed == Some(false)
+                v.sheet.patch
+                    || v.sheet.edit.is_some() && v.sheet.completed == Some(false)
                     || v.sheet.written && v.sheet.question.as_ref().is_some_and(|q| q.preview)
             })
         {
@@ -400,6 +443,18 @@ impl Shell {
         };
         let empty = self.composer.input.read(cx).value().is_empty();
         let waiting = v.sheet.question.is_some();
+        if waiting
+            && empty
+            && v.sheet.patch
+            && v.sheet.another_patch
+            && key == "r"
+            && !ctrl
+            && !m.alt
+        {
+            v.answer(Command::Another);
+            cx.notify();
+            return true;
+        }
         if key == "enter" && v.sheet.question.as_ref().is_some_and(|q| q.input) {
             return false;
         }
@@ -579,6 +634,7 @@ impl RunView {
                     match key {
                         "Alt V" | "Space" => view.expanded = !view.expanded,
                         "Alt U" => view.answer(Command::Undo),
+                        "R" => view.answer(Command::Another),
                         "S" => {
                             view.editing = false;
                             view.answer(Command::Single)
@@ -623,7 +679,11 @@ impl RunView {
                 ));
         } else if let Some(q) = q {
             let hard = q.risk.level == Level::H;
-            let label = if q.preview && s.written {
+            let label = if s.patch {
+                "Apply this change"
+            } else if q.risk.network && (s.line == "/fix" || s.line.starts_with("/explain")) {
+                "Send once"
+            } else if q.preview && s.written {
                 "Run"
             } else if q.input {
                 "Continue"
@@ -642,7 +702,13 @@ impl RunView {
                 true,
                 hard,
             ));
-            if q.preview && s.written {
+            if s.patch {
+                actions = actions
+                    .child(button("Edit it", "Tab", false, false))
+                    .when(s.another_patch, |d| {
+                        d.child(button("Ask for another", "R", false, false))
+                    });
+            } else if q.preview && s.written {
                 actions = actions.child(button("Edit", "Tab", false, false));
             } else if q.preview {
                 actions = actions
@@ -663,7 +729,11 @@ impl RunView {
             actions = actions.child(button("Choose a model", "Enter", true, false));
         } else if s.edit.is_some() && s.completed == Some(false) {
             actions = actions.child(button("Edit", "Tab", true, false));
-        } else if !s.source.starts_with("Asking ") && !disk && !q.is_some_and(|v| v.preview) {
+        } else if !s.patch
+            && !s.source.starts_with("Asking ")
+            && !disk
+            && !q.is_some_and(|v| v.preview)
+        {
             actions = actions.child(button(
                 if self.expanded {
                     "Hide details"
@@ -793,7 +863,9 @@ impl RunView {
                         .h(px(44.))
                         .border_b_1()
                         .border_color(rgb(t.soft))
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if s.written {
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if s.patch {
+                            "Check the change".into()
+                        } else if s.written {
                             "Command preview".into()
                         } else if input {
                             "One detail needed".into()
@@ -1061,7 +1133,38 @@ impl RunView {
                     );
                 }
             }
-            if let Some(q) = q.filter(|q| !q.preview && !choose) {
+            if let Some(q) = q.filter(|_| s.patch) {
+                let mut diff = div()
+                    .id("patch")
+                    .max_h(px(180.))
+                    .overflow_y_scroll()
+                    .font_family("Lilex")
+                    .text_size(px(t.small));
+                for line in q.target.lines().skip(2) {
+                    let color = if line.starts_with('+') {
+                        t.colors.cursor
+                    } else if line.starts_with('-') {
+                        t.hard
+                    } else {
+                        t.muted
+                    };
+                    diff = diff.child(
+                        div()
+                            .px(px(16.))
+                            .text_color(rgb(color))
+                            .bg(gpui::rgba((color << 8) | 20))
+                            .child(line.to_owned()),
+                    );
+                }
+                card = card.child(diff).child(
+                    div()
+                        .px(px(16.))
+                        .py(px(8.))
+                        .text_size(px(t.small))
+                        .text_color(rgb(t.muted))
+                        .child(q.text.clone()),
+                );
+            } else if let Some(q) = q.filter(|q| !q.preview && !choose) {
                 let (label, color) = risk_label(q.risk, t);
                 card = card.child(
                     div()
@@ -1077,6 +1180,9 @@ impl RunView {
                             div()
                                 .font_family("Lilex")
                                 .text_size(px(t.small))
+                                .id("review-text")
+                                .max_h(px(240.))
+                                .overflow_y_scroll()
                                 .child(q.target.clone()),
                         ),
                 );

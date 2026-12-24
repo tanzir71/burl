@@ -27,6 +27,7 @@ impl Workspace {
             }) => {
                 self.bindings = bindings;
                 self.preferences = prefs;
+                self.models.router.policy(prefs.local_only, prefs.free_only);
                 self.writer = Some(writer.clone());
                 cx.on_app_quit(move |_, _| {
                     let _ = writer.send(None);
