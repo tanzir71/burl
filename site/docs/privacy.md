@@ -6,11 +6,19 @@ GitHub Pages serves the files and receives normal web requests. Following a link
 
 ## The application
 
-Burl stores thread names, folders, commands, output and bookmarks in a local database. On Windows it lives in `%LOCALAPPDATA%\Burl`. Terminal output can include secrets. Putting a thread away keeps its history. Preferences are stored in `~/.burl/settings.toml`. The learning switches only record your choices in this version.
+Burl stores thread names, folders, commands, output and bookmarks in a local database. On Windows it lives in `%LOCALAPPDATA%\Burl`. Terminal output can include secrets. Putting a thread away keeps its history. Preferences are stored in `~/.burl/settings.toml`. The learning switches in Windows 0.1 only record your choices.
 
 Burl sends no usage reports and uploads no crashes. Commands you run can use the network. Review destinations and the steps marked “Leaves this machine” before approving a skill.
 
 Daily update checks are off initially. If you turn them on, Burl requests release metadata from GitHub and caches it locally. GitHub receives your IP address and ordinary request headers. Only choosing an update downloads its installer. No command history or project text is included. [Read about verification](../docs/signing/).
+
+## Learning and sync in the source build
+
+When learning is enabled, Burl keeps recent masked offers, commands and exits in the local database. Project habits and facts live inside the project under `.burl/taste` and `.burl/memory.md`. Check these files before committing a project. Global habits and personal skills live under `~/.burl`.
+
+Optional sources provide local suggestions when you open Taste. The preview counts entries in supported shell histories, up to 200 Git commits and 100 local branches, or up to 32 small Codex and Claude session files. Only recognized command fields in agent sessions contribute suggestions. These sources never count as successful runs.
+
+[Sync](../docs/settings/) requires a private GitHub repo you choose. The file list includes global preferences and vote counts, markers for forgotten preferences, computer names and personal skill files. History, project files, settings, models and credentials stay local. Recognized secrets and home paths are masked before the preview. Check your files for sensitive details the rules might miss. Git keeps the previous revisions even after you forget a preference.
 
 ## Local models in the source build
 

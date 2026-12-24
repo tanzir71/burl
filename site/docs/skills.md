@@ -19,3 +19,9 @@ On Windows, files marked for backup are copied under `%LOCALAPPDATA%\Burl\backup
 ## Test coverage
 
 The catalogue records where the commands ran. The Windows checks use PowerShell 7 and disposable projects. The Linux checks used the reference scripts. The test notes identify simulated services and pending live checks. No installation or background service is required to browse the catalogue.
+
+## Save a personal skill in the source build
+
+Run the same sequence of three to eight commands successfully five times in a project. Open `/taste`, then press K. Review the proposed files, including the blanks for changing arguments and each step’s risk. Press S to save to `~/.burl/skills`.
+
+A project’s `.burl/skills` takes precedence over your global copy with the same name. Open the personal list with K in Taste, select a saved routine and press Enter to review. Each command asks before it runs. Imported routines support visible, direct commands with a successful exit check. Built-in actions and hidden steps are reserved for the shipped catalogue. A Markdown-only skill is readable as instructions.

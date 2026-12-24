@@ -12,3 +12,5 @@ Type `/` in the composer. Keep typing to narrow the list. Use Up and Down to cho
 Choosing Run opens the [run sheet](../skills/). Some skills ask for missing details first. The final commands depend on the values you provide.
 
 The Windows 0.1 installer runs without a model. The [current source build](../models/) adds `/model`, `/context`, `/compact` and `/explain` for local models. In the source build, `/fix` can also propose and check a one-function repair. Use `/usage` for OpenRouter totals or `/local` to disable OpenRouter. The menu marks unavailable commands.
+
+The [source build](../settings/) also has `/taste` for preferences, `/learn` to teach a choice, `/forget` to select a habit for removal, `/memory` for project facts and `/sync` for private GitHub sync or offline export.

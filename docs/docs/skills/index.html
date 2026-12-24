@@ -39,6 +39,9 @@
 <p>On Windows, files marked for backup are copied under <code>%LOCALAPPDATA%\Burl\backups</code> for the life of the run sheet. If a backup would exceed 500 MB, Burl warns you and requires Ctrl Enter.</p>
 <h2>Test coverage</h2>
 <p>The catalogue records where the commands ran. The Windows checks use PowerShell 7 and disposable projects. The Linux checks used the reference scripts. The test notes identify simulated services and pending live checks. No installation or background service is required to browse the catalogue.</p>
+<h2>Save a personal skill in the source build</h2>
+<p>Run the same sequence of three to eight commands successfully five times in a project. Open <code>/taste</code>, then press K. Review the proposed files, including the blanks for changing arguments and each step’s risk. Press S to save to <code>~/.burl/skills</code>.</p>
+<p>A project’s <code>.burl/skills</code> takes precedence over your global copy with the same name. Open the personal list with K in Taste, select a saved routine and press Enter to review. Each command asks before it runs. Imported routines support visible, direct commands with a successful exit check. Built-in actions and hidden steps are reserved for the shipped catalogue. A Markdown-only skill is readable as instructions.</p>
 </article></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>

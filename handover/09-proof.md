@@ -43,7 +43,7 @@ Worth knowing, because the same traps wait in the Rust version.
 | Windows-only lines: ports, processes, `icacls` | M4, one by one | Fix the line, set `tested.windows` |
 | Local model quality and prompt reuse | M6 results below | Keep slot validation and deterministic matching ahead of inference |
 | OpenRouter sign-in, limits, real cost | M7 isolated checks below | Live provider charge pending |
-| Two computers, same habit offline, both orders | M8 | |
+| Two accounts, same habit offline, both orders | M8 passed on WSL with isolated Linux users | Review the per-computer counts |
 | zsh, fish, WSL, PowerShell 5.1 | M9 | Plain terminal without blocks |
 
 ## Numbers that are guesses
@@ -114,3 +114,13 @@ cargo test --locked -p burl-harness --lib router:: -- --include-ignored
 cargo test --locked -p burl-harness --test models repair:: -- --ignored --skip repair_with_qwen
 cargo test --locked -p burl-harness --test models repair::repair_with_qwen -- --ignored --exact
 ```
+
+## M8 on Windows and WSL, 25 December 2026
+
+The Windows tests used disposable profiles and a local bare Git repository. They covered stale approvals, masking, export, two versions of the same skill, changes held for the next thread and forgotten habits. Native GPUI rendered the learning notice, Taste, Memory and Sync with sample data. A first interactive run found an unexpected fourth pane. Two complete 20-stage runs passed with hidden windows. A separate Windows CLI check exported one skill into a new folder and rejected an invalid repository name.
+
+For the two-account test, the Linux musl harness ran in a temporary Alpine root under WSL. UID 2 and UID 65534 had separate homes and SQLite databases. Before either contacted the shared bare repo, each learned four edits from npm to pnpm and four for a different local choice. Each promoted two habits. A third habit and a handwritten memory stayed in the project. Both accounts ended with three global habits and exactly eight votes on the shared pair, with four per computer. A fresh repo and profiles gave the same result in the opposite order. Git 2.56.1 used the local filesystem. No live GitHub sync repository was created.
+
+Run `cargo test -p burl-harness --lib learning::` for the ordinary tests. For the account check, run the Linux test binary with `account_cycle --ignored --nocapture` as each user with a private temporary home. Set `BURL_DEVICE` to `desktop` or `laptop` and `BURL_TEST_REMOTE` to an empty shared bare repository on main. Set `BURL_STAGE` to `teach` for each account, then `sync` on A, B and A, then `verify` on both. Repeat with fresh homes and the reverse order.
+
+The source build offers suggestions from opted-in local histories. Git style counts are descriptive. Imported routines are limited to visible direct commands, checked one by one. Markdown-only skills are readable instructions. Sync covers global habits and personal skills. Model and settings sync remains off. See the [settings guide](../site/docs/settings.md) for the controls.

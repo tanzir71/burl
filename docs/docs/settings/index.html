@@ -30,7 +30,21 @@
 </div></header>
 <main><article class="prose"><h1>Settings</h1>
 <p>Press Ctrl comma or choose Settings at the bottom of the thread list. Press 1 to cycle between the system, dark and light appearances. Press 2 on Windows to switch daily update checks on or off. They start off. <a href="../signing/">How updates work</a>.</p>
-<p>The four learning switches record preferences for future versions. They do not import shell history, Git history or other agents’ sessions. On first run, Esc dismisses setup with all learning and updates off. After that, Esc discards changes and Enter saves them.</p>
+<p>On first run, Esc dismisses setup with all learning and updates off. After that, Esc discards changes and Enter saves them. Windows 0.1 only stores your selections. The features below need a <a href="../install/">source build</a>.</p>
+<h2>Taste and memory</h2>
+<p>Press Ctrl Shift L or type <code>/taste</code>. After four successful choices and a score of at least 0.80, Burl can start with the command you prefer. A failed command adds no vote. Each vote loses half its weight in 180 days. The list shows recent examples from this project and your weekly edit rate.</p>
+<ul>
+<li>Use Up and Down to select a habit. G applies it everywhere. Tab rewords the explanation. F forgets the choice permanently.</li>
+<li>Type <code>/learn</code>, then enter a pair such as <code>npm install &gt; pnpm install</code>. Your explicit request, project instructions and lockfiles take priority. Risk checks and approval prompts still apply.</li>
+<li>If two computers disagree, choose a direction with 1 or 2, or press 3 to let each follow its own history.</li>
+<li>Press P to pause learning from Burl commands. Shell history, Git history and agent sessions start off. In Settings press 4, 5 or 6 once to count and again to enable that source. Open Taste to review the patterns. Historical commands alone never activate a habit.</li>
+<li>Type <code>/memory</code> to see project facts. Tab edits, Shift Enter adds a line and Enter saves. For example, <code>Dev server is pnpm dev on port 3000</code> can fill in missing project details. Burl can append supported facts after three successful runs.</li>
+<li>Press K in Taste to review <a href="../skills/">personal skills</a>.</li>
+</ul>
+<h2>Private sync</h2>
+<p>Run <code>burl sync owner/burl-sync</code> in a terminal or open <code>/sync</code> and enter your private GitHub repository. Sign in through Git and GitHub CLI. When GitHub CLI is missing you must confirm privacy yourself. Automatic sync needs GitHub CLI.</p>
+<p>Review each file with the arrow keys. For a conflicting skill choose the version on this computer with 1 or the remote version with 2. After approval Burl checks at startup and hourly. A new file requires review. Open a new thread for synced preferences. D disconnects and leaves the local clone in place.</p>
+<p>To work without GitHub, press X in Sync and enter a new folder. Run <code>burl export my-skill</code> to copy a single personal skill into the current folder. Use <code>--to</code> to choose a new destination. <a href="../../privacy/">What leaves your computer</a>.</p>
 <h2>Shortcuts</h2>
 <p>Burl reads <code>~/.burl/settings.toml</code> at startup. Put overrides in a keys table. The left side is the original shortcut and the right side is its replacement.</p>
 <pre><code class="language-toml">[keys]
