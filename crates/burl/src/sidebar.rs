@@ -452,6 +452,7 @@ impl Workspace {
                 .h(px(40.))
                 .border_t_1()
                 .border_color(rgb(t.soft))
+                .child(self.footer_link("Skills", "⇧ Ctrl K", Skills, cx))
                 .child(self.footer_link("Settings", "Ctrl ,", Settings, cx)),
         )
     }
@@ -792,6 +793,19 @@ impl Render for Workspace {
                     cx,
                 )),
             );
+        }
+        if footer
+            && let Some(picker) = self.picker(
+                Area {
+                    x: left,
+                    y: height - bottom,
+                    w: width - left,
+                    h: bottom - t.bar,
+                },
+                cx,
+            )
+        {
+            root = root.child(picker);
         }
         if let Some(p) = self.draft {
             root = root.child(self.preferences_view(

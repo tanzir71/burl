@@ -11,6 +11,7 @@ pub(super) enum Dialog {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
     Settings,
+    Skills,
     New,
     Away(Id),
     BringBack,
@@ -36,6 +37,10 @@ impl Workspace {
             return;
         }
         match a {
+            Skills => {
+                self.open_skills(w, cx);
+                return;
+            }
             Settings => {
                 self.activate(w, cx);
                 self.draft = Some(self.preferences);
@@ -150,6 +155,9 @@ impl Workspace {
             }
             return true;
         }
+        if self.picker_key(k, w, cx) {
+            return true;
+        }
         if self.active().read(cx).frame.modes.alternate
             && ctrl
             && !m.shift
@@ -192,6 +200,7 @@ impl Workspace {
             "w" if ctrl && (m.shift || mac) => Away(t.id),
             "d" if ctrl && (m.shift || mac) => Split(Axis::Right),
             "e" if ctrl && m.shift => Split(Axis::Down),
+            "k" if ctrl && m.shift => Skills,
             "," if ctrl => Settings,
             "p" if ctrl && m.shift => Show(Dialog::Palette),
             "b" if ctrl && !m.alt => Toggle,
@@ -348,6 +357,7 @@ impl Workspace {
         match self.dialog {
             Some(Dialog::Palette) => [
                 ("New thread", "Ctrl Shift T", New),
+                ("Skills", "Ctrl Shift K", Skills),
                 ("Settings", "Ctrl ,", Settings),
                 ("Search threads", "", Show(Dialog::Search)),
                 ("Rename thread", "", Show(Dialog::Rename(t.id))),

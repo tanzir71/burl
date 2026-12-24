@@ -222,6 +222,9 @@ pub struct Composer {
     pub message: Option<String>,
     pub filter: Option<(usize, String)>,
     pub cycle: Vec<String>,
+    pub menu_index: usize,
+    pub detail_scroll: gpui::ScrollHandle,
+    pub return_draft: Option<String>,
 }
 impl Composer {
     pub fn new<T: 'static>(t: Theme, window: &mut Window, cx: &mut Context<T>) -> Self {
@@ -247,6 +250,9 @@ impl Composer {
             repo: String::new(),
             filter: None,
             cycle: Vec::new(),
+            menu_index: 0,
+            detail_scroll: Default::default(),
+            return_draft: None,
         }
     }
     pub fn focus(&self, w: &mut Window, cx: &mut App) {
@@ -262,6 +268,8 @@ impl Composer {
         });
     }
     pub fn changed(&mut self) {
+        self.menu_index = 0;
+        self.detail_scroll.set_offset(Default::default());
         self.cycle.clear();
         self.history.index = None;
         self.message = None;
@@ -312,6 +320,10 @@ impl Composer {
             )
         } else if lines > 1 {
             (format!("{lines} lines"), "Enter")
+        } else if value.starts_with("/skill ") {
+            ("Type to filter".into(), "Enter")
+        } else if value.starts_with('/') && !value[1..].contains('/') && self.forced.is_none() {
+            ("Paths like /usr/bin still work".into(), "Enter")
         } else if request {
             (
                 "Reads as a request. Ctrl I runs it as typed".into(),

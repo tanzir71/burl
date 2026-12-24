@@ -29,6 +29,7 @@ use std::{cell::Cell, sync::Arc};
 use window::{Icons, Theme};
 
 enum PaneEvent {
+    Skills,
     View,
     State,
     Closed,

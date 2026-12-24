@@ -6,6 +6,8 @@ use std::{collections::BTreeMap, sync::mpsc::Sender, time::Duration};
 
 #[path = "commands.rs"]
 mod commands;
+#[path = "picker.rs"]
+mod picker;
 #[path = "preferences.rs"]
 mod preferences;
 #[path = "sidebar.rs"]
@@ -291,6 +293,11 @@ impl Workspace {
                 });
                 self.book.open(was);
                 self.activate(w, cx);
+            }
+            PaneEvent::Skills => {
+                if current && t.focus == id {
+                    self.open_skills(w, cx);
+                }
             }
             PaneEvent::Focus => {
                 if !current {

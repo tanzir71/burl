@@ -105,6 +105,7 @@ pub struct Row {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Sheet {
+    pub needs_model: bool,
     pub line: String,
     pub title: String,
     pub rows: Vec<Row>,
@@ -128,6 +129,17 @@ pub enum Event {
     },
     Runtime(String),
 }
+#[derive(Debug)]
+struct NeedsModel;
+impl std::fmt::Display for NeedsModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(
+            "No skill matched. This request needs a model, which this version doesn’t include.",
+        )
+    }
+}
+impl std::error::Error for NeedsModel {}
+
 pub fn start(request: Request) -> (Sender<Command>, Receiver<Event>) {
     let (send, commands) = async_channel::unbounded();
     let (events, recv) = async_channel::unbounded();
@@ -137,6 +149,7 @@ pub fn start(request: Request) -> (Sender<Command>, Receiver<Event>) {
             let _ = events.try_send(Event::Sheet(Sheet {
                 line,
                 completed: Some(false),
+                needs_model: e.is::<NeedsModel>(),
                 message: e.to_string(),
                 ..Sheet::default()
             }));
@@ -167,8 +180,11 @@ fn resolve(req: &Request) -> Result<(V, V)> {
     if let Some(data) = from_error {
         return Ok(data);
     }
-    let found = catalog::match_request(&req.line)
-        .context("Could not work this out. Try other words, or /skill.")?;
+    if let Some(id) = req.line.strip_prefix("/skill ") {
+        let skill = catalog::skill(id.trim()).context("No such skill")?;
+        return Ok((skill.clone(), json!({})));
+    }
+    let found = catalog::match_request(&req.line).ok_or(NeedsModel)?;
     let skill = catalog::skill(string(&found, "skill")).context("Missing skill")?;
     Ok((skill.clone(), found["slots"].clone()))
 }
@@ -219,11 +235,30 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         }
         if slots[key].is_null()
             && s["optional"] != true
-            && let Some(prompt) = s["ask"].as_str()
+            && s["type"] != "command"
+            && (s["ask"].is_string()
+                || (req.line.starts_with("/skill ")
+                    && (recipe["group"] != "chain"
+                        || s["from"].as_array().is_some_and(|a| {
+                            a.iter().any(|v| v == "ask") && !a.iter().any(|v| v == "project")
+                        }))))
         {
+            let prompt = s["ask"].as_str().map(str::to_owned).unwrap_or_else(|| {
+                let choices = s["choices"].as_array().map(|a| {
+                    a.iter()
+                        .filter_map(V::as_str)
+                        .collect::<Vec<_>>()
+                        .join(" or ")
+                });
+                format!(
+                    "Enter {}{}",
+                    key.replace('_', " "),
+                    choices.map(|list| format!(" ({list})")).unwrap_or_default()
+                )
+            });
             let question = Question {
                 input: true,
-                text: prompt.into(),
+                text: prompt,
                 preview: false,
                 choices: vec![],
                 target: String::new(),
@@ -238,7 +273,8 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
             loop {
                 match commands.recv_blocking()? {
                     Command::Fill(value) if !value.trim().is_empty() => {
-                        slots[key] = value.trim().into();
+                        slots[key] = catalog::input_value(s, &value)
+                            .with_context(|| format!("Invalid value for {key}"))?;
                         break;
                     }
                     Command::No | Command::Cancel => bail!("Stopped"),
@@ -743,5 +779,36 @@ impl Worker {
             }
             thread::sleep(Duration::from_millis(s["every_ms"].as_u64().unwrap_or(500)));
         }
+    }
+}
+
+#[cfg(test)]
+mod picker_tests {
+    use super::*;
+    #[test]
+    fn direct_pick_asks_for_required_fields_and_stops_on_no() {
+        let dir = tempfile::tempdir().unwrap();
+        for skill in ["free-port", "batch-convert", "find-file"] {
+            let (tx, rx) = start(Request::new(format!("/skill {skill}"), dir.path()));
+            let Event::Sheet(sheet) = rx.recv_blocking().unwrap() else {
+                panic!()
+            };
+            assert!(sheet.question.unwrap().input);
+            tx.send_blocking(Command::No).unwrap();
+            let Event::Sheet(sheet) = rx.recv_blocking().unwrap() else {
+                panic!()
+            };
+            assert_eq!(sheet.completed, Some(false));
+            assert!(!sheet.needs_model);
+        }
+    }
+    #[test]
+    fn unmatched_request_does_not_run_a_command() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_, rx) = start(Request::new("fix the failing test", dir.path()));
+        let Event::Sheet(sheet) = rx.recv_blocking().unwrap() else {
+            panic!()
+        };
+        assert!(sheet.needs_model && sheet.rows.is_empty() && sheet.question.is_none());
     }
 }

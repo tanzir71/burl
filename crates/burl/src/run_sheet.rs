@@ -332,9 +332,11 @@ impl Shell {
             return false;
         }
         if !v.active() {
-            if empty && m.alt && key == "u" && v.sheet.undo {
+            if empty && key == "enter" && !m.shift && v.sheet.needs_model {
+                cx.emit(PaneEvent::Skills);
+            } else if empty && m.alt && key == "u" && v.sheet.undo {
                 v.answer(Command::Undo);
-            } else if empty && m.alt && key == "v" {
+            } else if empty && m.alt && key == "v" && !v.sheet.needs_model {
                 v.expanded = !v.expanded;
             } else if key == "escape" {
                 self.task = None;
@@ -412,7 +414,7 @@ fn space_label(bytes: u64) -> String {
         format!("{:.1} MB", bytes as f64 / 1e6)
     }
 }
-fn risk_label(r: Risk, t: Theme) -> (String, u32) {
+pub(super) fn risk_label(r: Risk, t: Theme) -> (String, u32) {
     let mut label = r.level.label().to_owned();
     let mut color = match r.level {
         Level::R => t.faint,
@@ -482,6 +484,10 @@ impl RunView {
                         .child(key),
                 )
                 .on_click(cx.listener(move |this, _, w, cx| {
+                    if key == "Enter" && this.task.as_ref().is_some_and(|v| v.sheet.needs_model) {
+                        cx.emit(PaneEvent::Skills);
+                        return;
+                    }
                     if key == "Enter"
                         && this
                             .task
@@ -573,7 +579,9 @@ impl RunView {
                     ));
             }
         }
-        if !disk && !q.is_some_and(|v| v.preview) {
+        if s.needs_model {
+            actions = actions.child(button("Browse skills", "Enter", true, false));
+        } else if !disk && !q.is_some_and(|v| v.preview) {
             actions = actions.child(button(
                 if self.expanded {
                     "Hide details"
@@ -602,7 +610,9 @@ impl RunView {
                 false,
             ));
         }
-        let summary = if self.active() {
+        let summary = if s.needs_model {
+            "No command ran".to_owned()
+        } else if self.active() {
             format!("{} · no model used", s.title)
         } else {
             format!(

@@ -101,7 +101,17 @@ fn rendered_restart() {
     let Ok(dir) = std::env::var("BURL_RESTART_DIR") else {
         let dir = tempfile::tempdir().unwrap();
         for phase in [
-            "first", "restored", "cleanup", "done", "sheet", "welcome", "light",
+            "first",
+            "restored",
+            "cleanup",
+            "done",
+            "sheet",
+            "welcome",
+            "light",
+            "slash",
+            "skills",
+            "narrow",
+            "unmatched",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -155,7 +165,15 @@ fn rendered_restart() {
     assert_eq!(book.visible().len(), 8);
     let preview = matches!(
         stage.as_str(),
-        "sheet" | "cleanup" | "done" | "light" | "welcome"
+        "sheet"
+            | "cleanup"
+            | "done"
+            | "light"
+            | "welcome"
+            | "skills"
+            | "slash"
+            | "narrow"
+            | "unmatched"
     );
     if !preview {
         assert_eq!(book.current().panes.len(), 3);
@@ -189,7 +207,11 @@ fn rendered_restart() {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                 None,
-                size(px(1280.), px(800.)),
+                if stage == "narrow" {
+                    size(px(480.), px(320.))
+                } else {
+                    size(px(1280.), px(800.))
+                },
                 cx,
             ))),
             titlebar: Some(TitlebarOptions {
@@ -218,7 +240,15 @@ fn rendered_restart() {
             if preview && stage != "welcome" {
                 let active = workspace.read(cx).active();
                 active.update(cx, |shell, cx| {
-                    if matches!(stage.as_str(), "sheet" | "light") {
+                    if matches!(stage.as_str(), "slash" | "skills" | "narrow") {
+                        shell.composer.set(
+                            if stage == "slash" { "/" } else { "/skill " }.into(),
+                            w,
+                            cx,
+                        );
+                    } else if stage == "unmatched" {
+                        shell.request("fix the failing test".into(), None, w, cx);
+                    } else if matches!(stage.as_str(), "sheet" | "light") {
                         shell.request("get this project running".into(), None, w, cx);
                     } else {
                         let (send, _) = async_channel::unbounded();
@@ -239,7 +269,13 @@ fn rendered_restart() {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
                 cx.update(|cx| {
                     let view = check.read(cx);
-                    if stage == "welcome" {
+                    if matches!(stage.as_str(), "slash" | "skills" | "narrow") {
+                        let shell = view.active().read(cx);
+                        assert!(shell.composer.input.read(cx).value().starts_with('/'));
+                    } else if stage == "unmatched" {
+                        let task = view.active().read(cx).task.as_ref().unwrap();
+                        assert!(task.sheet.needs_model && !task.active());
+                    } else if stage == "welcome" {
                         assert!(view.draft.is_some());
                     } else if preview {
                         let task = view.active().read(cx).task.as_ref().unwrap();
@@ -289,6 +325,10 @@ fn rendered_restart() {
                                             "done" => "../../target/burl-done.png",
                                             "sheet" => "../../target/burl-run-sheet.png",
                                             "welcome" => "../../target/burl-welcome.png",
+                                            "slash" => "../../target/burl-slash.png",
+                                            "skills" => "../../target/burl-skills.png",
+                                            "narrow" => "../../target/burl-narrow.png",
+                                            "unmatched" => "../../target/burl-unmatched.png",
                                             "light" => "../../target/burl-light.png",
                                             _ => "../../target/burl-threads.png",
                                         },

@@ -73,6 +73,33 @@ fn pattern(slot: &V) -> String {
         _=>r"\S+",
     }.into()
 }
+/// The skill picker asks for one missing value at a time. Give those
+/// values the same constraints and types as captures from a phrase.
+pub fn input_value(slot: &V, raw: &str) -> Option<V> {
+    let value = raw.trim();
+    if value.is_empty() || value.chars().any(char::is_control) || slot["type"] == "command" {
+        return None;
+    }
+    if matches!(slot["type"].as_str(), Some("text" | "path")) {
+        return Some(value.into());
+    }
+    let rx = Regex::new(&format!("(?i)^(?P<value>{})$", pattern(slot))).ok()?;
+    let parsed = extract(&rx, value, &json!({"value": slot}))?;
+    Some(parsed["value"].clone())
+}
+
+#[test]
+fn prompted_values_follow_slot_types() {
+    let parse = |kind, value: &str| input_value(&json!({"type":kind}), value);
+    assert_eq!(parse("port", "3000"), Some(json!(3000)));
+    assert_eq!(parse("port", "65536"), None);
+    assert_eq!(parse("ext", "JPG"), Some(json!("jpg")));
+    assert_eq!(parse("ext", "jpg *"), None);
+    assert_eq!(parse("program", "git status"), None);
+    assert_eq!(parse("command", "ls"), None);
+    assert_eq!(parse("path", "a b"), Some(json!("a b")));
+}
+
 fn sequence<'a>(tokens: &mut impl Iterator<Item = &'a str>, slots: &V, gap: bool) -> String {
     let mut body = String::new();
     let mut space = gap;

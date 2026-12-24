@@ -44,6 +44,9 @@ static LITERALS: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
 #[derive(Clone, Default)]
 pub struct Programs(BTreeSet<String>);
 impl Programs {
+    pub fn slash_commands() -> impl Iterator<Item = &'static str> {
+        words("slash")
+    }
     /// Build the shared matchers off the UI thread when indexing PATH.
     pub fn prepare() {
         LazyLock::force(&RULES);
