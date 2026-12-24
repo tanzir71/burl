@@ -104,3 +104,17 @@ fn projects() {
             .clone()
     });
 }
+#[test]
+fn swaps() {
+    for pwsh in [true, false] {
+        let gate = crate::risk::Gate::new(pwsh, "/work", "/home");
+        check(include_str!("../../../fixtures/swaps.jsonl"), |v| {
+            crate::taste::difference(
+                &gate,
+                v["before"].as_str().unwrap(),
+                v["after"].as_str().unwrap(),
+            )
+            .into()
+        });
+    }
+}

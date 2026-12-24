@@ -1,0 +1,14 @@
+{"before":"npm i zod","after":"pnpm add zod","expect":"npm i>pnpm add"}
+{"before":"npm install","after":"pnpm install","expect":"npm install>pnpm install"}
+{"before":"git status","after":"git status -sb","expect":"git status>git status -sb"}
+{"before":"git status -sb","after":"git status","expect":"git status -sb>git status"}
+{"before":"git pull","after":"git pull --rebase","expect":"git pull>git pull --rebase"}
+{"before":"rg \"hello there\"","after":"rg -n 'hello there'","expect":"rg>rg -n"}
+{"before":"npm run dev","after":"pnpm dev","expect":"npm run dev>pnpm dev"}
+{"before":"npm install a","after":"pnpm add b","expect":null}
+{"before":"npm install","after":"npm uninstall","expect":null}
+{"before":"npm install zod","after":"pnpm add zod --force","expect":null}
+{"before":"git status","after":"git push","expect":null}
+{"before":"git status","after":"git status -s; git push","expect":null}
+{"before":"ls","after":"rm -rf /","expect":null}
+{"before":"git status","after":"git status -s | cat","expect":null}

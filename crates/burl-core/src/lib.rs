@@ -11,5 +11,6 @@ pub mod answers;
 pub mod model;
 pub mod release;
 pub mod risk;
+pub mod taste;
 pub mod template;
 pub mod written;

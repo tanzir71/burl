@@ -1,0 +1,64 @@
+# Alternatives with the same operation. An optional tail is preserved verbatim
+# as literal arguments and must match on both sides of an edit.
+[[choice]]
+topic = "packages"
+forms = ["npm install","npm i","pnpm install","yarn install","bun install"]
+
+[[choice]]
+topic = "packages"
+forms = ["npm install","npm i","pnpm add","yarn add","bun add"]
+tail = true
+
+[[choice]]
+topic = "packages"
+forms = ["npm run","pnpm run","yarn run","bun run"]
+tail = true
+
+[[choice]]
+topic = "packages"
+forms = ["npm run dev","pnpm dev","pnpm run dev","yarn dev","bun run dev"]
+
+[[choice]]
+topic = "packages"
+forms = ["npm test","pnpm test","yarn test","bun test"]
+
+[[choice]]
+topic = "git"
+forms = ["git status","git status -s","git status --short","git status -sb"]
+
+[[choice]]
+topic = "git"
+forms = ["git log","git log --oneline","git log --oneline --graph"]
+
+[[choice]]
+topic = "git"
+forms = ["git pull","git pull --rebase","git pull --no-rebase","git pull --ff-only"]
+
+[[choice]]
+topic = "git"
+forms = ["git switch","git checkout"]
+tail = true
+
+[[choice]]
+topic = "files"
+forms = ["ls","ls -a","ls -la","ls -l"]
+
+[[choice]]
+topic = "files"
+forms = ["Get-ChildItem","Get-ChildItem -Force"]
+
+[[choice]]
+topic = "files"
+forms = ["rg","rg -n","rg --line-number"]
+tail = true
+
+[[choice]]
+topic = "other"
+forms = ["cargo test","cargo test -q","cargo test --quiet"]
+
+[locks]
+"pnpm-lock.yaml" = "pnpm"
+"yarn.lock" = "yarn"
+"package-lock.json" = "npm"
+"bun.lock" = "bun"
+"bun.lockb" = "bun"

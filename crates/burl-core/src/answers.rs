@@ -2,13 +2,15 @@ use regex::{Captures, Regex};
 use serde_json::{Value, json};
 use std::sync::LazyLock;
 
+pub(crate) fn weight(days: u32) -> f64 {
+    (-f64::from(days) / 180.).exp2()
+}
 pub fn taste(positive: &[u32], negative: &[u32]) -> Value {
-    let weight = |ages: &[u32]| {
-        ages.iter()
-            .map(|d| (-f64::from(*d) / 180.).exp2())
-            .sum::<f64>()
-    };
-    let (yes, no) = (weight(positive), weight(negative));
+    let total = |ages: &[u32]| ages.iter().copied().map(weight).sum::<f64>();
+    let (score, status) = score(total(positive), total(negative));
+    json!({"score":score,"status":status})
+}
+pub(crate) fn score(yes: f64, no: f64) -> (f64, &'static str) {
     let score = (yes + 1.) / (yes + no + 2.);
     let round = |n: f64, m: f64| (n * m).round_ties_even() / m;
     let (yes, no) = (round(yes, 1e6), round(no, 1e6));
@@ -21,7 +23,7 @@ pub fn taste(positive: &[u32], negative: &[u32]) -> Value {
     } else {
         "none"
     };
-    json!({"score":round(score,100.),"status":status})
+    (round(score, 100.), status)
 }
 
 pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
