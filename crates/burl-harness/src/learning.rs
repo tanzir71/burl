@@ -23,6 +23,7 @@ use std::{
 pub(crate) mod files;
 mod observe;
 mod skills;
+pub mod sync;
 pub use skills::{Draft, Personal};
 pub(crate) static LOCK: Mutex<()> = Mutex::new(());
 fn day() -> u32 {

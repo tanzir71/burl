@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod cli;
 mod composer;
 mod editor;
 mod paint;
@@ -613,6 +614,7 @@ impl Render for Shell {
 }
 
 fn main() {
+    cli::handle();
     let settings = std::thread::spawn(settings::start);
     let theme = Theme::load();
     let (positions, save) = window::persistence();
