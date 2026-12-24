@@ -34,7 +34,8 @@ fn scripted(answers: Vec<&'static str>) -> (Model, thread::JoinHandle<Vec<V>>) {
             let mut n = 0;
             let mut request = String::new();
             input.read_line(&mut request).unwrap();
-            assert_eq!(request, "POST /api/chat HTTP/1.1\r\n");
+            let openai = request == "POST /v1/chat/completions HTTP/1.1\r\n";
+            assert!(openai || request == "POST /api/chat HTTP/1.1\r\n");
             loop {
                 let mut line = String::new();
                 if input.read_line(&mut line).unwrap() == 0 || line.trim().is_empty() {
@@ -47,8 +48,14 @@ fn scripted(answers: Vec<&'static str>) -> (Model, thread::JoinHandle<Vec<V>>) {
             let mut buf = vec![0; n];
             input.read_exact(&mut buf).unwrap();
             requests.push(serde_json::from_slice(&buf).unwrap());
-            let body =
-                json!({"message":{"content":answer},"prompt_eval_cached_count":520}).to_string();
+            if answer == "disconnect" {
+                continue;
+            }
+            if answer == "slow" {
+                thread::sleep(Duration::from_millis(750));
+            }
+            let body=if openai{json!({"choices":[{"message":{"content":answer}}],"timings":{"cache_n":513},"usage":{"prompt_tokens":780}})}
+            else{json!({"message":{"content":answer},"prompt_eval_cached_count":520})}.to_string();
             write!(conn,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
         }
         requests
@@ -291,4 +298,73 @@ fn invented_port_requires_input_and_nothing_executes_on_cancel() {
         }
     }
     job.join().unwrap();
+}
+#[test]
+fn server_retry_is_delayed_and_bounded() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = Request::new("/explain echo hi", dir.path());
+    let (m, job) = scripted(vec!["disconnect", "disconnect"]);
+    req.model = Some(m);
+    let start = Instant::now();
+    let sheet = run(req, false);
+    assert!(start.elapsed() >= Duration::from_secs(1));
+    assert!(sheet.message.contains("twice") && sheet.completed == Some(false));
+    assert_eq!(job.join().unwrap().len(), 2);
+}
+#[test]
+fn cancel_before_a_late_reply() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = Request::new("/explain echo hi", dir.path());
+    let (m, job) = scripted(vec!["slow"]);
+    req.model = Some(m);
+    let (tx, rx) = start(req);
+    let Event::Sheet(first) = rx.recv_blocking().unwrap() else {
+        panic!()
+    };
+    assert!(first.source.starts_with("Asking "));
+    tx.send_blocking(Command::Cancel).unwrap();
+    let Event::Sheet(last) = rx.recv_blocking().unwrap() else {
+        panic!()
+    };
+    assert_eq!(last.message, "Stopped");
+    assert_eq!(last.completed, Some(false));
+    assert_eq!(job.join().unwrap().len(), 1);
+    assert!(rx.recv_blocking().is_err());
+}
+#[test]
+fn too_many_commands_never_reach_preview() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = Request::new("show something unusual here", dir.path());
+    let (m, job) = scripted(vec![
+        r#"{"skill":"none"}"#,
+        "echo one",
+        "echo two",
+        "echo three",
+        "echo four",
+    ]);
+    req.model = Some(m);
+    let sheet = run(req, false);
+    assert!(
+        sheet.rows.is_empty() && sheet.message.contains("three steps"),
+        "{}",
+        sheet.message
+    );
+    assert_eq!(job.join().unwrap().len(), 5);
+}
+#[test]
+fn openai_format_sends_schema_only_for_pick() {
+    let (mut model, job) = scripted(vec![r#"{"skill":"none"}"#, "echo yes"]);
+    model.kind = Kind::Llama;
+    for ask in [Ask::Pick, Ask::Write] {
+        let p = Context::default()
+            .prompt("a port is busy", ask, &[], "")
+            .unwrap();
+        let r = model.ask(&p, ask).unwrap();
+        assert_eq!(r.cached, Some(513));
+        assert_eq!(r.evaluated, Some(780));
+    }
+    let req = job.join().unwrap();
+    assert_eq!(req[0]["response_format"]["type"], "json_schema");
+    assert!(req[1]["response_format"].is_null());
+    assert!(req[0]["options"].is_null());
 }
