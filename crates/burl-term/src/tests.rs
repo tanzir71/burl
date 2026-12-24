@@ -123,6 +123,46 @@ fn modes_and_replies() {
     assert_eq!(rx.try_recv().unwrap(), b"\x1b[8;20;42t");
 }
 #[test]
+fn mouse_drags_and_releases_require_a_reported_press() {
+    let mut reporter = MouseReporter::default();
+    let modes = Modes {
+        mouse: true,
+        drag: true,
+        sgr: true,
+        ..Default::default()
+    };
+    let mut send = |button, shift, motion, release| {
+        reporter.report(
+            Mouse {
+                button,
+                position: Position::default(),
+                modifiers: Modifiers {
+                    shift,
+                    ..Default::default()
+                },
+                motion,
+                release,
+            },
+            modes,
+        )
+    };
+    // The title bar, links and Shift-selection own their own clicks.
+    assert!(send(0, false, true, false).is_empty());
+    assert!(send(0, false, false, true).is_empty());
+    assert!(send(0, true, false, false).is_empty());
+    assert!(send(0, false, false, true).is_empty());
+
+    assert_eq!(send(0, false, false, false), b"\x1b[<0;1;1M");
+    assert_eq!(send(0, false, true, false), b"\x1b[<32;1;1M");
+    assert!(send(0, false, true, false).is_empty());
+    assert!(send(2, false, false, true).is_empty());
+    // Shift pressed mid-drag must not leave the program waiting for release.
+    assert_eq!(send(0, true, false, true), b"\x1b[<4;1;1m");
+    assert!(send(0, false, false, true).is_empty());
+    assert_eq!(send(64, false, false, false), b"\x1b[<64;1;1M");
+}
+
+#[test]
 fn paste_and_control_keys() {
     let m = Modes::default();
     assert_eq!(m.paste_bytes("one\r\ntwo\u{3}\u{1b}"), b"one\rtwo");

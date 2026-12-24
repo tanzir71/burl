@@ -3,7 +3,8 @@
 mod paint;
 mod window;
 use burl_term::{
-    Frame, Key, Modifiers as TerminalModifiers, Mouse, Notice, Position, Session, Update,
+    Frame, Key, Modifiers as TerminalModifiers, Mouse, MouseReporter, Notice, Position, Session,
+    Update,
 };
 use gpui::{
     App, ClipboardItem, Context, FocusHandle, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
@@ -23,7 +24,7 @@ struct Shell {
     layout: Layout,
     frame: Rc<Frame>,
     selecting: bool,
-    last_motion: Option<Position>,
+    mouse: MouseReporter,
     scroll: f32,
     pending_paste: Option<String>,
 }
@@ -94,7 +95,7 @@ impl Shell {
             frame: Rc::default(),
             title: String::new(),
             selecting: false,
-            last_motion: None,
+            mouse: MouseReporter::default(),
             scroll: 0.,
             pending_paste: None,
         }
@@ -172,24 +173,22 @@ impl Shell {
         }
     }
     fn up(&mut self, e: &MouseUpEvent, _: &mut Window, _: &mut Context<Self>) {
-        if !self.selecting && self.frame.modes.mouse {
-            self.report(
-                self.layout.hit(e.position).0,
-                e.modifiers,
-                button(e.button),
-                true,
-                false,
-            );
+        if e.button == MouseButton::Left {
+            self.selecting = false;
         }
-        self.selecting = false;
-        self.last_motion = None;
+        self.report(
+            self.layout.hit(e.position).0,
+            e.modifiers,
+            button(e.button),
+            true,
+            false,
+        );
     }
     fn motion(&mut self, e: &MouseMoveEvent, _: &mut Window, _: &mut Context<Self>) {
         let (pos, right) = self.layout.hit(e.position);
         if self.selecting && e.dragging() {
             self.session.update(Update::Drag(pos, right));
-        } else if self.frame.modes.mouse && self.last_motion != Some(pos) {
-            self.last_motion = Some(pos);
+        } else if self.frame.modes.mouse {
             self.report(
                 pos,
                 e.modifiers,
@@ -235,17 +234,25 @@ impl Shell {
             self.session.update(Update::Scroll(lines));
         }
     }
-    fn report(&self, position: Position, m: Modifiers, button: u8, release: bool, motion: bool) {
-        self.session.write(
+    fn report(
+        &mut self,
+        position: Position,
+        m: Modifiers,
+        button: u8,
+        release: bool,
+        motion: bool,
+    ) {
+        let bytes = self.mouse.report(
             Mouse {
                 button,
                 position,
                 modifiers: mods(m),
                 release,
                 motion,
-            }
-            .encode(self.frame.modes),
+            },
+            self.frame.modes,
         );
+        self.session.write(bytes);
     }
 }
 
@@ -274,6 +281,9 @@ impl Render for Shell {
         }
         self.layout = layout;
         if let Some(next) = self.session.try_frame() {
+            if !next.modes.mouse {
+                self.mouse = MouseReporter::default();
+            }
             self.frame = Rc::new(next);
         } else {
             window.request_animation_frame();

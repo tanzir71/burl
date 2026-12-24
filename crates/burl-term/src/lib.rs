@@ -5,7 +5,7 @@ mod session;
 #[cfg(test)]
 mod tests;
 pub use engine::CursorShape;
-pub use input::{Key, Modifiers, Mouse};
+pub use input::{Key, Modifiers, Mouse, MouseReporter};
 pub use session::{Notice, Session};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

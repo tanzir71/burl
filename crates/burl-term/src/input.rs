@@ -100,10 +100,48 @@ pub struct Mouse {
     pub release: bool,
     pub motion: bool,
 }
+
+/// Only report drags and releases for presses delivered to the program.
+/// The window may handle a press itself (links, selection, title bar).
+#[derive(Default)]
+pub struct MouseReporter {
+    pressed: [bool; 3],
+    last_motion: Option<(Position, u8)>,
+}
+impl MouseReporter {
+    pub fn report(&mut self, event: Mouse, modes: Modes) -> Vec<u8> {
+        let button = event.button as usize;
+        if !event.motion {
+            self.last_motion = None;
+        }
+        if let Some(pressed) = self.pressed.get_mut(button) {
+            if event.release {
+                if !std::mem::take(pressed) {
+                    return Vec::new();
+                }
+            } else if event.motion && !*pressed {
+                return Vec::new();
+            }
+        }
+        let motion = (event.position, event.button);
+        if event.motion && self.last_motion == Some(motion) {
+            return Vec::new();
+        }
+        let bytes = event.encode(modes);
+        if !bytes.is_empty() {
+            if event.motion {
+                self.last_motion = Some(motion);
+            } else if !event.release && button < 3 {
+                self.pressed[button] = true;
+            }
+        }
+        bytes
+    }
+}
 impl Mouse {
-    pub fn encode(&self, m: Modes) -> Vec<u8> {
+    pub(crate) fn encode(&self, m: Modes) -> Vec<u8> {
         if !m.mouse
-            || self.modifiers.shift
+            || self.modifiers.shift && !self.release
             || (self.motion && !(m.motion || m.drag && self.button < 3))
         {
             return Vec::new();
