@@ -31,15 +31,11 @@ fn shell_prompt(path: &std::path::Path, t: Theme) -> Session {
 #[test]
 #[ignore = "optimized Windows GPUI window, Git for Windows cat and a 100 MB temporary file"]
 fn native_speed() {
-    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .unwrap()
-        .join("target");
-    let temp = tempfile::Builder::new()
-        .prefix("burl-speed-")
-        .tempdir_in(target)
-        .unwrap();
+    if std::env::var(CHILD).as_deref() != Ok("stream") {
+        run_isolated("workspace::speed::native_speed", "stream");
+        return;
+    }
+    let temp = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
     let path = temp.path();
     let mut file = std::fs::File::create(path.join("stream.txt")).unwrap();
     let chunk = format!("{:077}\r\n", 1).repeat(1000);
@@ -67,6 +63,7 @@ fn native_speed() {
     // Fit 50 rows even where the OS clamps hidden windows to the work area.
     const ZOOM: i8 = -2;
     storage.1.zoom_steps = ZOOM;
+    let startup = Startup::new(t, folder, Ok(storage));
     let (save, _) = std::sync::mpsc::channel();
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
@@ -96,7 +93,7 @@ fn native_speed() {
             ..Default::default()
         };
         cx.open_window(options, move |w, cx| {
-            let workspace = cx.new(|cx| Workspace::new(w, cx, t, save, folder, Ok(storage)));
+            let workspace = cx.new(|cx| Workspace::new(w, cx, t, save, startup));
             let pane = workspace.read(cx).active();
             let window = w.window_handle();
             cx.spawn(async move |cx| {
@@ -258,19 +255,74 @@ async fn sample(
     cx.update(|cx| cx.quit());
 }
 
-// Run in a new process so the clock includes image loading, settings,
-// persistence, the first PTY prompt and a rendered frame. Use the same
-// executable and a separate fresh profile for each shell-only baseline.
-#[test]
-#[ignore = "optimized Windows build, three pairs of isolated app and PowerShell processes"]
-fn launch_to_prompt() {
+const CHILD: &str = "BURL_STARTUP_PROBE";
+
+// The parent owns the temporary directory so the database and the PTY
+// have closed before cleanup, even when the GPUI event loop exits first.
+fn run_isolated(test: &str, mode: &str) -> Option<Duration> {
     use std::{
         env,
         io::BufRead,
         os::windows::process::CommandExt,
         process::{Command, Stdio},
     };
-    const CHILD: &str = "BURL_STARTUP_PROBE";
+    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .unwrap()
+        .join("target");
+
+    let temp = tempfile::Builder::new()
+        .prefix("burl-launch-")
+        .tempdir_in(target)
+        .unwrap();
+    let home = temp.path();
+    std::fs::create_dir(home.join(".burl")).unwrap();
+    std::fs::write(
+        home.join(".burl/settings.toml"),
+        "welcomed = true\nupdates = false\n",
+    )
+    .unwrap();
+    let mut command = Command::new(env::current_exe().unwrap());
+    command
+        .args(["--exact", test, "--ignored", "--nocapture"])
+        .creation_flags(0x08000000) // CREATE_NO_WINDOW
+        .current_dir(home)
+        .env(CHILD, mode)
+        .env_remove("BURL_SHELL")
+        .stdout(Stdio::piped());
+    for var in ["USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA"] {
+        command.env(var, home);
+    }
+    let start = Instant::now();
+    let mut process = command.spawn().unwrap();
+    let mut ready = None;
+    for line in std::io::BufReader::new(process.stdout.take().unwrap()).lines() {
+        let line = line.unwrap();
+        if line.contains("BURL_WORKSPACE") || line.contains("BURL_SHELL_HOOK") {
+            println!("{line} at {:?}", start.elapsed());
+        }
+        if mode == "stream" {
+            println!("{line}");
+        } else if line.contains("BURL_PROMPT_READY") {
+            ready = Some(start.elapsed());
+        }
+    }
+    assert!(process.wait().unwrap().success());
+    // ConPTY can briefly keep the working directory open after the
+    // child exits. This wait is outside the measured interval.
+    std::thread::sleep(Duration::from_millis(500));
+    temp.close().expect("remove the disposable launch profile");
+    ready
+}
+
+// Run in a new process so the clock includes image loading, settings,
+// persistence, the first PTY prompt and a rendered frame. Use the same
+// executable and a separate fresh profile for each shell-only baseline.
+#[test]
+#[ignore = "optimized Windows build, three pairs of isolated app and PowerShell processes"]
+fn launch_to_prompt() {
+    use std::env;
     if let Ok(mode) = env::var(CHILD) {
         let path = env::current_dir().unwrap();
         assert_eq!(env::home_dir().unwrap(), path);
@@ -286,57 +338,9 @@ fn launch_to_prompt() {
         return;
     }
 
-    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .unwrap()
-        .join("target");
-    let measure = |mode: &str| {
-        let temp = tempfile::Builder::new()
-            .prefix("burl-launch-")
-            .tempdir_in(&target)
-            .unwrap();
-        let home = temp.path();
-        std::fs::create_dir(home.join(".burl")).unwrap();
-        std::fs::write(
-            home.join(".burl/settings.toml"),
-            "welcomed = true\nupdates = false\n",
-        )
-        .unwrap();
-        let mut command = Command::new(env::current_exe().unwrap());
-        command
-            .args([
-                "--exact",
-                "workspace::speed::launch_to_prompt",
-                "--ignored",
-                "--nocapture",
-            ])
-            .creation_flags(0x08000000) // CREATE_NO_WINDOW
-            .current_dir(home)
-            .env(CHILD, mode)
-            .env_remove("BURL_SHELL")
-            .stdout(Stdio::piped());
-        for var in ["USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA"] {
-            command.env(var, home);
-        }
-        let start = Instant::now();
-        let mut process = command.spawn().unwrap();
-        let mut ready = None;
-        for line in std::io::BufReader::new(process.stdout.take().unwrap()).lines() {
-            let line = line.unwrap();
-            if line.contains("BURL_WORKSPACE") || line.contains("BURL_SHELL_HOOK") {
-                println!("{line} at {:?}", start.elapsed());
-            }
-            if line.contains("BURL_PROMPT_READY") {
-                ready = Some(start.elapsed());
-            }
-        }
-        assert!(process.wait().unwrap().success());
-        // ConPTY can briefly keep the working directory open after the
-        // child exits. This wait is outside the measured interval.
-        std::thread::sleep(Duration::from_millis(500));
-        temp.close().expect("remove the disposable launch profile");
-        ready.expect("no prompt marker from child")
+    let measure = |mode| {
+        run_isolated("workspace::speed::launch_to_prompt", mode)
+            .expect("no prompt marker from child")
     };
     for i in 0..3 {
         let (app, shell) = if i == 1 {
@@ -346,8 +350,8 @@ fn launch_to_prompt() {
             (measure("app"), measure("shell"))
         };
         println!(
-            "app {app:?}, shell {shell:?}, difference {:?}",
-            app.saturating_sub(shell)
+            "app {app:?}, shell {shell:?}, difference {:+.2} ms",
+            (app.as_secs_f64() - shell.as_secs_f64()) * 1000.
         );
     }
 }

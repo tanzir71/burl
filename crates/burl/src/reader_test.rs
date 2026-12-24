@@ -16,6 +16,8 @@ fn screen_reader() {
     let temp = tempfile::tempdir().unwrap();
     let folder = temp.path().to_string_lossy().into_owned();
     let store = Store::start(&temp.path().join("burl.db"));
+    let theme = Theme::load();
+    let startup = Startup::new(theme, folder, store);
     let (save, _) = std::sync::mpsc::channel();
     let checked = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let finished = checked.clone();
@@ -41,7 +43,7 @@ fn screen_reader() {
             ..Default::default()
         };
         cx.open_window(options, move |w, cx| {
-            let workspace = cx.new(|cx| Workspace::new(w, cx, Theme::load(), save, folder, store));
+            let workspace = cx.new(|cx| Workspace::new(w, cx, theme, save, startup));
             let pane = workspace.read(cx).active();
             let window = w.window_handle();
             cx.spawn(async move |cx| {

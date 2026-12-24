@@ -169,11 +169,21 @@ fn rendered_restart() {
         }
         book.split(Axis::Right);
         book.split(Axis::Down);
-        book.thread_mut(8).focus = 8;
+        // A restored split must use the focused pane's folder even if it
+        // comes last in the list. Every PTY should report its own directory.
+        book.thread_mut(8).focus = 10;
+        for pane in &mut book.thread_mut(8).panes {
+            let folder = std::path::Path::new(&dir).join(format!("pane {}", pane.id));
+            std::fs::create_dir(&folder).unwrap();
+            pane.folder = folder.to_string_lossy().into_owned();
+        }
         for id in 8..=10 {
             let block = burl_term::Block {
                 command: "git status -sb".into(),
-                folder: dir.clone(),
+                folder: std::path::Path::new(&dir)
+                    .join(format!("pane {id}"))
+                    .to_string_lossy()
+                    .into_owned(),
                 exit: Some(0),
                 elapsed: Duration::from_millis(73),
                 output: Frame::transcript(
@@ -237,6 +247,7 @@ fn rendered_restart() {
         .unwrap();
     }
     let final_store = store.clone();
+    let startup = Startup::new(t, dir.clone(), Ok((store, book, errors)));
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
         cx.text_system()
@@ -267,8 +278,7 @@ fn rendered_restart() {
         };
         let (save, _) = std::sync::mpsc::channel();
         cx.open_window(options, move |w, cx| {
-            let workspace =
-                cx.new(|cx| Workspace::new(w, cx, t, save, dir.clone(), Ok((store, book, errors))));
+            let workspace = cx.new(|cx| Workspace::new(w, cx, t, save, startup));
             if stage == "welcome" || stage == "light" {
                 workspace.update(cx, |this, cx| {
                     this.preferences = settings::Preferences::default();
@@ -492,6 +502,11 @@ fn rendered_restart() {
                         if preview {
                             continue;
                         }
+                        assert_eq!(shell.active.get(), *id == 10);
+                        assert_eq!(
+                            std::path::Path::new(&shell.composer.folder),
+                            std::path::Path::new(&dir).join(format!("pane {id}"))
+                        );
                         assert!(
                             shell.blocks.entries[0]
                                 .block

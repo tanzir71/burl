@@ -45,6 +45,12 @@ enum PaneEvent {
 }
 impl gpui::EventEmitter<PaneEvent> for Shell {}
 
+type PaneSession = (
+    Session,
+    async_channel::Receiver<()>,
+    async_channel::Receiver<Notice>,
+);
+
 struct Shell {
     focus: FocusHandle,
     composer: composer::Composer,
@@ -96,14 +102,20 @@ impl Shell {
         pane: &Pane,
         programs: Arc<burl_core::Programs>,
         path: Option<String>,
+        initial: Option<PaneSession>,
     ) -> Self {
         let layout = Layout::new(window, theme);
-        let (session, dirty, notices) = Session::in_folder_with_path(
-            layout.size,
-            theme.colors,
-            pane.folder.clone().into(),
-            path.clone(),
-        );
+        let (session, dirty, notices) = if let Some(initial) = initial {
+            initial.0.resize(layout.size);
+            initial
+        } else {
+            Session::in_folder_with_path(
+                layout.size,
+                theme.colors,
+                pane.folder.clone().into(),
+                path.clone(),
+            )
+        };
         let mut composer = composer::Composer::new(theme, window, cx);
         composer.programs = programs;
         composer.folder = pane.folder.clone();
@@ -649,12 +661,13 @@ fn main() {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
+    let startup = workspace::Startup::new(theme, folder, storage);
     let settings = settings
         .join()
         .unwrap_or_else(|_| Err(anyhow::anyhow!("Settings reader stopped")));
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
-        if let Ok((store, _, _)) = &storage {
+        if let Ok((store, _)) = &startup.history {
             let store = store.clone();
             cx.on_app_quit(move |_| {
                 let done = store.flush();
@@ -691,7 +704,7 @@ fn main() {
         .detach();
         cx.open_window(options, move |window, cx| {
             cx.new(|cx| {
-                let mut root = workspace::Workspace::new(window, cx, theme, save, folder, storage);
+                let mut root = workspace::Workspace::new(window, cx, theme, save, startup);
                 root.configure(settings, window, cx);
                 root.attach_library(library, cx);
                 #[cfg(all(test, feature = "render-check", windows))]

@@ -53,14 +53,52 @@ pub struct Workspace {
     _keys: gpui::Subscription,
 }
 
+// Open the focused PTY while GPUI initializes graphics and fonts. Other panes
+// still start on activation. The first window supplies the exact grid size.
+pub struct Startup {
+    book: Book,
+    pub(super) history: anyhow::Result<(Store, async_channel::Receiver<String>)>,
+    session: PaneSession,
+}
+
+impl Startup {
+    pub fn new(
+        t: Theme,
+        folder: String,
+        storage: anyhow::Result<(Store, Book, async_channel::Receiver<String>)>,
+    ) -> Self {
+        let (mut book, history) = match storage {
+            Ok((store, book, errors)) => (book, Ok((store, errors))),
+            Err(e) => (Book::default(), Err(e)),
+        };
+        if book.list.is_empty() {
+            book.new_thread(folder);
+        }
+        book.archive_idle();
+        let t = t.zoomed(book.zoom_steps);
+        let size = burl_term::Size {
+            cols: 80,
+            rows: 24,
+            cell_width: (t.font * 0.6).round() as u16,
+            cell_height: t.line as u16,
+        };
+        let folder = &book.current().focused().folder;
+        let session = Session::in_folder(size, t.colors, folder.into());
+        Self {
+            book,
+            history,
+            session,
+        }
+    }
+}
+
 impl Workspace {
     pub fn new(
         w: &mut Window,
         cx: &mut Context<Self>,
         t: Theme,
         save: Sender<window::Placement>,
-        folder: String,
-        storage: anyhow::Result<(Store, Book, async_channel::Receiver<String>)>,
+        startup: Startup,
     ) -> Self {
         cx.observe_window_bounds(w, move |_, w, cx| {
             if let Some(state) = window::Placement::capture(w, cx) {
@@ -68,8 +106,13 @@ impl Workspace {
             }
         })
         .detach();
-        let (store, mut book, error) = match storage {
-            Ok((store, book, errors)) => {
+        let Startup {
+            book,
+            history,
+            session,
+        } = startup;
+        let (store, error) = match history {
+            Ok((store, errors)) => {
                 cx.spawn(async move |this, cx| {
                     while let Ok(error) = errors.recv().await {
                         if this
@@ -84,18 +127,10 @@ impl Workspace {
                     }
                 })
                 .detach();
-                (Some(store), book, None)
+                (Some(store), None)
             }
-            Err(e) => (
-                None,
-                Book::default(),
-                Some(format!("History unavailable · {e}")),
-            ),
+            Err(e) => (None, Some(format!("History unavailable · {e}"))),
         };
-        if book.list.is_empty() {
-            book.new_thread(folder);
-        }
-        book.archive_idle();
         let input = cx.new(|cx| {
             let mut field = InputState::new(w, cx);
             field.set_editor_style(t.editor());
@@ -197,7 +232,7 @@ impl Workspace {
             hover_epoch: 0,
             _keys: keys,
         };
-        this.activate(w, cx);
+        this.activate_panes(w, cx, Some(session));
         this.look_again(cx);
         this
     }
@@ -264,6 +299,14 @@ impl Workspace {
         self.panes[&self.book.current().focus].clone()
     }
     fn activate(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.activate_panes(w, cx, None);
+    }
+    fn activate_panes(
+        &mut self,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+        mut initial: Option<PaneSession>,
+    ) {
         self.models.page = None;
         self.dialog = None;
         self.card = None;
@@ -274,8 +317,14 @@ impl Workspace {
             let id = p.id;
             if !self.panes.contains_key(&id) {
                 let path = self.launch_path.take();
-                let entity =
-                    cx.new(|cx| Shell::new(w, cx, self.theme, &p, self.programs.clone(), path));
+                let session = if id == self.book.current().focus {
+                    initial.take()
+                } else {
+                    None
+                };
+                let entity = cx.new(|cx| {
+                    Shell::new(w, cx, self.theme, &p, self.programs.clone(), path, session)
+                });
                 entity.update(cx, |s, _| {
                     s.local = self.models.current.clone();
                     s.router = self.models.router.clone();
