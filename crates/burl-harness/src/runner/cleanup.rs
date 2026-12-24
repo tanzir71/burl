@@ -307,12 +307,12 @@ impl Worker {
             }
             _ => {}
         }
-        // Time spent measuring and waiting for an answer may change free space.
-        self.b.vars["free"] = disk_free(&self.cwd)?.into();
-        for c in std::mem::take(&mut self.candidates)
+        // Collect every extra confirmation before making the first change.
+        let selected = std::mem::take(&mut self.candidates)
             .into_iter()
             .filter(|c| c.picked)
-        {
+            .collect::<Vec<_>>();
+        for c in &selected {
             self.ready()?;
             if let Some(q) = c.data["ask"].as_str() {
                 let prompt = Question {
@@ -325,6 +325,12 @@ impl Worker {
                 };
                 ensure!(self.ask(prompt)?.is_some(), "Stopped")
             }
+        }
+        // Disk activity while the user answers must not count toward the gain.
+        self.ready()?;
+        self.b.vars["free"] = disk_free(&self.cwd)?.into();
+        for c in selected {
+            self.ready()?;
             match string(&c.data, "clear") {
                 "trash" => {
                     let target = PathBuf::from(&c.target);

@@ -539,8 +539,8 @@ fn isolated_tools() {
 $call = $args -join ' '
 switch ($call) {
     'desktop start' { 'started' }
-    'system df --format json' { '{"Type":"Build Cache","Reclaimable":"16MB"}' }
-    'system df -v --format json' { '{"Volumes":[{"Name":"burl-test-volume","Links":0,"Size":"16MB"}]}' }
+    'system df --format json' { '{"Type":"Build Cache","Reclaimable":"128MB"}' }
+    'system df -v --format json' { '{"Volumes":[{"Name":"burl-test-volume","Links":0,"Size":"128MB"}]}' }
     'builder prune -f' { Set-Content -LiteralPath build.bin -Value '' }
     'volume rm burl-test-volume' { Set-Content -LiteralPath volume.bin -Value '' }
     default { throw 'Unexpected Docker call' }
@@ -658,7 +658,15 @@ if (($args -join ' ') -ne 'pr list --state merged --head finished --limit 1 --js
         ("Docker volumes", "volume.bin"),
     ] {
         let marker = dir.join(marker);
-        fs::write(&marker, vec![1u8; 16_000_000]).unwrap();
+        // Use a realistic cache size so background disk writes are small next to the measured change.
+        {
+            let mut file = fs::File::create_new(&marker).unwrap();
+            let block = vec![1u8; 1_000_000];
+            for _ in 0..128 {
+                file.write_all(&block).unwrap();
+            }
+            file.sync_all().unwrap();
+        }
         for allow in [false, true] {
             let (send, events) = start(Request::new("clean up disk space", &dir));
             let mut asks = 0;
@@ -667,9 +675,10 @@ if (($args -join ' ') -ne 'pr list --state merged --head finished --limit 1 --js
                     panic!()
                 };
                 if let Some(done) = sheet.completed {
-                    assert_eq!(done, allow, "{sheet:?}");
+                    println!("{name} · {allow} · {}", sheet.message);
+                    assert_eq!(done, allow, "{}", sheet.message);
                     assert_eq!(asks, if name == "Docker volumes" { 2 } else { 1 });
-                    assert_eq!(fs::metadata(&marker).unwrap().len() < 16_000_000, allow);
+                    assert_eq!(fs::metadata(&marker).unwrap().len() < 128_000_000, allow);
                     break;
                 }
                 if let Some(q) = &sheet.question {
