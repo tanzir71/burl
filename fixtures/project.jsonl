@@ -1,0 +1,11 @@
+{"files":["pnpm-lock.yaml","package.json"],"expect":"pnpm install --frozen-lockfile"}
+{"files":["package.json","package-lock.json"],"expect":"npm ci"}
+{"files":["package.json"],"expect":"npm install"}
+{"files":["bun.lockb"],"expect":"bun install --frozen-lockfile"}
+{"files":["bun.lock"],"expect":"bun install --frozen-lockfile"}
+{"files":["uv.lock"],"expect":"uv sync"}
+{"files":["poetry.lock"],"expect":"poetry install"}
+{"files":["yarn.lock"],"expect":"yarn install --immutable"}
+{"files":["requirements.txt"],"expect":"python -m venv .venv"}
+{"files":["Cargo.toml"],"expect":"cargo build"}
+{"files":["go.mod"],"expect":"go mod download"}

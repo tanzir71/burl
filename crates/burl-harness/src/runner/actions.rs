@@ -1,0 +1,360 @@
+use super::*;
+use burl_core::template::quote;
+use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+
+fn process_info(id: &str, mode: Mode) -> Result<V> {
+    let pid = Pid::from_u32(id.parse()?);
+    ensure!(
+        pid.as_u32() > 4 && pid.as_u32() != std::process::id(),
+        "This process cannot be stopped here"
+    );
+    let mut system = System::new()?;
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[pid]),
+        true,
+        ProcessRefreshKind::everything(),
+    );
+    let p = system
+        .process(pid)
+        .context("The process has already stopped")?;
+    let name = p.name().to_string_lossy();
+    let cwd = p.cwd().map(|p| p.display().to_string()).unwrap_or_default();
+    let args = p
+        .cmd()
+        .iter()
+        .map(|a| quote(&a.to_string_lossy(), mode))
+        .collect::<Result<Vec<_>>>()?;
+    let mut command = args.join(" ");
+    if mode == Mode::PowerShell && command.starts_with('\'') {
+        command.insert_str(0, "& ");
+    }
+    let label = if cwd.is_empty() {
+        format!("{name} ({id})")
+    } else {
+        format!("{name} ({id}), started from {cwd}")
+    };
+    Ok(
+        json!({"label":label,"command":command,"cwd":cwd,"started":p.start_time(),"parent":p.parent().map(|id|id.as_u32())}),
+    )
+}
+
+impl Worker {
+    pub(super) fn each(&mut self, i: usize, s: &V) -> Result<()> {
+        let each = s["each"].as_str();
+        let items = each
+            .map(|k| self.b.items(k))
+            .unwrap_or_else(|| vec![String::new()]);
+        let mut saved = vec![];
+        let mut asked = false;
+        for (n, item) in items.iter().enumerate() {
+            self.ready()?;
+            self.b.prepare(s, each.map(|_| item.as_str()))?;
+            if let Some(proc) = self.processes.get(item) {
+                self.b.vars["procs"] = proc.clone();
+            }
+            let line = self.command(s)?;
+            let mut risk = Risk::declared(s);
+            if let Some(cmd) = &line {
+                ensure!(!cmd.trim().is_empty(), "The command is missing");
+                risk.raise(self.risk(cmd));
+            }
+            ensure!(
+                !risk.blocked(),
+                "Refused · {}",
+                line.as_deref().unwrap_or(string(s, "title"))
+            );
+            let title = self.b.raw(string(s, "title"))?;
+            let row = &mut self.sheet.rows[i];
+            row.title = title.clone();
+            row.detail = line.clone().unwrap_or_default();
+            row.risk = risk;
+            let ask = s["ask"]
+                .as_str()
+                .filter(|_| !asked && (s["try_first"] != true || n == 1));
+            let must =
+                self.single || risk.admin || risk.network || risk.level >= Level::H || self.undoing;
+            if s["do"] != "pick" && !self.cleaning && (must || ask.is_some()) {
+                let text = if let Some(prompt) = ask {
+                    self.b.raw(prompt)?
+                } else {
+                    title.clone()
+                };
+                let mut target = line
+                    .clone()
+                    .unwrap_or_else(|| self.b.raw(string(s, "target")).unwrap_or_default());
+                if each.is_some() && risk.level < Level::H && items.len() > 1 && ask.is_some() {
+                    target = items[n..].join(", ");
+                }
+                if s["do"] == "clear" {
+                    target = self.selected_targets();
+                }
+                let q = Question {
+                    text,
+                    target,
+                    risk,
+                    choices: vec![],
+                    preview: false,
+                };
+                if self.ask(q)?.is_none() {
+                    if s["optional"] == true {
+                        return Ok(());
+                    }
+                    bail!("Stopped before {title}")
+                }
+                asked |= ask.is_some();
+            }
+            self.notify();
+            if let Some(saved) = self.processes.get(item)
+                && risk.level >= Level::H
+            {
+                let current = process_info(item, self.mode())?;
+                ensure!(
+                    current["started"] == saved["started"]
+                        && current["command"] == saved["command"],
+                    "The process changed. Check the port again."
+                );
+            }
+            let output = self
+                .b
+                .local
+                .get("out")
+                .and_then(V::as_str)
+                .map(|out| self.cwd.join(out));
+            if let Some(path) = &output {
+                ensure!(
+                    !path.try_exists()? && !path.is_symlink(),
+                    "Output already exists · {}",
+                    path.display()
+                );
+                ensure!(
+                    path.parent().is_some_and(|p| !p.is_symlink()),
+                    "Output folder is a link"
+                );
+            }
+            let value = match self.one(s, line.as_deref(), item) {
+                Ok(v) => v,
+                Err(e) => {
+                    if self.commands.is_closed() || self.cancelled {
+                        return Err(e);
+                    }
+                    if matches!(string(s, "on_error"), "go_on" | "drop_item") {
+                        continue;
+                    }
+                    return Err(e);
+                }
+            };
+            if let Some(path) = output {
+                let bytes = fs::metadata(&path)?.len();
+                ensure!(bytes > 0, "Empty output");
+                if n == 0 && each.is_some() {
+                    let before = fs::metadata(self.cwd.join(item))?.len();
+                    self.b.vars["first"] = json!({"before":format!("{:.0} KB",before as f64/1000.),"after":format!("{:.0} KB",bytes as f64/1000.)});
+                }
+                self.outputs.push(path);
+            }
+            if let Some(key) = s["attach"].as_str() {
+                self.b.attached[item][key] = value.clone();
+            }
+            if let Some(want) = s["keep_item_if"]
+                .as_str()
+                .and_then(|c| c.strip_prefix("= "))
+                && text(&value).trim() == want
+            {
+                saved.push(item.clone());
+            }
+            if let Some(key) = s["save"].as_str()
+                && each.is_none()
+            {
+                self.b.vars[key] = if s["lines"] == true && value.is_string() {
+                    self.b.lines(s, &text(&value))?
+                } else {
+                    value.clone()
+                };
+            }
+            if !self.recipe["steps"].is_array() {
+                self.sheet.output = text(&value);
+            }
+        }
+        if each.is_some()
+            && let Some(key) = s["save"].as_str()
+            && s["do"] != "process_info"
+        {
+            self.b.vars[key] = json!(saved);
+        }
+        self.b.local = json!({});
+        Ok(())
+    }
+    fn one(&mut self, s: &V, line: Option<&str>, item: &str) -> Result<V> {
+        match string(s, "do") {
+            "" | "command" => {
+                return self
+                    .shell(line.context("Missing step command")?, s)
+                    .map(V::String);
+            }
+            "stop" => bail!("{}", self.b.raw(string(s, "text"))?),
+            "none" => {}
+            "new_tab" => {
+                let path = self
+                    .env
+                    .get(std::ffi::OsStr::new("PATH"))
+                    .map(|s| s.to_string_lossy().into_owned());
+                let folder = self.b.raw(string(s, "cwd"))?;
+                let cwd = if folder.is_empty() {
+                    self.cwd.clone()
+                } else {
+                    PathBuf::from(folder)
+                };
+                ensure!(cwd.is_dir(), "The original folder is no longer available");
+                self.events.try_send(Event::NewTab {
+                    command: line.context("Missing start command")?.to_owned(),
+                    cwd,
+                    path,
+                })?;
+            }
+            "process_info" => {
+                let info = process_info(item, self.mode())?;
+                self.processes.insert(item.into(), info.clone());
+                self.b.vars[string(s, "save")] = info;
+            }
+            "list" => {
+                let glob = self.b.raw(string(s, "glob"))?.to_lowercase();
+                let suffix = glob.strip_prefix('*').context("Unsupported file pattern")?;
+                let mut found = vec![];
+                for f in fs::read_dir(&self.cwd)? {
+                    let f = f?;
+                    let name = f
+                        .file_name()
+                        .into_string()
+                        .map_err(|_| anyhow::anyhow!("Unsupported file name"))?;
+                    if f.file_type()?.is_file() && name.to_lowercase().ends_with(suffix) {
+                        found.push(if name.starts_with('-') {
+                            format!("./{name}")
+                        } else {
+                            name
+                        });
+                    }
+                }
+                found.sort();
+                if !found.is_empty() && self.recipe["undo"].as_array().is_some() {
+                    let target = self.cwd.join(string(&self.recipe["undo"][0], "target"));
+                    ensure!(
+                        !target.try_exists()? && !target.is_symlink(),
+                        "Choose a fresh output folder. {} already exists.",
+                        target.display()
+                    );
+                    self.created.push(target);
+                }
+                return Ok(json!(found));
+            }
+            "pick" => self.pick(s)?,
+            "trash" => {
+                let path = self.cwd.join(self.b.raw(string(s, "target"))?);
+                ensure!(
+                    self.created.contains(&path) && !path.is_symlink(),
+                    "Can only undo files made by this run"
+                );
+                if path.is_dir() {
+                    for f in fs::read_dir(&path)? {
+                        ensure!(
+                            self.outputs.contains(&f?.path()),
+                            "The output folder contains other files"
+                        );
+                    }
+                }
+                trash::delete(path)?;
+            }
+            "project_info" => return Ok(self.b.vars["project"].clone()),
+            "copy_new" => {
+                let src = self.cwd.join(self.b.raw(string(s, "source"))?);
+                let dst = self.cwd.join(self.b.raw(string(s, "target"))?);
+                ensure!(!src.is_symlink(), "Source is a link");
+                let mut input = fs::File::open(src)?;
+                let mut file = fs::File::create_new(&dst)?;
+                std::io::copy(&mut input, &mut file)?;
+                self.created.push(dst);
+            }
+            "use_runtime" => self.use_runtime()?,
+            "copy_tree" | "check_links" | "github_pages" | "github_pages_wait" => self.pages(s)?,
+            "measure" | "free_space" | "clear" => return self.disk(s),
+            "find_program" | "start_docker" => return self.tool(s),
+            action => bail!("Unknown action {action}"),
+        }
+        Ok(V::Null)
+    }
+    pub(super) fn verify(&mut self, check: &V) -> Result<()> {
+        let success = match string(check, "check") {
+            "last_step_ok" => self.sheet.rows.iter().any(|r| r.state == State::Passed),
+            "files_exist" => {
+                !self.outputs.is_empty()
+                    && self.outputs.len() == self.b.items("files").len()
+                    && self
+                        .outputs
+                        .iter()
+                        .all(|p| p.is_file() && p.metadata().is_ok_and(|f| f.len() > 0))
+            }
+            "command" => {
+                let line = self.command(check)?.context("Missing check")?;
+                let risk = self.risk(&line);
+                ensure!(
+                    risk.level == Level::R && !risk.network && !risk.admin,
+                    "Verification needs a local read"
+                );
+                let out = self.shell(&line, check)?;
+                let want = string(check, "expect");
+                if want == "empty" {
+                    out.trim().is_empty()
+                } else if let Some(rhs) = want.strip_prefix("= ") {
+                    out == self.b.raw(rhs)?
+                } else if let Some(keys) = want.strip_prefix("lacks ") {
+                    keys.split_whitespace().all(|k| {
+                        self.b
+                            .items(k.trim_matches(['{', '}']))
+                            .iter()
+                            .all(|item| !out.lines().any(|s| s == item))
+                    })
+                } else {
+                    false
+                }
+            }
+            "http" => {
+                let url = self.b.raw(string(check, "url"))?;
+                ensure!(
+                    url.starts_with("http://localhost:")
+                        || url.starts_with("http://127.0.0.1:")
+                        || (self.b.vars["pages"]["url"] == url && url.starts_with("https://")),
+                    "Unexpected check address"
+                );
+                let start = Instant::now();
+                let client = ureq::Agent::config_builder()
+                    .http_status_as_error(false)
+                    .max_redirects(0)
+                    .timeout_global(Some(Duration::from_secs(2)))
+                    .build()
+                    .new_agent();
+                loop {
+                    self.ready()?;
+                    if let Ok(resp) = client.get(&url).call()
+                        && check["status"]
+                            .as_u64()
+                            .is_none_or(|code| code == u64::from(resp.status().as_u16()))
+                    {
+                        break true;
+                    }
+                    ensure!(
+                        start.elapsed() < seconds(check, "max_s", 30),
+                        "Steps ran, but {url} did not answer"
+                    );
+                    thread::sleep(Duration::from_millis(300));
+                }
+            }
+            "free_space_up" => self.space_up(check)?,
+            other => bail!("Unknown completion check {other}"),
+        };
+        ensure!(
+            success,
+            "Check failed · {}",
+            self.b.raw(string(check, "text"))?
+        );
+        Ok(())
+    }
+}

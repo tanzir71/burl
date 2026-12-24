@@ -94,3 +94,10 @@ fn risk() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+#[test]
+fn projects() {
+    check(include_str!("../../../fixtures/project.jsonl"), |v| {
+        project(|f| v["files"].as_array().unwrap().iter().any(|a| a == f)).unwrap()["install"]
+            .clone()
+    });
+}

@@ -257,3 +257,11 @@ pub fn shortlist(line: &str) -> Vec<&'static str> {
     scores.sort_by(|a, b| b.1.total_cmp(&a.1));
     scores.into_iter().take(5).map(|(id, _)| id).collect()
 }
+pub static PROJECT: LazyLock<V> =
+    LazyLock::new(|| data(include_str!("../../../skills/project.toml")));
+pub fn project(has: impl Fn(&str) -> bool) -> Option<&'static V> {
+    PROJECT["project"]
+        .as_array()?
+        .iter()
+        .find(|item| has(item["file"].as_str().unwrap()))
+}

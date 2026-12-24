@@ -1,0 +1,561 @@
+//! A worker owns all process, file and network I/O for a request. The UI can
+//! answer only the current question. A decline never authorizes another step.
+use crate::process::{self, Env};
+use anyhow::{Context, Result, bail, ensure};
+use async_channel::{Receiver, Sender};
+use burl_core::{
+    catalog,
+    risk::{Gate, Level, Risk},
+    template::{Bindings, Mode, text, validate},
+};
+use serde_json::{Value as V, json};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+    thread,
+    time::{Duration, Instant},
+};
+
+mod actions;
+mod cleanup;
+mod project;
+
+#[derive(Clone, Debug)]
+pub struct Request {
+    pub line: String,
+    pub cwd: PathBuf,
+    pub error: Option<(String, i32, String)>,
+}
+impl Request {
+    pub fn new(line: impl Into<String>, cwd: impl Into<PathBuf>) -> Self {
+        Self {
+            line: line.into(),
+            cwd: cwd.into(),
+            error: None,
+        }
+    }
+}
+#[derive(Debug)]
+pub enum Command {
+    Run,
+    Single,
+    Approve,
+    ConfirmHard,
+    No,
+    Cancel,
+    Pause,
+    Resume,
+    Pick(Vec<usize>),
+    Undo,
+}
+#[derive(Clone, Debug)]
+pub struct Choice {
+    pub group: String,
+    pub label: String,
+    pub detail: String,
+    pub checked: bool,
+}
+#[derive(Clone, Debug)]
+pub struct Question {
+    pub text: String,
+    pub risk: Risk,
+    pub target: String,
+    pub choices: Vec<Choice>,
+    pub preview: bool,
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum State {
+    Pending,
+    Running,
+    Skipped,
+    Passed,
+    Failed,
+}
+#[derive(Debug, Clone)]
+pub struct Row {
+    pub title: String,
+    pub detail: String,
+    pub risk: Risk,
+    pub state: State,
+    pub hidden: bool,
+    pub asks: bool,
+}
+#[derive(Debug, Clone, Default)]
+pub struct Sheet {
+    pub line: String,
+    pub title: String,
+    pub rows: Vec<Row>,
+    pub question: Option<Question>,
+    pub paused: bool,
+    pub message: String,
+    pub completed: Option<bool>,
+    pub undo: bool,
+    pub elapsed: Duration,
+    pub output: String,
+}
+#[derive(Debug)]
+pub enum Event {
+    Sheet(Sheet),
+    NewTab {
+        command: String,
+        cwd: PathBuf,
+        path: Option<String>,
+    },
+    Runtime(String),
+}
+pub fn start(request: Request) -> (Sender<Command>, Receiver<Event>) {
+    let (send, commands) = async_channel::unbounded();
+    let (events, recv) = async_channel::unbounded();
+    thread::spawn(move || {
+        let line = request.line.clone();
+        if let Err(e) = run(request, commands, events.clone()) {
+            let _ = events.try_send(Event::Sheet(Sheet {
+                line,
+                completed: Some(false),
+                message: e.to_string(),
+                ..Sheet::default()
+            }));
+        }
+    });
+    (send, recv)
+}
+fn resolve(req: &Request) -> Result<(V, V)> {
+    let mut from_error = None;
+    if let Some((output, code, failed)) = &req.error {
+        let (rule, mut slots) =
+            catalog::route_error(output, *code, std::env::consts::OS).context("Unknown error")?;
+        if let Some(id) = rule["skill"].as_str().or_else(|| rule["command"].as_str()) {
+            let skill = catalog::skill(id).context("Missing skill")?;
+            if skill["slots"]["start_cmd"]["from"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v == "failed_command"))
+            {
+                slots["start_cmd"] = failed.clone().into();
+            }
+            from_error = Some((skill.clone(), slots));
+        } else {
+            let mut step = rule.clone();
+            step["title"] = rule["offer"].clone();
+            return Ok((step, slots));
+        }
+    }
+    if let Some(data) = from_error {
+        return Ok(data);
+    }
+    let found = catalog::match_request(&req.line)
+        .context("Could not work this out. Try other words, or /skill.")?;
+    let skill = catalog::skill(string(&found, "skill")).context("Missing skill")?;
+    Ok((skill.clone(), found["slots"].clone()))
+}
+fn string<'a>(v: &'a V, key: &str) -> &'a str {
+    v[key].as_str().unwrap_or_default()
+}
+fn seconds(v: &V, key: &str, n: u64) -> Duration {
+    Duration::from_secs(v[key].as_u64().unwrap_or(n))
+}
+fn steps(recipe: &V) -> &[V] {
+    recipe["steps"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(std::slice::from_ref(recipe))
+}
+fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+    let (recipe, mut slots) = resolve(&req)?;
+    if req.error.is_none() || recipe["steps"].is_array() {
+        validate(&recipe)?;
+    }
+    let cwd = req
+        .cwd
+        .canonicalize()
+        .context("The thread folder is missing")?;
+    let cwd = if cfg!(windows) {
+        PathBuf::from(cwd.to_string_lossy().trim_start_matches(r"\\?\"))
+    } else {
+        cwd
+    };
+    let home = std::env::home_dir().context("No home directory")?;
+    let temp = tempfile::Builder::new().prefix("burl-").tempdir()?;
+    slots["temp"] = json!(temp.path().join("copy"));
+    slots["projects"] = json!(cwd.parent().unwrap_or(&cwd));
+    slots["downloads"] = json!(home.join("Downloads"));
+    slots["trash_name"] = json!(if cfg!(windows) {
+        "Recycle Bin"
+    } else {
+        "Trash"
+    });
+    for (key, s) in recipe["slots"].as_object().into_iter().flatten() {
+        if slots[key].is_null() && !s["default"].is_null() {
+            slots[key] = s["default"].clone();
+        }
+        if s["type"] == "port" && !slots[key].is_null() {
+            ensure!(
+                text(&slots[key]).parse::<u16>().is_ok_and(|n| n != 0),
+                "Invalid port"
+            );
+        }
+        if matches!(
+            string(s, "type"),
+            "branch" | "new_branch" | "ref" | "path" | "url"
+        ) && !slots[key].is_null()
+        {
+            let input = text(&slots[key]);
+            ensure!(
+                !input.starts_with('-') && !input.trim().is_empty(),
+                "Expected a name, not an option"
+            );
+        }
+    }
+    let mut worker = Worker {
+        cwd,
+        home,
+        env: Env::new(),
+        commands,
+        events,
+        recipe: recipe.clone(),
+        b: Bindings::new(slots),
+        sheet: Sheet {
+            line: req.line,
+            title: text(&recipe["title"]),
+            ..Sheet::default()
+        },
+        start: Instant::now(),
+        single: false,
+        cancelled: false,
+        cleaning: false,
+        undoing: false,
+        outputs: vec![],
+        processes: BTreeMap::new(),
+        candidates: vec![],
+        created: vec![],
+    };
+    let result = worker.execute();
+    worker.finish(result);
+    if worker.sheet.undo {
+        while let Ok(c) = worker.commands.recv_blocking() {
+            if matches!(c, Command::Undo) {
+                worker.sheet.undo = false;
+                worker.sheet.completed = None;
+                worker.sheet.message.clear();
+                worker.undoing = true;
+                worker.start = Instant::now();
+                let result = worker.undo();
+                worker.finish(result);
+                break;
+            }
+            if matches!(c, Command::Cancel) {
+                break;
+            }
+        }
+    }
+    Ok(())
+}
+
+struct Worker {
+    cwd: PathBuf,
+    home: PathBuf,
+    env: Env,
+    commands: Receiver<Command>,
+    events: Sender<Event>,
+    recipe: V,
+    b: Bindings,
+    sheet: Sheet,
+    start: Instant,
+    single: bool,
+    cancelled: bool,
+    cleaning: bool,
+    undoing: bool,
+    outputs: Vec<PathBuf>,
+    processes: BTreeMap<String, V>,
+    candidates: Vec<cleanup::Candidate>,
+    created: Vec<PathBuf>,
+}
+impl Worker {
+    fn mode(&self) -> Mode {
+        if cfg!(windows) {
+            Mode::PowerShell
+        } else {
+            Mode::Bash
+        }
+    }
+    fn notify(&mut self) {
+        self.sheet.elapsed = self.start.elapsed();
+        let _ = self.events.try_send(Event::Sheet(self.sheet.clone()));
+    }
+    fn finish(&mut self, result: Result<String>) {
+        self.sheet.question = None;
+        self.sheet.paused = false;
+        self.sheet.completed = Some(result.is_ok());
+        self.sheet.undo =
+            !self.undoing && result.is_ok() && self.undo_spec().is_some_and(|u| u["do"] != "none");
+        self.sheet.message = result.unwrap_or_else(|e| e.to_string());
+        self.notify();
+    }
+    fn poll(&mut self) -> Result<()> {
+        if self.cleaning {
+            return Ok(());
+        }
+        while let Ok(c) = self.commands.try_recv() {
+            match c {
+                Command::Cancel | Command::No => {
+                    self.cancelled = true;
+                    bail!("Stopped")
+                }
+                Command::Pause => {
+                    self.sheet.paused = true;
+                    self.notify();
+                }
+                Command::Resume => {
+                    self.sheet.paused = false;
+                    self.notify();
+                }
+                _ => {}
+            }
+        }
+        ensure!(!self.commands.is_closed(), "Closed");
+        Ok(())
+    }
+    fn ready(&mut self) -> Result<()> {
+        self.poll()?;
+        while self.sheet.paused && !self.cleaning {
+            match self.commands.recv_blocking()? {
+                Command::Resume => {
+                    self.sheet.paused = false;
+                    self.notify();
+                }
+                Command::Cancel | Command::No => {
+                    self.cancelled = true;
+                    bail!("Stopped")
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    fn ask(&mut self, q: Question) -> Result<Option<Vec<usize>>> {
+        ensure!(!q.risk.blocked(), "Refused");
+        self.ready()?;
+        self.sheet.question = Some(q.clone());
+        self.notify();
+        let result = loop {
+            let c = self.commands.recv_blocking()?;
+            match c {
+                Command::No => break None,
+                Command::Cancel => bail!("Stopped"),
+                Command::Run | Command::Single if q.preview => {
+                    self.single = matches!(c, Command::Single);
+                    break Some(vec![]);
+                }
+                Command::Pick(items)
+                    if !q.choices.is_empty() && items.iter().all(|i| *i < q.choices.len()) =>
+                {
+                    break Some(items);
+                }
+                Command::ConfirmHard if !q.preview && q.risk.level == Level::H => {
+                    break Some(vec![]);
+                }
+                Command::Approve
+                    if !q.preview && q.choices.is_empty() && q.risk.level < Level::H =>
+                {
+                    break Some(vec![]);
+                }
+                _ => {}
+            }
+        };
+        self.sheet.question = None;
+        self.notify();
+        Ok(result)
+    }
+    fn execute(&mut self) -> Result<String> {
+        let recipe = self.recipe.clone();
+        let plan = steps(&recipe);
+        self.prepare_project()?;
+        for step in plan {
+            self.b.prepare(&json!({}), None)?;
+            let line = self.command(step).ok().flatten().unwrap_or_default();
+            let mut risk = Risk::declared(step);
+            if !line.is_empty() {
+                risk.raise(self.risk(&line));
+            }
+            let title = self
+                .b
+                .raw(string(step, "title"))
+                .unwrap_or_else(|_| text(&step["title"]));
+            self.sheet.rows.push(Row {
+                title,
+                detail: line,
+                risk,
+                state: State::Pending,
+                hidden: step["hidden"] == true,
+                asks: !step["ask"].is_null()
+                    || risk.level >= Level::H
+                    || risk.network
+                    || risk.admin,
+            });
+        }
+        let preview = Question {
+            text: "Run, stop where marked".into(),
+            risk: Risk::default(),
+            target: String::new(),
+            choices: vec![],
+            preview: true,
+        };
+        ensure!(self.ask(preview)?.is_some(), "Stopped");
+        self.start = Instant::now();
+        let mut result = Ok(());
+        for (i, s) in plan.iter().enumerate() {
+            if s["always"] == true {
+                continue;
+            }
+            result = self.step(i, s);
+            if result.is_err() {
+                break;
+            }
+        }
+        self.cleaning = true;
+        for (i, s) in plan.iter().enumerate() {
+            if s["always"] == true
+                && let Err(e) = self.step(i, s)
+                && result.is_ok()
+            {
+                result = Err(e);
+            }
+        }
+        self.cleaning = false;
+        result?;
+        self.ready()?;
+        if !recipe["steps"].is_array() {
+            return Ok("Command finished".into());
+        }
+        for check in recipe["done"].as_array().into_iter().flatten() {
+            if self.b.condition(string(check, "if"))? {
+                self.verify(check)?;
+                return self.b.raw(string(check, "text"));
+            }
+        }
+        bail!("No completion check applied")
+    }
+    fn undo_spec(&self) -> Option<V> {
+        let spec = &self.recipe["undo"];
+        if let Some(line) = spec.as_str() {
+            return Some(json!({"both":line,"text":"Put it back","risk":"C"}));
+        }
+        spec.as_array()?
+            .iter()
+            .find(|s| self.b.condition(string(s, "if")).unwrap_or(false))
+            .cloned()
+    }
+    fn undo(&mut self) -> Result<String> {
+        let mut s = self.undo_spec().context("No way back was saved")?;
+        if s["risk"].is_null() {
+            s["risk"] = json!("C");
+        }
+        s["title"] = s["text"].clone();
+        if s["ask"].is_null() {
+            s["ask"] = s["text"].clone();
+        }
+        let i = self.sheet.rows.len();
+        self.sheet.rows.push(Row {
+            title: self.b.raw(string(&s, "title"))?,
+            detail: String::new(),
+            state: State::Pending,
+            risk: Risk::declared(&s),
+            hidden: false,
+            asks: true,
+        });
+        self.step(i, &s)?;
+        Ok("Put back".into())
+    }
+    fn risk(&self, line: &str) -> Risk {
+        let cwd = self.cwd.to_string_lossy();
+        let home = self.home.to_string_lossy();
+        let mut gate = Gate::new(cfg!(windows), &cwd, &home);
+        if line.contains('>') {
+            for part in line.split('>').skip(1) {
+                let path = part.trim().trim_matches(['\'', '"']);
+                if self.cwd.join(path).exists() {
+                    gate.exists.insert(path.into());
+                }
+            }
+        }
+        gate.check(line)
+    }
+    fn command(&self, s: &V) -> Result<Option<String>> {
+        match string(s, "do") {
+            "command" | "new_tab" => return self.b.raw(string(s, "command")).map(Some),
+            "" => {}
+            _ => return Ok(None),
+        }
+        let key = if cfg!(windows) { "pwsh" } else { "sh" };
+        let raw = s["both"]
+            .as_str()
+            .or_else(|| s[key].as_str())
+            .context("No command for this shell")?;
+        self.b.fill(raw, self.mode()).map(Some)
+    }
+    fn shell(&mut self, line: &str, s: &V) -> Result<String> {
+        ensure!(
+            !self.risk(line).blocked(),
+            "Refused an unsafe or invalid command"
+        );
+        let (cwd, env) = (self.cwd.clone(), self.env.clone());
+        let out = process::run(&cwd, &env, line, seconds(s, "timeout_s", 60), || {
+            self.poll()
+        })?;
+        let ok = s["ok_exits"]
+            .as_array()
+            .map_or(out.code == 0, |codes| codes.iter().any(|c| *c == out.code));
+        ensure!(
+            ok,
+            "{} · exit {} · {}",
+            string(s, "title"),
+            out.code,
+            if out.err.is_empty() { out.out } else { out.err }
+        );
+        Ok(out.out)
+    }
+    fn step(&mut self, i: usize, s: &V) -> Result<()> {
+        self.ready()?;
+        if !self.b.condition(string(s, "if"))? {
+            self.sheet.rows[i].state = State::Skipped;
+            return Ok(());
+        }
+        self.sheet.rows[i].state = State::Running;
+        self.notify();
+        let res = if let Some(name) = s["repeat"].as_str() {
+            self.repeat(name, s)
+        } else {
+            self.each(i, s)
+        };
+        self.sheet.rows[i].state = if res.is_ok() {
+            State::Passed
+        } else {
+            State::Failed
+        };
+        self.notify();
+        res
+    }
+    fn repeat(&mut self, name: &str, s: &V) -> Result<()> {
+        let target = steps(&self.recipe)
+            .iter()
+            .position(|t| t["id"] == name)
+            .context("Unknown repeat")?;
+        let step = steps(&self.recipe)[target].clone();
+        let start = Instant::now();
+        loop {
+            self.step(target, &step)?;
+            if self.b.condition(string(s, "until"))? {
+                return Ok(());
+            }
+            if start.elapsed() >= seconds(s, "max_s", 5) {
+                ensure!(
+                    s["on_timeout"] == "go_on",
+                    "Timed out waiting for {}",
+                    string(s, "title")
+                );
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(s["every_ms"].as_u64().unwrap_or(500)));
+        }
+    }
+}

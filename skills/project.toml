@@ -1,0 +1,73 @@
+# Ordered evidence. A lockfile wins over a project manifest alone.
+[[project]]
+file = "pnpm-lock.yaml"
+manager = "pnpm"
+install = "pnpm install --frozen-lockfile"
+
+[[project]]
+file = "package-lock.json"
+manager = "npm"
+install = "npm ci"
+
+[[project]]
+file = "yarn.lock"
+manager = "yarn"
+install = "yarn install --immutable"
+classic = "yarn install --frozen-lockfile"
+
+[[project]]
+file = "bun.lock"
+manager = "bun"
+install = "bun install --frozen-lockfile"
+
+[[project]]
+file = "bun.lockb"
+manager = "bun"
+install = "bun install --frozen-lockfile"
+
+[[project]]
+file = "package.json"
+manager = "npm"
+install = "npm install"
+
+[[project]]
+file = "uv.lock"
+manager = "uv"
+install = "uv sync"
+
+[[project]]
+file = "poetry.lock"
+manager = "poetry"
+install = "poetry install"
+
+[[project]]
+file = "requirements.txt"
+manager = "pip"
+install = "python -m venv .venv"
+after_sh = ".venv/bin/python -m pip install -r requirements.txt"
+after_pwsh = ".venv/Scripts/python.exe -m pip install -r requirements.txt"
+
+[[project]]
+file = "Cargo.toml"
+manager = "cargo"
+install = "cargo build"
+start = "cargo run"
+
+[[project]]
+file = "go.mod"
+manager = "go"
+install = "go mod download"
+start = "go run ."
+
+[node]
+scripts = ["dev", "start", "serve"]
+run = "{manager} run {script}"
+ports = { vite = 5173, next = 3000, astro = 4321, nuxt = 3000, react-scripts = 3000 }
+
+[tools]
+origin = "git remote get-url origin"
+docker = "docker desktop start"
+pages = "gh api repos/{repo}/pages"
+enable_pages = "gh api -X POST repos/{repo}/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'"
+build = "gh api repos/{repo}/pages/builds/latest"
+version = "{runtime} --version"
