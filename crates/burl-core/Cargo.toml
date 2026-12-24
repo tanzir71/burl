@@ -10,5 +10,4 @@ publish = false
 regex = "1"
 toml.workspace = true
 
-[dev-dependencies]
 serde_json.workspace = true

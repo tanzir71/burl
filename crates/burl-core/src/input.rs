@@ -16,7 +16,7 @@ static ASSIGN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_]\w*=").
 static SHELL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(^|\s)--?[A-Za-z]|[|<>;\x60]|&&|\$[\w({]|\*\.|(^|\s)\.{0,2}/|=\S").unwrap()
 });
-fn words(key: &str) -> impl Iterator<Item = &'static str> {
+pub(crate) fn words(key: &str) -> impl Iterator<Item = &'static str> {
     RULES[key].as_str().unwrap().split_whitespace()
 }
 
