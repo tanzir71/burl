@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M3 is on main. M4 passed isolated Windows checks. Live checks are pending before the M4 push.
+**Now:** M3 is on main. M4 is committed locally. The last Windows check is open for the three cases below.
 
 ## M0. Repo and landing page
 
@@ -81,9 +81,9 @@ Read: `04-harness.md`, the skill parts of `05-skills-and-taste.md`, screens 05, 
 
 Check: each skill once for real, then once with a no at every question. Nothing is left behind.
 
-**2026-12-24** — All 314 Rust fixture cases passed. The native run sheet, inline offers, confirmations and supported undo actions work without a model.
-All seven workflows and 24 everyday commands ran on Windows with disposable data. Tests covered refusals, Git restoration, two local Pages publishes and rollback, runtime selection and real npm cache cleanup.
-Pending before push — verify live Pages activation, a real squash-merged PR, Docker startup and cleanup, Recycle Bin emptying and the PowerShell policy change in a disposable environment. Service tests used local stand-ins and the policy check used WhatIf.
+**2026-12-24** — All 314 Rust fixture cases passed. Windows checks covered 24 everyday commands, all seven workflows, refusals, undo and native renders of the run sheet, cleanup picker and result.
+Git restored a real squash-merged branch in a temporary repo. Cleanup used a disposable Docker Engine, npm cache and one test Recycle Bin item. Pages published twice locally and rolled back. The live site matched the build commit and returned HTTP 200.
+Pending before push — first-time Pages activation used the GitHub CLI against a loopback server, Docker Desktop startup used a stand-in and the CurrentUser policy command ran with WhatIf. Verify those side effects in a disposable environment or confirm that the isolated checks suffice.
 
 ## M5. First release, 0.1
 
