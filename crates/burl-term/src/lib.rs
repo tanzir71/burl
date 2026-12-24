@@ -67,6 +67,13 @@ pub struct Frame {
     pub history: usize,
 }
 impl Frame {
+    /// Render a fixed terminal transcript without starting a shell.
+    pub fn transcript(size: Size, palette: Palette, bytes: &[u8]) -> Self {
+        let mut grid = engine::Grid::new(size, palette, std::sync::mpsc::channel().0);
+        grid.advance(bytes);
+        grid.frame()
+    }
+
     pub fn link(&self, pos: Position) -> Option<String> {
         let row = self.rows.get(pos.row)?;
         let span = row

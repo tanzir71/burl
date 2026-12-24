@@ -87,6 +87,31 @@ fn modes_and_replies() {
     assert_eq!(rx.try_recv().unwrap(), b"\x1b[8;20;42t");
 }
 #[test]
+fn paste_and_control_keys() {
+    let m = Modes::default();
+    assert_eq!(m.paste_bytes("one\r\ntwo\u{3}\u{1b}"), b"one\rtwo");
+    let key = |name| {
+        Key {
+            key: name,
+            text: None,
+            modifiers: Modifiers {
+                ctrl: true,
+                ..Default::default()
+            },
+        }
+        .encode(m)
+    };
+    assert_eq!(key("c"), [3]);
+    assert_eq!(key("left"), b"\x1b[1;5D");
+    let tmp = Frame::transcript(
+        SIZE,
+        Palette::default(),
+        b"\x1b]8;;file:///etc/test\x07test\x1b]8;;\x07",
+    );
+    assert!(tmp.link(Position::default()).is_none());
+}
+
+#[test]
 #[ignore = "starts the user's interactive shell"]
 fn shell_smoke() {
     use std::time::{Duration, Instant};

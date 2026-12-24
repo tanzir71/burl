@@ -7,7 +7,17 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+anyhow.workspace = true
+serde.workspace = true
 burl-term.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 serde_json.workspace = true
+
+[features]
+render-check = ["gpui_platform/test-support"]
+
+[[test]]
+name = "render"
+harness = false
+required-features = ["render-check"]

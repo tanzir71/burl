@@ -1,0 +1,243 @@
+use burl_term::Palette;
+use gpui::{
+    App, AssetSource, Bounds, FontWeight, SharedString, Window, WindowBounds, WindowControlArea,
+    div, point, prelude::*, px, rgb, size, svg,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{
+    borrow::Cow, collections::BTreeMap, fs, path::PathBuf, sync::mpsc, thread, time::Duration,
+};
+
+#[derive(Clone, Copy)]
+pub struct Theme {
+    pub colors: Palette,
+    pub muted: u32,
+    pub faint: u32,
+    pub hover: u32,
+    pub danger: u32,
+    pub font: f32,
+    pub line: f32,
+    pub bar: f32,
+    pub control: f32,
+    pub width: f32,
+    pub height: f32,
+}
+impl Theme {
+    pub fn load() -> Self {
+        let t: Value = serde_json::from_str(include_str!("../../../assets/tokens.json")).unwrap();
+        let parse = |v: &Value| {
+            u32::from_str_radix(v.as_str().unwrap().trim_start_matches('#'), 16).unwrap()
+        };
+        let color = |k: &str| parse(&t["color"][k]["dark"]);
+        let number = |v: &Value| v.as_f64().unwrap() as f32;
+        Self {
+            colors: Palette {
+                ansi: std::array::from_fn(|i| parse(&t["terminal"]["ansi_dark"][i])),
+                foreground: color("text/main"),
+                background: color("bg/window"),
+                cursor: color("accent/glass"),
+            },
+            muted: color("text/muted"),
+            faint: color("text/faint"),
+            hover: color("bg/hover"),
+            danger: color("bg/danger"),
+            font: number(&t["type"]["code-body"]["size"]),
+            line: number(&t["type"]["code-body"]["line"]),
+            bar: number(&t["size"]["top_bar"]),
+            control: number(&t["size"]["window_button"]),
+            width: number(&t["size"]["window"][0]),
+            height: number(&t["size"]["window"][1]),
+        }
+    }
+}
+
+pub struct Icons;
+impl AssetSource for Icons {
+    fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
+        let data: &[u8] = match path {
+            "mark.svg" => include_bytes!("../../../assets/mark/mark.svg"),
+            "minus.svg" => include_bytes!("../../../assets/icons/minus.svg"),
+            "square.svg" => include_bytes!("../../../assets/icons/square.svg"),
+            "x.svg" => include_bytes!("../../../assets/icons/x.svg"),
+            _ => return Ok(None),
+        };
+        Ok(Some(Cow::Borrowed(data)))
+    }
+    fn list(&self, _: &str) -> anyhow::Result<Vec<SharedString>> {
+        Ok(Vec::new())
+    }
+}
+
+pub fn title_bar(t: Theme, title: String) -> impl IntoElement {
+    let mut bar = div()
+        .w_full()
+        .h(px(t.bar))
+        .flex_none()
+        .flex()
+        .items_center()
+        .text_color(rgb(t.colors.foreground))
+        .font_family("SUSE")
+        .text_size(px(t.font));
+    let label = div()
+        .flex_1()
+        .h_full()
+        .flex()
+        .items_center()
+        .gap(px(12.))
+        .pl(px(18.))
+        .window_control_area(WindowControlArea::Drag)
+        .child(
+            svg()
+                .path("mark.svg")
+                .size(px(20.))
+                .text_color(rgb(t.colors.foreground)),
+        )
+        .child(div().font_weight(FontWeight::SEMIBOLD).child("Burl"))
+        .child(div().text_color(rgb(t.faint)).child("/"))
+        .child(div().text_color(rgb(t.muted)).child(title));
+    bar = bar.child(label);
+    if cfg!(windows) {
+        // GPUI maps these hitboxes to HTMINBUTTON, HTMAXBUTTON and HTCLOSE.
+        for (icon, area, hover) in [
+            ("minus.svg", WindowControlArea::Min, t.hover),
+            ("square.svg", WindowControlArea::Max, t.hover),
+            ("x.svg", WindowControlArea::Close, t.danger),
+        ] {
+            bar = bar.child(
+                div()
+                    .w(px(t.control))
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .window_control_area(area)
+                    .hover(move |s| s.bg(rgb(hover)))
+                    .child(svg().path(icon).size(px(14.)).text_color(rgb(t.muted))),
+            );
+        }
+    }
+    bar
+}
+
+#[derive(Default, Serialize, Deserialize)]
+pub struct Placements {
+    last: String,
+    displays: BTreeMap<String, Placement>,
+}
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Placement {
+    monitor: String,
+    rect: [f32; 4],
+    maximized: bool,
+}
+impl Placement {
+    pub fn capture(window: &Window, cx: &App) -> Option<Self> {
+        let monitor = window.display(cx)?.uuid().ok()?.to_string();
+        let state = window.window_bounds();
+        let b = state.get_bounds();
+        let rect = [
+            b.origin.x.into(),
+            b.origin.y.into(),
+            b.size.width.into(),
+            b.size.height.into(),
+        ];
+        if rect[2] < 320. || rect[3] < 180. {
+            return None;
+        }
+        Some(Self {
+            monitor,
+            rect,
+            maximized: matches!(state, WindowBounds::Maximized(_)),
+        })
+    }
+}
+
+impl Placements {
+    pub fn record(&mut self, next: Placement) {
+        self.last = next.monitor.clone();
+        self.displays.insert(next.monitor.clone(), next);
+    }
+
+    pub fn restore(&self, cx: &App, t: Theme) -> WindowBounds {
+        let displays = cx.displays();
+        for display in displays
+            .iter()
+            .filter(|d| d.uuid().is_ok_and(|id| id.to_string() == self.last))
+            .chain(&displays)
+        {
+            let Ok(id) = display.uuid() else { continue };
+            let Some(p) = self.displays.get(&id.to_string()) else {
+                continue;
+            };
+            let [x, y, w, h] = p.rect;
+            let screen = display.bounds();
+            let b = Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
+            if w >= 320. && h >= 180. && screen.contains(&point(px(x + w / 2.), px(y + 22.))) {
+                return if p.maximized {
+                    WindowBounds::Maximized(b)
+                } else {
+                    WindowBounds::Windowed(b)
+                };
+            }
+        }
+        let size = if let Some(d) = cx.primary_display() {
+            let area = d.bounds().size;
+            size(
+                px(t.width).min(area.width * 0.9),
+                px(t.height).min(area.height * 0.9),
+            )
+        } else {
+            size(px(t.width), px(t.height))
+        };
+        WindowBounds::Windowed(Bounds::centered(None, size, cx))
+    }
+}
+
+fn storage() -> Option<PathBuf> {
+    let env = |key| std::env::var_os(key).map(PathBuf::from);
+    let dir = if cfg!(windows) {
+        env("LOCALAPPDATA")?.join("Burl")
+    } else if cfg!(target_os = "macos") {
+        env("HOME")?.join("Library/Application Support/Burl")
+    } else {
+        env("XDG_DATA_HOME")
+            .or_else(|| env("HOME").map(|p| p.join(".local/share")))?
+            .join("burl")
+    };
+    Some(dir.join("window.json"))
+}
+
+pub fn persistence() -> (Placements, mpsc::Sender<Placement>) {
+    let (tx, rx) = mpsc::channel::<Placement>();
+    let (ready, initial) = mpsc::channel();
+    thread::spawn(move || {
+        let path = storage();
+        let mut state: Placements = path
+            .as_ref()
+            .and_then(|p| fs::read(p).ok())
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        let _ = ready.send(Placements {
+            last: state.last.clone(),
+            displays: state.displays.clone(),
+        });
+        let Some(path) = path else { return };
+        while let Ok(mut next) = rx.recv() {
+            while let Ok(newer) = rx.recv_timeout(Duration::from_millis(100)) {
+                next = newer;
+            }
+            state.record(next);
+            if fs::create_dir_all(path.parent().unwrap()).is_ok()
+                && let Ok(data) = serde_json::to_vec(&state)
+            {
+                let temp = path.with_extension("tmp");
+                if fs::write(&temp, data).is_ok() {
+                    let _ = fs::rename(temp, &path);
+                }
+            }
+        }
+    });
+    // Before starting the UI event loop.
+    (initial.recv().unwrap_or_default(), tx)
+}

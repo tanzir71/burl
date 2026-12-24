@@ -141,10 +141,8 @@ impl Mouse {
 }
 impl Modes {
     pub fn paste_bytes(self, text: &str) -> Vec<u8> {
-        let clean = text
-            .replace("\r\n", "\n")
-            .replace('\r', "\n")
-            .replace(['\x1b', '\0'], "");
+        let mut clean = text.replace("\r\n", "\n").replace('\r', "\n");
+        clean.retain(|c| !c.is_control() || matches!(c, '\n' | '\t'));
         if self.paste {
             format!("\x1b[200~{clean}\x1b[201~").into_bytes()
         } else {

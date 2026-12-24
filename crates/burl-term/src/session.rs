@@ -5,13 +5,18 @@ use parking_lot::Mutex;
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 use std::{
     io::{Read, Write},
-    sync::{Arc, mpsc},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
 };
 
 type Screen = Arc<Mutex<Box<dyn Engine>>>;
 
 enum Control {
+    Snapshot,
     Resize(Size),
     Update(Update),
     Copy(bool),
@@ -26,6 +31,8 @@ pub enum Notice {
 
 pub struct Session {
     screen: Screen,
+    requested: AtomicBool,
+    snapshots: Receiver<Frame>,
     control: mpsc::Sender<Control>,
     writer: mpsc::Sender<Vec<u8>>,
 }
@@ -36,6 +43,7 @@ impl Session {
         let (control, commands) = mpsc::channel();
         let (events, notices) = async_channel::unbounded();
         let (wake, dirty) = async_channel::bounded(1);
+        let (publish, snapshots) = async_channel::bounded(1);
         let screen: Screen = Arc::new(Mutex::new(Box::new(Grid::new(
             size,
             palette,
@@ -43,6 +51,8 @@ impl Session {
         ))));
         let session = Self {
             screen: screen.clone(),
+            requested: AtomicBool::new(false),
+            snapshots,
             control: control.clone(),
             writer: writer.clone(),
         };
@@ -57,6 +67,11 @@ impl Session {
                 let mut failure = None;
                 for (name, args) in shells() {
                     let mut command = CommandBuilder::new(name);
+                    // portable-pty refreshes PATH from the registry on Windows.
+                    // Keep overrides from the parent shell, including toolchains.
+                    if let Some(path) = std::env::var_os("PATH") {
+                        command.env("PATH", path);
+                    }
                     command.args(args);
                     command.env("TERM", "xterm-256color");
                     command.env("COLORTERM", "truecolor");
@@ -113,6 +128,9 @@ impl Session {
                 for action in commands {
                     match action {
                         Control::Stop => break,
+                        Control::Snapshot => {
+                            let _ = publish.try_send(screen.lock().frame());
+                        }
                         Control::Resize(next) => {
                             screen.lock().resize(next);
                             pty.master.resize(pty_size(next))?;
@@ -137,9 +155,20 @@ impl Session {
         });
         (session, dirty, notices)
     }
-    /// If the reader owns the grid, keep the last frame and retry next paint.
+    /// A sustained stream may never leave the grid unlocked at paint time. In that
+    /// case queue one fair lock acquisition on the worker, never on the UI thread.
     pub fn try_frame(&self) -> Option<Frame> {
-        self.screen.try_lock().map(|g| g.frame())
+        let cached = self.snapshots.try_recv().ok();
+        if cached.is_some() {
+            self.requested.store(false, Ordering::Relaxed);
+        }
+        if let Some(screen) = self.screen.try_lock() {
+            return Some(screen.frame());
+        }
+        if !self.requested.swap(true, Ordering::Relaxed) {
+            let _ = self.control.send(Control::Snapshot);
+        }
+        cached
     }
     pub fn update(&self, action: Update) {
         let _ = self.control.send(Control::Update(action));
