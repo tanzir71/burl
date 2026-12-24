@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M8 passes the roadmap checks in source. Live OpenRouter billing is pending. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M9, long tests and release qualification.
+**Now:** M9 is in progress. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) remains the Windows x64 release. The [M9 evidence](handover/09-proof.md#m9-progress-25-december-2026) lists the remaining checks before 0.2.
 
 ## M0. Repo and landing page
 
@@ -129,7 +129,7 @@ Check: watch the network. With nothing connected, nothing leaves.
 
 **2026-12-25** — Local Qwen repaired temporary Cargo, Node and Python unittest projects twice. Focused checks, full counts, undo, refusals and failed-patch rollback passed. Repairs are limited to one named function in a tracked file.
 Two runs of 16 native launches showed only loopback TCP connections. A local provider tested PKCE, a temporary Windows keychain entry, all 12 masking cases, approval, usage, limits and disconnect.
-**Live sign-in and billing pending.** The provider charge was simulated. No real account or credits were used. See [the checks and limitations](handover/09-proof.md). Windows 0.1 still predates model support.
+**Live sign-in and billing pending.** The maintainer accepted the isolated test with a simulated charge for M7. No real account or credits were used. See [the checks and limitations](handover/09-proof.md). Windows 0.1 still predates model support.
 
 ## M8. Taste, memory and sync
 
@@ -150,10 +150,14 @@ Two isolated Linux accounts learned offline and synchronized in both orders thro
 ## M9. The long tests, then 0.2
 
 - [ ] The release conditions at the end of `09-proof.md`
-- [ ] zsh, fish, Git Bash, WSL, PowerShell 5.1
+- [x] zsh, fish, Git Bash, WSL, PowerShell 5.1
 - [ ] Speed targets, measured and written down
 - [ ] macOS and Linux builds. Screen readers. 200% text
 - [ ] Apply to SignPath
+
+**2026-12-25** — The tuned set passed 310/310 requests and 180/180 exact value sets. All 74 H/X fixtures require confirmation or refusal. Windows and Linux builds and tests, 21 native render stages, the 200% view and simulated accessibility checks passed.
+[Measurements](handover/09-proof.md#m9-progress-25-december-2026) include 100 MB in 8.15 s. Still pending are a week of daily use, the M1 manual hour, physical 120 Hz latency, native Mac build and a real screen reader. Apple Silicon was type-checked only.
+The [SignPath form](https://signpath.org/apply) requires a CI service excluded by AGENTS.md. No application was submitted. Keep 0.2 unpublished.
 
 ## Later
 

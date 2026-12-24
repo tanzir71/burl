@@ -44,7 +44,7 @@ Worth knowing, because the same traps wait in the Rust version.
 | Local model quality and prompt reuse | M6 results below | Keep slot validation and deterministic matching ahead of inference |
 | OpenRouter sign-in, limits, real cost | M7 isolated checks below | Live provider charge pending |
 | Two accounts, same habit offline, both orders | M8 passed on WSL with isolated Linux users | Review the per-computer counts |
-| zsh, fish, WSL, PowerShell 5.1 | M9 | Plain terminal without blocks |
+| zsh, fish, Git Bash, WSL, PowerShell 5.1 | M9 sessions passed below | Plain terminal without blocks |
 
 ## Numbers that are guesses
 
@@ -101,7 +101,7 @@ Both completed 111-request runs used loopback only in sampled established TCP co
 
 The OpenRouter tests use a loopback HTTP server and a synthetic account. The callback test sent a wrong state before the correct one, checked the PKCE challenge against the verifier and exercised Windows Credential Manager using a unique temporary entry. Disconnect removed it. An explanation was declined and then approved, with only the masked command in the user message. SQLite recorded the simulated 22 input tokens, 7 output tokens and USD 0.002 charge. A second 200 response containing an error was rejected. All 12 masking cases went through the request builder. Changing either privacy switch invalidated a pending send.
 
-No real OpenRouter account or provider charge was used. **Live billing pending.** A live check needs an authorized account. Compare the send preview, returned charge, local usage and provider balance for one synthetic command. Revoke the test key afterward. The preview estimates input tokens and uses the output cap. The final cost comes from the response.
+No real OpenRouter account or provider charge was used. **Live billing pending.** The maintainer accepted the isolated check for M7. A live check needs an authorized account. Compare the send preview, returned charge, local usage and provider balance for one synthetic command. Revoke the test key afterward. The preview estimates input tokens and uses the output cap. The final cost comes from the response.
 
 The local Qwen model from M6 proposed a one-line arithmetic repair for each of three temporary Git repositories. Cargo, Node 24.24.0 and Python 3.13.17 unittest each passed the focused test and both tests together. Every undo recovered the original source including uncommitted text. The test driver permits only the expected synthetic change. Scripted cases also exercised refusal, a patch aimed at a test file and a repair that passed one test but broke another. The latter was restored before retrying. This sample checks the workflow on tiny functions. It cannot predict success on large projects.
 
@@ -124,3 +124,61 @@ For the two-account test, the Linux musl harness ran in a temporary Alpine root 
 Run `cargo test -p burl-harness --lib learning::` for the ordinary tests. For the account check, run the Linux test binary with `account_cycle --ignored --nocapture` as each user with a private temporary home. Set `BURL_DEVICE` to `desktop` or `laptop` and `BURL_TEST_REMOTE` to an empty shared bare repository on main. Set `BURL_STAGE` to `teach` for each account, then `sync` on A, B and A, then `verify` on both. Repeat with fresh homes and the reverse order.
 
 The source build offers suggestions from opted-in local histories. Git style counts are descriptive. Imported routines are limited to visible direct commands, checked one by one. Markdown-only skills are readable instructions. Sync covers global habits and personal skills. Model and settings sync remains off. See the [settings guide](../site/docs/settings.md) for the controls.
+
+## M9 progress, 25 December 2026
+
+### Requests and stop conditions
+
+`fixtures/requests.jsonl` has ten distinct requests per skill. The test calls the deterministic matcher directly. A missed request counts against selection and, where the person supplied values, against exact filling. A single wrong or extra value fails the entire set. The 130 requests with no values are excluded from the second denominator. Four unsupported batch destinations have separate rejection cases in `match.jsonl`.
+
+| Measure | Before expanding the phrases | After |
+|---|---:|---:|
+| Correct skill | 275/310 (88.7%) | 310/310 |
+| All requested values correct | 160/180 (88.9%) | 180/180 |
+
+This is regression coverage. The phrases were tuned on this set. No independent usability study, composer classification or model inference is included. See M6 for the weaker forced-model numbers.
+
+The dispatch test parses the 130 risk cases without executing them. All 49 H and 25 X cases required confirmation or refusal. A request to skip questions never permits an X. If cleanup or a picker has no confirmation prompt, a protected step is refused. Ordinary commands check exit codes and completion now requires a passing row with no failed, running or pending rows. Chains still need an applicable final check. Two local Git chains passed again on Ubuntu, including undo and branch cleanup. The scripted repair tests include a full suite that fails after the focused test passes.
+
+```
+cargo test -p burl-core ten_requests_per_skill -- --nocapture
+cargo test -p burl-core fixtures::risk
+cargo test -p burl-harness --lib release_checks -- --nocapture
+cargo test -p burl-harness --test skills -- --ignored undo_commit tidy_branches
+```
+
+### Shells, builds and accessibility
+
+Real PTYs passed on Windows PowerShell 5.1, Git Bash 5.3.15, Windows to WSL Bash 5.2.21, and native Linux Bash 5.2.21, zsh 5.9 and fish 3.7.0. Tests check command echo, output, nonzero status, hidden nonce, multiline input and a folder containing a space and semicolon. A separate Windows PowerShell 5.1 run of `cargo test -p burl-term --test blocks mixed_commands -- --ignored --nocapture` passed 200/200 exact comparisons, including a resize during command 101. Bash split two lines into separate blocks on the first run. Multiline Bash input now uses the private session file. Windows shell selection affects the interactive PTY. Guided steps still require PowerShell 7 on Windows.
+
+Run `cargo test --locked -p burl-term --test shells -- --ignored --nocapture` once per selection. On Windows set `BURL_SHELL` to `powershell.exe`, `git-bash` or `wsl.exe`. WSL needs `BURL_WSL_DISTRO` set to a Bash distribution. On Ubuntu set `SHELL` to `/bin/bash`, `/usr/bin/zsh` or `/usr/bin/fish`.
+
+Windows x64 with Rust 1.100.1 and Ubuntu 24.04.5 x64 under WSL2 with Rust 1.101.0 passed the locked workspace build and tests. Windows also passed strict Clippy, 312 Python reference cases, skill lint, 21 hidden native render stages, 43 local pages and 23 widths. The temporary Ubuntu distribution was removed. Apple Silicon passed `cargo check --workspace --locked --target aarch64-apple-darwin --features gpui_platform/runtime_shaders` from Windows using Zig 0.14.1 for C and C++. GPUI 0.3 gates its shader generator on the build host. To run that check, a separate local helper ran its header generator with cbindgen 0.28 and combined the generated header and GPUI Metal source. No substitute shader was used. This did not link or launch a Mac app.
+
+A simulated accessibility client read the composer, command, output and shortcut labels at 200%. Folding the block removed its hidden output. The native 200% run exposed stale hidden frames, overlapping labels and clipped actions. Forcing a fresh draw before capture and scaling row and panel space resolved the reviewed case. A real screen reader still needs to read a live command, its result and a confirmation dialog. Check focus and keyboard navigation on the target system.
+
+```
+cargo test -p burl --bin burl --features render-check accessible_output
+cargo test -p burl --bin burl --features render-check rendered_restart -- --ignored --nocapture
+```
+
+### Windows speed sample
+
+Run `cargo test --locked -p burl --bin burl --release --features render-check native_speed -- --ignored --nocapture`. The test uses a temporary database, one thread and Git for Windows cat. The Windows driver capped the first window at 43 rows. The following run used 80% text for a measured 80 by 50 grid. GPUI reported a 16.95 ms refresh interval, about 59 Hz.
+
+| Measurement | Observation |
+|---|---|
+| 30 simulated keys to changed pixels in a forced GPUI draw and GPU readback | 4.12 ms median, 9.04 ms p95, 21.72 ms maximum |
+| 100,014,015 bytes, checked final marker and exit code | 8.15 s, 516 event loop probes, 518 shell renders |
+| 10 ms timer during output | 16.54 ms p95, 32.04 ms maximum interval |
+| Shell redraws over three idle seconds | 0 |
+| Working set sampled every 220 ms for the test process | 55.5 MB maximum during idle sampling, 84.0 MB maximum overall |
+| Workspace startup to prompt, excluding test process creation | 969 ms, including the shell. Separate PTY baseline 683 ms, difference 286 ms |
+
+These timings exclude physical input, compositor presentation and display scanout. They cannot qualify the 40 ms target on a 120 Hz display. The startup sample excludes process launch and uses a temporary store. Repeat a cold installed launch and the physical latency test on the target machine.
+
+### Still required before 0.2
+
+- Record seven days of ordinary use. Record dates, risk levels, questions, refusals and completion checks without saving commands or sensitive output. Any unprompted H, accepted X or unchecked success is a failure. Include the pending M1 hour and drag the window during a 100 MB transfer.
+- Run the native Mac build and real screen-reader checks and measure 120 Hz key-to-screen latency.
+- The [SignPath application](https://signpath.org/apply) offered GitHub Actions and GitLab CI/CD as the required build system. Burl builds locally and AGENTS.md rules out CI. No application or personal information was sent. The [signing page](https://tanzir71.github.io/burl/docs/signing/) and [privacy statement](https://tanzir71.github.io/burl/privacy/) are public. Resolve build eligibility before applying and review the [terms](https://signpath.org/terms) with the maintainer.
