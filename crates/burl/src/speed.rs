@@ -8,6 +8,26 @@ use std::{
 };
 pub(crate) static DRAWS: AtomicUsize = AtomicUsize::new(0);
 
+fn shell_prompt(path: &std::path::Path, t: Theme) -> Session {
+    let size = burl_term::Size {
+        cols: 80,
+        rows: 50,
+        cell_width: 8,
+        cell_height: 21,
+    };
+    let baseline = Instant::now();
+    let (s, _, events) = Session::in_folder(size, t.colors, path.into());
+    loop {
+        assert!(baseline.elapsed() < Duration::from_secs(20));
+        match events.try_recv() {
+            Ok(Notice::Prompt(_)) => break,
+            Ok(Notice::Failed(e)) => panic!("{e}"),
+            _ => std::thread::sleep(Duration::from_millis(2)),
+        }
+    }
+    s
+}
+
 #[test]
 #[ignore = "optimized Windows GPUI window, Git for Windows cat and a 100 MB temporary file"]
 fn native_speed() {
@@ -38,22 +58,8 @@ fn native_speed() {
         cat.display().to_string().replace('\'', "''")
     );
     let t = Theme::load();
-    let size0 = burl_term::Size {
-        cols: 80,
-        rows: 50,
-        cell_width: 8,
-        cell_height: 21,
-    };
     let baseline = Instant::now();
-    let (s, _, events) = Session::in_folder(size0, t.colors, path.into());
-    loop {
-        assert!(baseline.elapsed() < Duration::from_secs(15));
-        match events.try_recv() {
-            Ok(Notice::Prompt(_)) => break,
-            Ok(Notice::Failed(e)) => panic!("{e}"),
-            _ => std::thread::sleep(Duration::from_millis(2)),
-        }
-    }
+    let s = shell_prompt(path, t);
     println!("shell {:?}, pid {}", baseline.elapsed(), std::process::id());
     drop(s);
     let started = Instant::now();
@@ -250,4 +256,126 @@ async fn sample(
     );
     assert!(live > 0);
     cx.update(|cx| cx.quit());
+}
+
+// Run in a new process so the clock includes image loading, settings,
+// persistence, the first PTY prompt and a rendered frame. Use the same
+// executable and a separate fresh profile for each shell-only baseline.
+#[test]
+#[ignore = "optimized Windows build, three pairs of isolated app and PowerShell processes"]
+fn launch_to_prompt() {
+    use std::{
+        env,
+        io::BufRead,
+        os::windows::process::CommandExt,
+        process::{Command, Stdio},
+    };
+    const CHILD: &str = "BURL_STARTUP_PROBE";
+    if let Ok(mode) = env::var(CHILD) {
+        let path = env::current_dir().unwrap();
+        assert_eq!(env::home_dir().unwrap(), path);
+        assert_eq!(window::storage().unwrap(), path.join("Burl/window.json"));
+        assert!(path.join(".burl/settings.toml").is_file());
+        if mode == "app" {
+            crate::main();
+        } else {
+            assert_eq!(mode, "shell");
+            let _shell = shell_prompt(&path, Theme::load());
+            println!("BURL_PROMPT_READY");
+        }
+        return;
+    }
+
+    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .unwrap()
+        .join("target");
+    let measure = |mode: &str| {
+        let temp = tempfile::Builder::new()
+            .prefix("burl-launch-")
+            .tempdir_in(&target)
+            .unwrap();
+        let home = temp.path();
+        std::fs::create_dir(home.join(".burl")).unwrap();
+        std::fs::write(
+            home.join(".burl/settings.toml"),
+            "welcomed = true\nupdates = false\n",
+        )
+        .unwrap();
+        let mut command = Command::new(env::current_exe().unwrap());
+        command
+            .args([
+                "--exact",
+                "workspace::speed::launch_to_prompt",
+                "--ignored",
+                "--nocapture",
+            ])
+            .creation_flags(0x08000000) // CREATE_NO_WINDOW
+            .current_dir(home)
+            .env(CHILD, mode)
+            .env_remove("BURL_SHELL")
+            .stdout(Stdio::piped());
+        for var in ["USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA"] {
+            command.env(var, home);
+        }
+        let start = Instant::now();
+        let mut process = command.spawn().unwrap();
+        let mut ready = None;
+        for line in std::io::BufReader::new(process.stdout.take().unwrap()).lines() {
+            let line = line.unwrap();
+            if line.contains("BURL_WORKSPACE") || line.contains("BURL_SHELL_HOOK") {
+                println!("{line} at {:?}", start.elapsed());
+            }
+            if line.contains("BURL_PROMPT_READY") {
+                ready = Some(start.elapsed());
+            }
+        }
+        assert!(process.wait().unwrap().success());
+        // ConPTY can briefly keep the working directory open after the
+        // child exits. This wait is outside the measured interval.
+        std::thread::sleep(Duration::from_millis(500));
+        temp.close().expect("remove the disposable launch profile");
+        ready.expect("no prompt marker from child")
+    };
+    for i in 0..3 {
+        let (app, shell) = if i == 1 {
+            let shell = measure("shell");
+            (measure("app"), shell)
+        } else {
+            (measure("app"), measure("shell"))
+        };
+        println!(
+            "app {app:?}, shell {shell:?}, difference {:?}",
+            app.saturating_sub(shell)
+        );
+    }
+}
+
+pub(crate) fn watch_launch(root: &Workspace, w: &mut Window, cx: &mut Context<Workspace>) {
+    println!("BURL_WORKSPACE");
+    assert!(root.error.is_none() && root.draft.is_none() && root.store.is_some());
+    let window = w.window_handle();
+    let pane = root.active();
+    cx.spawn(async move |_, cx| {
+        let start = Instant::now();
+        while !cx.update(|cx| pane.read(cx).hooked) {
+            assert!(start.elapsed() < Duration::from_secs(20));
+            cx.background_executor()
+                .timer(Duration::from_millis(2))
+                .await;
+        }
+        println!("BURL_SHELL_HOOK");
+        window
+            .update(cx, |_, w, cx| {
+                assert!(pane.read(cx).failure.is_none());
+                w.refresh();
+                w.draw(cx).clear(cx);
+                w.render_to_image().unwrap();
+            })
+            .unwrap();
+        println!("BURL_PROMPT_READY");
+        cx.update(|cx| cx.quit());
+    })
+    .detach();
 }

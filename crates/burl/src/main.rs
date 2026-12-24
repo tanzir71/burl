@@ -672,6 +672,8 @@ fn main() {
             .add_fonts(fonts.map(Cow::Borrowed).to_vec())
             .expect("load fonts");
         let options = WindowOptions {
+            show: !cfg!(test),
+            focus: !cfg!(test),
             window_bounds: Some(positions.restore(cx, theme)),
             window_min_size: Some(size(px(480.), px(320.))),
             titlebar: Some(TitlebarOptions {
@@ -692,10 +694,13 @@ fn main() {
                 let mut root = workspace::Workspace::new(window, cx, theme, save, folder, storage);
                 root.configure(settings, window, cx);
                 root.attach_library(library, cx);
+                #[cfg(all(test, feature = "render-check", windows))]
+                workspace::speed::watch_launch(&root, window, cx);
                 root
             })
         })
         .detach();
+        #[cfg(not(test))]
         cx.activate(true);
     });
 }
