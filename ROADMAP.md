@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M0 is live. Next is M1, a terminal in a window.
+**Now:** M1 passed automated acceptance. Next is M2, blocks and the composer.
 
 ## M0. Repo and landing page
 
@@ -24,13 +24,17 @@ Edit `site/` and run `cargo xtask site` to refresh `docs/`. Start M1 from `hando
 
 Read: `02-architecture.md`, `handover/spike`.
 
-- [ ] Start from the spike. PowerShell 7 starts, with Windows PowerShell as the fallback
-- [ ] Full colour, wide characters, emoji, box drawing, underline, strikethrough, cursor shapes
-- [ ] Selection, copy, paste, scrollback, mouse reporting, links
-- [ ] Own title bar with snap layouts, saved size and place
-- [ ] `vim`, `htop` in WSL, `lazygit` and a dev server all behave
+- [x] Start from the spike. PowerShell 7 starts, with Windows PowerShell as the fallback
+- [x] Full colour, wide characters, emoji, box drawing, underline, strikethrough, cursor shapes
+- [x] Selection, copy, paste, scrollback, mouse reporting, links
+- [x] Own title bar with snap layouts, saved size and place
+- [x] `vim`, `htop` in WSL, `lazygit` and a dev server all behave
 
 Check: use it for an hour of real work. `cat` a 100 MB file while dragging the window.
+
+**2026-12-24** — Accepted on automated Windows checks. Both PowerShell versions, the GPUI render and placement check, Vim, WSL htop, lazygit and a local dev server passed.
+ConPTY streamed 100 MiB in 12.6 seconds through 49 resizes. **Manual check pending** — use Burl for an hour of real work and drag the window during a 100 MB `cat`.
+Start M2 by checking the shell marks on real ConPTY as described in `handover/09-proof.md`.
 
 ## M2. Blocks and the composer
 
