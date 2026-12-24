@@ -47,6 +47,10 @@ impl Theme {
         t.font *= scale;
         t.small *= scale;
         t.line *= scale;
+        let extra = (t.small - self.small).max(0.);
+        t.shelf += extra;
+        t.sidebar += extra * 6.;
+        t.row += extra * 6.;
         t
     }
     pub fn editor(self) -> gpui_base::input::InputEditorStyle {

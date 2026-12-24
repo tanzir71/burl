@@ -485,6 +485,7 @@ impl Workspace {
             .flex_col()
             .items_center()
             .line_height(px(t.small + 3.))
+            .whitespace_nowrap()
             .text_color(rgb(t.muted))
             .text_size(px(t.small))
             .hover(move |d| d.text_color(rgb(t.colors.foreground)))
@@ -687,14 +688,17 @@ impl Render for Workspace {
                 .collect::<Vec<_>>();
             if visible != self.last_order {
                 self.moving.clear();
-                if !cx.reduce_motion() && self.order.is_none() {
+                if w.is_window_active() && !cx.reduce_motion() && self.order.is_none() {
                     for (i, id) in visible.iter().enumerate() {
                         if let Some(old) = self.last_order.iter().position(|n| n == id)
                             && old != i
                         {
                             self.moving.insert(
                                 *id,
-                                (std::time::Instant::now(), (old as f32 - i as f32) * 55.),
+                                (
+                                    std::time::Instant::now(),
+                                    (old as f32 - i as f32) * (55. + (t.font - 13.).max(0.) * 2.),
+                                ),
                             );
                         }
                     }

@@ -139,6 +139,7 @@ fn rendered_restart() {
             "learned",
             "sync",
             "memory",
+            "zoom",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -210,7 +211,11 @@ fn rendered_restart() {
             | "sync"
             | "learned"
             | "memory"
+            | "zoom"
     );
+    if stage == "zoom" {
+        book.zoom_steps = 10;
+    }
     if !preview {
         assert_eq!(book.current().panes.len(), 3);
         assert_eq!(book.current().title, "Session 8");
@@ -219,7 +224,7 @@ fn rendered_restart() {
     if preview {
         book.open(7);
     }
-    if matches!(stage.as_str(), "sheet" | "light") {
+    if matches!(stage.as_str(), "sheet" | "light" | "zoom") {
         std::fs::write(
             std::path::Path::new(&dir).join("package.json"),
             r#"{"name":"preview","scripts":{"dev":"vite"}}"#,
@@ -396,7 +401,7 @@ fn rendered_restart() {
                         shell.request("git log --oneline -3".into(), None, w, cx);
                     } else if stage == "unmatched" {
                         shell.request("fix the failing test".into(), None, w, cx);
-                    } else if matches!(stage.as_str(), "sheet" | "light") {
+                    } else if matches!(stage.as_str(), "sheet" | "light" | "zoom") {
                         shell.request("get this project running".into(), None, w, cx);
                     } else {
                         let (send, _) = async_channel::unbounded();
@@ -421,6 +426,11 @@ fn rendered_restart() {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
                 cx.update(|cx| {
                     let view = check.read(cx);
+                    if stage == "zoom" {
+                        assert_eq!(view.theme.font, 2. * t.font);
+                        assert_eq!(view.theme.small, 2. * t.small);
+                        assert_eq!(view.active().read(cx).layout.line, px(2. * t.line));
+                    }
                     if matches!(stage.as_str(), "slash" | "skills" | "narrow") {
                         let shell = view.active().read(cx);
                         assert!(shell.composer.input.read(cx).value().starts_with('/'));
@@ -500,11 +510,15 @@ fn rendered_restart() {
                     let window = cx.windows()[0];
                     window
                         .update(cx, |_, w, cx| {
+                            // A hidden window can retain a scene from before a worker replied.
+                            w.refresh();
+                            w.draw(cx).clear(cx);
                             let image = w.render_to_image().unwrap();
                             std::thread::spawn(move || {
                                 image
                                     .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
                                         match stage.as_str() {
+                                            "zoom" => "../../target/burl-zoom.png",
                                             "taste" => "../../target/burl-taste.png",
                                             "memory" => "../../target/burl-memory.png",
                                             "sync" => "../../target/burl-sync.png",
@@ -543,4 +557,77 @@ fn rendered_restart() {
         .detach();
     });
     final_store.flush().recv_blocking().unwrap().unwrap();
+}
+
+// The GPUI test platform can attach a simulated assistive-technology client.
+// Exercise actual canvas output, including a fold, without spawning a shell.
+#[gpui::test]
+fn accessible_output(cx: &mut gpui::TestAppContext) {
+    struct Transcript {
+        blocks: timeline::Timeline,
+        input: composer::Composer,
+    }
+    impl Render for Transcript {
+        fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let t = Theme::load().zoomed(10);
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(div().h(px(300.)).child(self.blocks.view(
+                    t,
+                    Layout::new(w, t),
+                    300.,
+                    960.,
+                    Rc::new(|_, _, _, _| {}),
+                    w.is_a11y_active(),
+                )))
+                .child(self.input.view(t, "pwsh", None, 960., cx))
+        }
+    }
+    cx.update(gpui_base::init);
+    let (view, cx) = cx.add_window_view(|w, cx| {
+        let t = Theme::load().zoomed(10);
+        let input = composer::Composer::new(t, w, cx);
+        let mut blocks = timeline::Timeline::default();
+        blocks.push(
+            burl_term::Block {
+                command: "git status -sb".into(),
+                folder: "project".into(),
+                exit: Some(0),
+                elapsed: Duration::from_millis(14),
+                output: Frame::transcript(
+                    burl_term::Size {
+                        rows: 2,
+                        ..Layout::new(w, t).size
+                    },
+                    t.colors,
+                    b"## main\r\n M src/example.rs",
+                ),
+            }
+            .into(),
+        );
+        Transcript { blocks, input }
+    });
+    cx.simulate_accessibility_activation();
+    let snapshot = |cx: &mut gpui::VisualTestContext| {
+        cx.update(|w, _| w.refresh());
+        cx.run_until_parked();
+        cx.update(|w, _| w.debug_a11y_tree_json().unwrap())
+    };
+    let tree = snapshot(cx);
+    for label in [
+        "Command or request",
+        "git status -sb",
+        "M src/example.rs",
+        "Alt",
+    ] {
+        assert!(tree.contains(label), "missing {label}: {tree}");
+    }
+    view.update(cx, |v, cx| {
+        v.blocks.entries[0].folded = true;
+        cx.notify()
+    });
+    let folded = snapshot(cx);
+    assert!(folded.contains("git status -sb") && !folded.contains("M src/example.rs"));
 }

@@ -130,7 +130,7 @@ impl RunView {
                 || r.state == State::Failed
         })
     }
-    pub fn height(&self, h: f32) -> f32 {
+    pub fn height(&self, h: f32, t: Theme) -> f32 {
         let choices = self.sheet.question.as_ref().map_or(0, |q| q.choices.len());
         let n = if choices != 0 {
             choices
@@ -152,7 +152,8 @@ impl RunView {
             _ if self.sheet.learned.is_some() => 230.,
             _ => 94.,
         };
-        (base + n as f32 * 36. + extra).min((h - 12.).max(44.))
+        let scale = (t.font / 13.).max(1.);
+        ((base + n as f32 * 36. + extra) * scale).min((h - 12.).max(44.))
     }
 }
 impl Shell {
@@ -612,7 +613,8 @@ impl RunView {
         cx: &Context<Shell>,
     ) -> impl IntoElement + use<> {
         let s = &self.sheet;
-        let wide = width >= if self.choosing_space() { 880. } else { 720. };
+        let scale = (t.font / 13.).max(1.);
+        let wide = width >= (if self.choosing_space() { 880. } else { 720. }) * scale.sqrt();
         let q = s.question.as_ref();
         let choose = q.is_some_and(|q| !q.choices.is_empty());
         let disk = self.choosing_space();
@@ -621,7 +623,8 @@ impl RunView {
                 .id(key)
                 .role(gpui::Role::Button)
                 .aria_label(format!("{label} {key}"))
-                .h(px(28.))
+                .h(px((t.line + 7.).max(28.)))
+                .whitespace_nowrap()
                 .px(px(10.))
                 .rounded(px(6.))
                 .flex()
@@ -905,7 +908,7 @@ impl RunView {
                         .px(px(16.))
                         .items_center()
                         .gap(px(12.))
-                        .h(px(44.))
+                        .min_h(px(44_f32.max(t.line + 10.)))
                         .border_b_1()
                         .border_color(rgb(t.soft))
                         .child(div().font_weight(FontWeight::SEMIBOLD).child(if s.patch {
@@ -1101,6 +1104,9 @@ impl RunView {
                     card = card.child(
                         div()
                             .id(("step", i))
+                            .role(gpui::Role::Group)
+                            .aria_label(format!("{} · {label} · {state}", row.title))
+                            .aria_description(row.detail.clone())
                             .when(self.editing && self.cursor == i, |v| v.bg(rgb(t.hover)))
                             .when(
                                 self.editing && !row.asks && row.state == State::Pending,
@@ -1125,7 +1131,7 @@ impl RunView {
                             .child(svg().path(glyph).size(px(14.)).text_color(rgb(tone)))
                             .child(
                                 div()
-                                    .when(wide && !s.written, |d| d.w(px(258.)))
+                                    .when(wide && !s.written, |d| d.w(px(258. * scale.sqrt())))
                                     .when(!wide || s.written, |d| d.flex_1())
                                     .when(s.written, |d| {
                                         d.font_family("Lilex").font_weight(FontWeight::SEMIBOLD)
@@ -1145,7 +1151,7 @@ impl RunView {
                             })
                             .child(
                                 div()
-                                    .w(px(if wide { 158. } else { 96. }))
+                                    .w(px(if wide { 158. * scale } else { 96. * scale }))
                                     .text_size(px(t.small))
                                     .text_color(rgb(color))
                                     .flex()
@@ -1168,7 +1174,7 @@ impl RunView {
                             .when(wide, |v| {
                                 v.child(
                                     div()
-                                        .w(px(66.))
+                                        .w(px(66. * scale))
                                         .text_right()
                                         .text_size(px(t.small))
                                         .text_color(rgb(t.faint))

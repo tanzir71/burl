@@ -101,6 +101,7 @@ impl Render for Preview {
                     h,
                     w.viewport_size().width.into(),
                     std::rc::Rc::new(|_, _, _, _| {}),
+                    w.is_a11y_active(),
                 )))
                 .child(c.view(t, "pwsh", None, f32::from(w.viewport_size().width), cx))
                 .into_any_element();

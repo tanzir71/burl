@@ -303,6 +303,7 @@ impl Timeline {
         h: f32,
         width: f32,
         act: Handler,
+        accessible: bool,
     ) -> impl IntoElement + use<> {
         let mut body = div()
             .relative()
@@ -446,6 +447,14 @@ impl Timeline {
                 .id(("block", index))
                 .role(Role::Group)
                 .aria_label(format!("{} · {}", block.command, e.timing()))
+                .when(accessible, |d| {
+                    // Only expose the viewport, respecting folds and active filters.
+                    let visible = rows
+                        .iter()
+                        .map(|&row| block.output.line(row))
+                        .collect::<Vec<_>>();
+                    d.aria_description(visible.join("\n"))
+                })
                 .child(
                     canvas(
                         |_, _, _| (),
@@ -511,6 +520,7 @@ impl Timeline {
                         .right(px(24.))
                         .id(("offer", index))
                         .role(Role::Button)
+                        .aria_label(format!("{label} Alt A"))
                         .cursor_pointer()
                         .flex()
                         .items_center()

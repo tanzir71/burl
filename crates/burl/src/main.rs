@@ -486,6 +486,8 @@ impl Shell {
 }
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(all(test, feature = "render-check", windows))]
+        workspace::speed::DRAWS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let mut t = self.theme;
         if !self.active.get() && self.visible.get() {
             t.pane_bg = t.sunken;
@@ -511,7 +513,7 @@ impl Render for Shell {
         let show = self.hooked && !full;
         let r = self.area.get();
         let sheet_h = if past {
-            self.task.as_ref().map_or(0., |v| v.height(r.h))
+            self.task.as_ref().map_or(0., |v| v.height(r.h, t))
         } else {
             0.
         };
@@ -527,6 +529,12 @@ impl Render for Shell {
         }
         self.layout = layout;
         let mut grid = div()
+            .id("live-terminal")
+            .role(gpui::Role::Group)
+            .aria_label("Terminal output")
+            .when(!past && window.is_a11y_active(), |d| {
+                d.aria_description(frame.text())
+            })
             .w_full()
             .flex_1()
             .overflow_hidden()
@@ -605,7 +613,14 @@ impl Render for Shell {
                             MouseButton::Left,
                             cx.listener(|this, _, _, _| this.selecting = false),
                         )
-                        .child(self.blocks.view(t, layout, self.height, r.w, handler)),
+                        .child(self.blocks.view(
+                            t,
+                            layout,
+                            self.height,
+                            r.w,
+                            handler,
+                            window.is_a11y_active(),
+                        )),
                 )
                 .when_some(self.task.as_ref(), |d, v| {
                     d.child(v.view(t, sheet_h, r.w, cx))

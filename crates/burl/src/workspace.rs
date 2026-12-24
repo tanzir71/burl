@@ -152,8 +152,8 @@ impl Workspace {
                         if this.book.visible().len() != count {
                             this.release_archived();
                             this.save();
+                            cx.notify();
                         }
-                        cx.notify();
                     })
                     .is_err()
                 {
@@ -487,3 +487,6 @@ impl Workspace {
 #[cfg(all(test, feature = "render-check", windows))]
 #[path = "restart.rs"]
 mod restart;
+#[cfg(all(test, feature = "render-check", windows))]
+#[path = "speed.rs"]
+pub(crate) mod speed;
