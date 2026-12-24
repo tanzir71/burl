@@ -61,6 +61,8 @@ pub struct Span {
 #[derive(Default, Debug)]
 pub struct Frame {
     pub rows: Vec<Vec<Span>>,
+    /// Whether each visible row continues onto the next row.
+    wraps: Vec<bool>,
     pub modes: Modes,
     pub cursor: Option<(Position, CursorShape)>,
     pub offset: usize,
@@ -82,27 +84,59 @@ impl Frame {
         if let Some(link) = &span.link {
             return http_url(link);
         }
+        let mut first = pos.row;
+        while first > 0 && self.wraps[first - 1] {
+            first -= 1;
+        }
         let mut line = String::new();
         let mut at = 0;
-        for s in row {
-            if s.col == span.col {
-                at = line.len()
-                    + if s.text.is_ascii() {
-                        pos.col - s.col
-                    } else {
-                        0
-                    };
+        let mut clipped = false;
+        for y in first..self.rows.len() {
+            for s in &self.rows[y] {
+                if y == pos.row && s.col == span.col {
+                    at = line.len();
+                    // Only ASCII cells are coalesced. Both halves of a wide
+                    // character point to the start of its UTF-8 sequence.
+                    if s.text.is_ascii() {
+                        at += pos.col - s.col;
+                    }
+                }
+                line.push_str(&s.text);
             }
-            line.push_str(&s.text);
+            if !self.wraps[y] {
+                break;
+            }
+            clipped = y + 1 == self.rows.len();
         }
         let delim = |c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\'' | '\u{60}');
         let left = line[..at].rsplit(delim).next()?;
         let right = line[at..].split(delim).next()?;
-        let word = format!("{left}{right}");
-        http_url(
-            word.trim_start_matches(['(', '['])
-                .trim_end_matches(['.', ',', ')', ']', ';', ':']),
-        )
+        if clipped && at + right.len() == line.len() {
+            return None;
+        }
+        let word = &line[at - left.len()..at + right.len()];
+        let mut url = word.trim_start_matches(['(', '[']);
+        let start = word.len() - url.len();
+        let excess = |open, close| {
+            url.matches(close)
+                .count()
+                .saturating_sub(url.matches(open).count())
+        };
+        let mut parens = excess('(', ')');
+        let mut brackets = excess('[', ']');
+        while let Some(last) = url.as_bytes().last() {
+            match last {
+                b'.' | b',' | b';' | b':' => (),
+                b')' if parens > 0 => parens -= 1,
+                b']' if brackets > 0 => brackets -= 1,
+                _ => break,
+            }
+            url = &url[..url.len() - 1];
+        }
+        if !(start..start + url.len()).contains(&left.len()) {
+            return None;
+        }
+        http_url(url)
     }
 }
 fn http_url(s: &str) -> Option<String> {

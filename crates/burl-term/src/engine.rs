@@ -192,6 +192,7 @@ impl Engine for Grid {
         let mut rows: Vec<Vec<Span>> = (0..self.term.grid().screen_lines())
             .map(|_| Vec::new())
             .collect();
+        let mut wraps = vec![false; rows.len()];
         let offset = content.display_offset;
         let cursor = content.cursor;
         let cy = cursor.point.line.0 as usize + offset;
@@ -206,10 +207,14 @@ impl Engine for Grid {
         for item in content.display_iter {
             let cell = item.cell;
             let f = cell.flags;
+            let y = (item.point.line.0 + offset as i32) as usize;
+            if f.contains(Flags::WRAPLINE) {
+                wraps[y] = true;
+            }
             if f.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER) {
                 continue;
             }
-            let row = &mut rows[(item.point.line.0 + offset as i32) as usize];
+            let row = &mut rows[y];
             let col = item.point.column.0;
             let mut fg = resolve(cell.fg);
             let mut bg = resolve(cell.bg);
@@ -268,6 +273,7 @@ impl Engine for Grid {
         }
         Frame {
             rows,
+            wraps,
             modes: content.mode.into(),
             cursor,
             offset,

@@ -58,6 +58,42 @@ fn scroll_select_and_link() {
     assert_eq!(g.frame().offset, 0);
 }
 #[test]
+fn links_follow_soft_wraps_and_only_match_their_cells() {
+    let url = "https://example.org/a_(b)/界?q=1";
+    let frame = Frame::transcript(
+        Size { cols: 16, ..SIZE },
+        Palette::default(),
+        " (https://\x1b[1mexample.org/a_(b)/界\x1b[0m?q=1).\r\nmore".as_bytes(),
+    );
+    for (row, col) in [(0, 2), (0, 15), (1, 0), (1, 15), (2, 1)] {
+        assert_eq!(frame.link(Position { row, col }).as_deref(), Some(url));
+    }
+    for (row, col) in [(0, 1), (2, 2), (2, 3), (2, 4), (3, 0)] {
+        assert_eq!(frame.link(Position { row, col }), None);
+    }
+    let frame = Frame::transcript(SIZE, Palette::default(), b"https://host/a_(b) next");
+    assert_eq!(
+        frame.link(Position::default()).as_deref(),
+        Some("https://host/a_(b)")
+    );
+    assert_eq!(frame.link(Position { row: 0, col: 18 }), None);
+}
+
+#[test]
+fn clipped_links_are_not_opened_as_shorter_addresses() {
+    let mut g = grid();
+    g.resize(Size {
+        cols: 16,
+        rows: 2,
+        ..SIZE
+    });
+    g.advance(b"https://example.org/really-long/path");
+    g.update(Update::Scroll(1));
+    let frame = g.frame();
+    assert_eq!(frame.link(Position::default()), None);
+}
+
+#[test]
 fn modes_and_replies() {
     let (tx, rx) = mpsc::channel();
     let mut g = engine::Grid::new(SIZE, Palette::default(), tx);
