@@ -29,12 +29,27 @@
   </nav>
 </div></header>
 <main><article class="prose"><h1>Terminal controls</h1>
-<p>On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Your shell handles commands and history. Exit the shell to close the window.</p>
+<p>On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Exit the shell to close the window.</p>
+<h2>Write a command</h2>
+<p>Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves the text there for review, including line breaks. The folder, Git branch and active shell appear below your text.</p>
+<p>Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Request handling is still in development. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.</p>
+<p>Up and Down recall commands from this session when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.</p>
+<h2>Work with blocks</h2>
+<p>Each command has a header with its elapsed time. A failed command also shows the exit code. Use Ctrl Up or Ctrl Down to choose a block. Hover over a block for its controls. Keyboard shortcuts act on the selected block or the newest block if none is selected.</p>
+<ul>
+<li>Alt C copies output. If the block has no output, it copies the command.</li>
+<li>Alt R runs the command again in the current folder.</li>
+<li>Alt F filters output by text. Enter keeps the filter and restores your draft. Open the filter and press Esc to clear it.</li>
+<li>Alt B toggles a bookmark. Ctrl Shift Up and Ctrl Shift Down visit bookmarks.</li>
+<li>Alt L folds or unfolds a block. Long output initially shows 200 lines. Alt M shows the rest or collapses it again.</li>
+</ul>
+<h2>Inside a program</h2>
+<p>Programs take the keyboard while running. Ctrl . switches between the running program and your draft. Full-screen programs such as Vim use the whole pane. When shell integration is unavailable, Burl works as a plain terminal.</p>
 <h2>Select and copy</h2>
 <p>Drag across text to select it. Double-click to select a word or triple-click to select a line. Hold Shift while dragging if the program uses the mouse.</p>
 <p>Press Ctrl C to copy a selection. With no selection, Ctrl C interrupts the running program. Ctrl Shift C only copies.</p>
 <h2>Paste</h2>
-<p>Press Ctrl V. Some shells treat pasted line breaks as Enter. In that case Burl asks before sending a multiline paste. Press Ctrl Enter to send it or Esc to cancel.</p>
+<p>Press Ctrl V. Outside the composer, some programs treat pasted line breaks as Enter. In that case Burl asks before sending a multiline paste. Press Ctrl Enter to send it or Esc to cancel.</p>
 <h2>Scroll and follow links</h2>
 <p>Use the wheel or Shift Page Up and Shift Page Down for scrollback. Typing returns to the live prompt. Ctrl-click an HTTP or HTTPS link to open it in your default browser.</p>
 </article></main>

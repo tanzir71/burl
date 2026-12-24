@@ -8,7 +8,7 @@ cd burl
 cargo build --locked
 ```
 
-On Windows, run `cargo run -p burl` from the repository to open a single [terminal window](../terminal/). Threads, blocks and the skill runner are still in development. The macOS and Linux builds have yet to be tested.
+On Windows, run `cargo run -p burl` from the repository to open a [terminal window](../terminal/) with a composer and command blocks. Threads and the skill runner are still in development. The full macOS and Linux builds have yet to be tested.
 
 ## Preview the site
 
