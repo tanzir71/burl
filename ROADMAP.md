@@ -2,19 +2,23 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** nothing is built yet. Start at M0.
+**Now:** M0 is live. Next is M1, a terminal in a window.
 
 ## M0. Repo and landing page
 
 Read: `handover/08-site-and-releases.md`, `design/site`, `assets/`.
 
-- [ ] Public repo `burl`, everything in this folder pushed to `main`, Pages on from `/docs`
-- [ ] Workspace with the crates from `02-architecture.md`. `cargo build` passes on Windows with the latest stable Rust
-- [ ] `cargo xtask site` writes the home page, one page per skill, and `skills.json`
-- [ ] Home matches `home-1440.png` and `home-390.png`. Sections for things that do not work yet are left out, and the install rows say "Build from source"
-- [ ] The five replays play when picked
+- [x] Public repo `burl`, everything in this folder pushed to `main`, Pages on from `/docs`
+- [x] Workspace with the crates from `02-architecture.md`. `cargo build` passes on Windows with the latest stable Rust
+- [x] `cargo xtask site` writes the home page, one page per skill, and `skills.json`
+- [x] Home matches `home-1440.png` and `home-390.png`. Sections for things that do not work yet are left out, and the install rows say "Build from source"
+- [x] The five replays play when picked
 
 Check: open the live address on a phone and a computer. No sideways scroll, no request to another host, under 1 MB.
+
+**2026-12-24** — [Pages](https://tanzir71.github.io/burl/) serves 31 skill pages and five scripted design previews. The workspace builds on Windows with stable Rust 1.100.1. There is no installer yet.  
+Checked the live page in desktop Chromium, mobile WebKit and a Pixel 8 emulator. The home page loaded 128 KB from one host, with no page overflow down to 320 px. No physical phone was available.  
+Edit `site/` and run `cargo xtask site` to refresh `docs/`. Start M1 from `handover/spike`.
 
 ## M1. A terminal in a window
 
