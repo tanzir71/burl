@@ -140,9 +140,11 @@ The same requests also passed through the harness in request mode with no model 
 
 This is regression coverage. The phrases were tuned on this set. No independent usability study, composer classification or model inference is included. See M6 for the weaker forced-model numbers.
 
-The dispatch test parses the 130 risk cases without executing them. The worker received the parsed risk and display text for the 74 H or X cases. For 48 H cases the sheet showed the expected risk and target. The worker ignored ordinary approval and accepted No. It refused the malformed H case (an unclosed quote on line 69) and all 25 X cases without displaying a question. The dispatch policy also refused all 74 cases in unattended mode. These tests exercise the question and refusal paths in isolation. Daily use is still pending.
+The dispatch test parses the 131 risk cases without executing them. The worker received the parsed risk and display text for the 74 H or X cases. For 48 H cases the sheet showed the expected risk and target. The worker ignored ordinary approval and accepted No. It refused the malformed H case (an unclosed quote on line 69) and all 25 X cases without displaying a question. The dispatch policy also refused all 74 cases in unattended mode. These tests exercise the question and refusal paths in isolation. Daily use is still pending.
 
 Ordinary commands check exit codes and completion now requires a passing row with no failed, running or pending rows. Chains still need an applicable final check. Two local Git chains passed again on Ubuntu, including undo and branch cleanup. The scripted repair tests include a full suite that fails after the focused test passes.
+
+On Ubuntu 24.04.5 the Rust port skill stopped its test listener but failed verification because `lsof` returned 1 for no matches. The final check now uses `lsof -Q` and requires both exit zero and empty output. With 4.95.0 the test rejected a busy port, accepted a free one and rejected an invalid lookup. The full decline and stop sequence passed on Ubuntu under WSL2 and Windows. Older Unix installations without `-Q` will fail verification.
 
 ```
 cargo test -p burl-core ten_requests_per_skill -- --nocapture
@@ -150,7 +152,26 @@ cargo test -p burl-core fixtures::risk
 cargo test -p burl-harness --lib requests_reach_the_worker_with_their_values -- --nocapture
 cargo test -p burl-harness --lib release_checks -- --nocapture
 cargo test -p burl-harness --test skills -- --ignored undo_commit tidy_branches
+cargo test -p burl-harness --test skills -- --ignored --exact free_port
+cargo test -p burl-harness --lib port_check_requires_a_successful_empty_lookup -- --ignored
 ```
+
+### Recording a week of use
+
+The source build can record daily counts locally. Both the Cargo feature and the launch flag are required. Run the first command on each day of ordinary use. The second prints the report without opening a terminal window.
+
+```
+cargo run --locked --release -p burl --features field-check -- --field-check
+cargo run --locked --release -p burl --features field-check -- --field-report
+```
+
+`field-check.db` sits beside `burl.db` in Burl's local data directory. It stores local calendar dates, risk letters, fixed event names and counts. It contains no commands, arguments, output or project names. Normal terminal history is separate and still operates as usual. Close the test app and remove only `field-check.db` to clear these counts.
+
+The report counts guided step dispatches and repair test commands, questions, explicit refusals, hard confirmations and completion checks. It excludes typed shell commands, model explanations, previews and requests rejected before reaching the worker. A day needs at least one dispatch. Only consecutive dates count toward a week. A violation means a blocked step reached dispatch, a hard step lacked its own confirmation or a success lacked a passing check. Investigate every violation. The counts cannot establish that a person saw a question or used the app for an hour.
+
+On Windows the optimized test build ran with three temporary profiles. Opening and closing it recorded zero days. A Git request recorded two read-only steps and one checked result. Declining a hard prompt left a disposable listener running. The report showed one H question, one H decline, two reads and no H dispatch. All three processes exited cleanly. Tests on Ubuntu and Windows covered single-use confirmations, empty previews, skipped dates and sample text exclusion. These were automated tests. **No days of ordinary use have been credited.**
+
+Repeat the isolated checks with `cargo test --locked -p burl-harness --features field-check --test field_check` and `cargo test --locked -p burl-harness --features field-check --lib field_check::`.
 
 ### Shells, builds and accessibility
 
@@ -158,7 +179,9 @@ Real PTYs passed on Windows PowerShell 5.1, Git Bash 5.3.15, Windows to WSL Bash
 
 Run `cargo test --locked -p burl-term --test shells -- --ignored --nocapture` once per selection. On Windows set `BURL_SHELL` to `powershell.exe`, `git-bash` or `wsl.exe`. WSL needs `BURL_WSL_DISTRO` set to a Bash distribution. On Ubuntu set `SHELL` to `/bin/bash`, `/usr/bin/zsh` or `/usr/bin/fish`.
 
-Windows x64 with Rust 1.100.1 and Ubuntu 24.04.5 x64 under WSL2 with Rust 1.101.0 passed the locked workspace build and tests. Windows also passed strict Clippy, 312 Python reference cases, skill lint, 21 hidden native render stages, 43 local pages and 23 widths. The temporary Ubuntu distribution was removed. Apple Silicon passed `cargo check --workspace --locked --target aarch64-apple-darwin --features gpui_platform/runtime_shaders` from Windows using Zig 0.14.1 for C and C++. GPUI 0.3 gates its shader generator on the build host. To run that check, a separate local helper ran its header generator with cbindgen 0.28 and combined the generated header and GPUI Metal source. No substitute shader was used. This did not link or launch a Mac app.
+Windows x64 with Rust 1.100.1 and Ubuntu 24.04.5 x64 under WSL2 with Rust 1.101.0 passed the locked workspace build and tests. Windows also passed strict Clippy, 313 Python reference cases, skill lint, 21 hidden native render stages, 43 local pages and 23 widths. The temporary Ubuntu distributions were removed.
+
+Apple Silicon passed `cargo check --workspace --locked --target aarch64-apple-darwin --features gpui_platform/runtime_shaders` from Windows using Zig 0.14.1 for C and C++. GPUI 0.3 gates its shader generator on the build host. A separate local helper ran its header generator with cbindgen 0.28 and combined the generated header and GPUI Metal source. The check passed again with `burl/field-check` enabled. Cargo built real Apple Silicon libraries for `burl-core`, `burl-harness` and `burl-term`. The app reached the linker, which could not find the macOS SDK libraries `objc` and `iconv`. Building and launching the app on a Mac remains open.
 
 A simulated accessibility client read the composer, command, output and shortcut labels at 200%. Folding the block removed its hidden output. The native 200% run exposed stale hidden frames, overlapping labels and clipped actions. Forcing a fresh draw before capture and scaling row and panel space resolved the reviewed case. The [Linux screen reader test](#screen-reader-on-linux) now also checks the actual spoken messages.
 
