@@ -38,6 +38,30 @@ fn process_info(id: &str, mode: Mode) -> Result<V> {
     )
 }
 
+// Cleanup and picker internals have no ordinary confirmation prompt. Fail
+// closed if their declared risk or the parsed line needs an explicit decision.
+fn ask_for_step(risk: Risk, automatic: bool, requested: bool) -> Result<bool> {
+    ensure!(!risk.blocked(), "Refused");
+    let protected = risk.level >= Level::H || risk.admin || risk.network;
+    ensure!(
+        !automatic || !protected,
+        "Refused an unattended step requiring confirmation"
+    );
+    Ok(!automatic && (protected || requested))
+}
+
+pub(super) fn checked_steps(states: impl IntoIterator<Item = State>) -> bool {
+    let mut passed = false;
+    for state in states {
+        match state {
+            State::Passed => passed = true,
+            State::Skipped => (),
+            State::Failed | State::Pending | State::Running => return false,
+        }
+    }
+    passed
+}
+
 impl Worker {
     pub(super) fn each(&mut self, i: usize, s: &V) -> Result<()> {
         let each = s["each"].as_str();
@@ -81,14 +105,12 @@ impl Worker {
             let ask = s["ask"]
                 .as_str()
                 .filter(|_| !asked && (s["try_first"] != true || n == 1));
-            let must = self.sheet.personal
+            let requested = self.sheet.personal
                 || self.single
                 || self.review.contains(&i)
-                || risk.admin
-                || risk.network
-                || risk.level >= Level::H
-                || self.undoing;
-            if s["do"] != "pick" && !self.cleaning && (must || ask.is_some()) {
+                || self.undoing
+                || ask.is_some();
+            if ask_for_step(risk, self.cleaning || s["do"] == "pick", requested)? {
                 let mut text = if let Some(prompt) = ask {
                     self.b.raw(prompt)?
                 } else {
@@ -387,7 +409,7 @@ impl Worker {
     }
     pub(super) fn verify(&mut self, check: &V) -> Result<()> {
         let success = match string(check, "check") {
-            "last_step_ok" => self.sheet.rows.iter().any(|r| r.state == State::Passed),
+            "last_step_ok" => checked_steps(self.sheet.rows.iter().map(|r| r.state)),
             "files_exist" => {
                 !self.outputs.is_empty()
                     && self.outputs.len() == self.b.items("files").len()
@@ -460,5 +482,56 @@ impl Worker {
             self.b.raw(string(check, "text"))?
         );
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod release_checks {
+    use super::*;
+
+    #[test]
+    fn fixtures_cannot_bypass_confirmation() {
+        let (mut hard, mut refused) = (0, 0);
+        for row in include_str!("../../../../fixtures/risk.jsonl").lines() {
+            let v: V = serde_json::from_str(row).unwrap();
+            let ps = v["shell"] == "pwsh";
+            let (home, cwd) = if ps {
+                (r"C:\Users\me", r"C:\Users\me\code\site")
+            } else {
+                ("/home/me", "/home/me/code/site")
+            };
+            let mut gate = Gate::new(ps, v["cwd"].as_str().unwrap_or(cwd), home);
+            gate.env = serde_json::from_value(v["env"].clone()).unwrap_or_default();
+            gate.exists = serde_json::from_value(v["exists"].clone()).unwrap_or_default();
+            let risk = gate.check(v["run"].as_str().unwrap());
+            match v["expect"].as_str().unwrap() {
+                "H" => hard += 1,
+                "X" => {
+                    assert!(risk.blocked());
+                    refused += 1;
+                }
+                _ => continue,
+            }
+            for reviewed in [false, true] {
+                assert!(
+                    !matches!(ask_for_step(risk, false, reviewed), Ok(false)),
+                    "{v}"
+                );
+                assert!(ask_for_step(risk, true, reviewed).is_err(), "{v}");
+            }
+        }
+        assert!(hard > 0 && refused > 0);
+        println!("{hard} H and {refused} X cases, ordinary and unattended dispatch");
+    }
+
+    #[test]
+    fn completion_requires_a_pass_and_no_unfinished_work() {
+        use State::*;
+        assert!(checked_steps([Passed, Skipped, Passed, Skipped]));
+        assert!(!checked_steps([]));
+        assert!(!checked_steps([Skipped]));
+        for state in [Pending, Running, Failed] {
+            assert!(!checked_steps([Passed, state, Skipped]));
+        }
     }
 }

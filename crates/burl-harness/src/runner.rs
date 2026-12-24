@@ -762,6 +762,10 @@ impl Worker {
             self.undo_disabled = true;
         }
         if !self.recipe["steps"].is_array() {
+            ensure!(
+                actions::checked_steps(self.sheet.rows.iter().map(|r| r.state)),
+                "No successful command check"
+            );
             return Ok("Command finished".into());
         }
         for check in recipe["done"].as_array().into_iter().flatten() {
