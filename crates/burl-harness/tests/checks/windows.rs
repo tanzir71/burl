@@ -551,8 +551,15 @@ exit $LASTEXITCODE
             let mut data = vec![0; size];
             stream.read_exact(&mut data).unwrap();
             let mut status = "200 OK";
-            let site = serde_json::json!({"html_url":url});
+            let site =
+                serde_json::json!({"html_url":url,"source":{"branch":"gh-pages","path":"/"}});
             let body = match request.trim_end() {
+                "GET /repos/burl-fixture/hub/pages HTTP/1.1"
+                    if dir.join("other-source").exists() =>
+                {
+                    serde_json::json!({"html_url":url,"source":{"branch":"main","path":"/docs"}})
+                        .to_string()
+                }
                 "GET /repos/burl-fixture/hub/pages HTTP/1.1" if !enabled => {
                     status = "404 Not Found";
                     serde_json::json!({"message":"Not Found"}).to_string()
@@ -588,7 +595,7 @@ exit $LASTEXITCODE
             .unwrap();
         }
         assert!(child.wait().unwrap().success());
-        assert_eq!(served, ["one", "two"]);
+        assert_eq!(served, ["one", "two", "keep"]);
         root.close().unwrap();
         return;
     }
@@ -611,12 +618,93 @@ exit $LASTEXITCODE
         ],
     );
     fs::create_dir(dir.join("dist")).unwrap();
+    let req = Request::new("publish this site to pages", &dir);
+    let hub = dir.join("../hub.git");
+    let main = git(&dir, &["rev-parse", "HEAD"]);
+    let local = git(&dir, &["rev-parse", "HEAD~1"]);
+    let html = dir.join("dist/index.html");
+    fs::write(&html, "preview").unwrap();
+    fs::write(dir.join("other-source"), "").unwrap();
+    let blocked = drive(
+        req.clone(),
+        |q| q.preview || q.text.starts_with("Check Pages settings"),
+        false,
+    );
+    assert_eq!(blocked.completed, Some(false));
+    assert!(blocked.message.contains("main /docs"), "{blocked:?}");
+    fs::remove_file(dir.join("other-source")).unwrap();
+    for stage in [
+        "Run, stop",
+        "Look for an earlier version",
+        "Push gh-pages",
+        "changed origin",
+    ] {
+        let mut reached = false;
+        let declined = drive(
+            req.clone(),
+            |q| {
+                if q.text.starts_with(stage) {
+                    reached = true;
+                    return false;
+                }
+                if stage == "changed origin" && q.text.starts_with("Push gh-pages") {
+                    reached = true;
+                    git(
+                        &dir,
+                        &[
+                            "config",
+                            "remote.origin.pushurl",
+                            "git@github.com:burl-fixture/other.git",
+                        ],
+                    );
+                }
+                true
+            },
+            false,
+        );
+        assert!(reached && declined.completed == Some(false), "{declined:?}");
+        if stage == "changed origin" {
+            assert!(
+                declined.message.contains("destination differs"),
+                "{declined:?}"
+            );
+            git(&dir, &["config", "--unset", "remote.origin.pushurl"]);
+        }
+        assert_eq!(git(&dir, &["branch", "--list"]), "* main");
+        assert!(git(&hub, &["branch", "--list", "gh-pages"]).is_empty());
+        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
+    }
+    // A user's own gh-pages checkout must keep its original tip and local edits.
+    git(
+        &dir,
+        &["worktree", "add", "-b", "gh-pages", "../unrelated", &local],
+    );
+    let draft = dir.join("../unrelated/file.txt");
+    fs::write(&draft, "local edits").unwrap();
+    fs::write(dir.join("dist/old.txt"), "earlier version").unwrap();
     for version in ["cancel", "one", "two"] {
-        fs::write(dir.join("dist/index.html"), version).unwrap();
+        if version == "one" {
+            let first = git(&hub, &["rev-parse", "gh-pages"]);
+            assert_eq!(git(&hub, &["rev-list", "--parents", "gh-pages"]), first);
+            assert!(git(&hub, &["ls-tree", "--name-only", "gh-pages"]).contains("old.txt"));
+            fs::remove_file(dir.join("dist/old.txt")).unwrap();
+            for stage in ["Fetch the earlier version", "Push gh-pages"] {
+                let declined = drive(req.clone(), |q| !q.text.starts_with(stage), false);
+                assert_eq!(declined.completed, Some(false), "{declined:?}");
+                assert!(declined.message.contains(stage), "{declined:?}");
+                assert_eq!(git(&hub, &["rev-parse", "gh-pages"]), first);
+                assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 2);
+            }
+        }
+        fs::write(&html, version).unwrap();
         let mut activations = 0;
         let result = drive(
-            Request::new("publish this site to pages", &dir),
+            req.clone(),
             |q| {
+                if q.text.starts_with("Push gh-pages") {
+                    assert!(q.text.contains("burl-fixture/hub"));
+                    assert!(q.target.ends_with(":refs/heads/gh-pages"));
+                }
                 if q.text.starts_with("Turn on GitHub") {
                     assert_eq!(q.risk.level, Level::H);
                     assert!(q.target.contains("source[branch]=gh-pages"));
@@ -629,13 +717,49 @@ exit $LASTEXITCODE
         );
         assert_eq!(result.completed, Some(version != "cancel"), "{result:?}");
         assert_eq!(activations, usize::from(version != "two"), "{result:?}");
-        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
+        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 2);
         assert_eq!(git(&dir, &["branch", "--show-current"]), "main");
+        assert_eq!(git(&dir, &["rev-parse", "HEAD"]), main);
+        assert_eq!(git(&dir, &["rev-parse", "gh-pages"]), local);
+        assert_eq!(fs::read_to_string(&draft).unwrap(), "local edits");
     }
+    assert_eq!(
+        git(&hub, &["ls-tree", "--name-only", "gh-pages"]),
+        ".nojekyll\nindex.html"
+    );
+    assert_eq!(git(&hub, &["show", "gh-pages~1:index.html"]), "cancel");
     assert_eq!(
         git(&dir.join("../hub.git"), &["show", "gh-pages:index.html"]),
         "one"
     );
+    for (version, prompt) in [
+        ("skip-check", "Wait for the build"),
+        ("keep", "Put the earlier version back online?"),
+    ] {
+        fs::write(&html, version).unwrap();
+        let mut declined = false;
+        let result = drive(
+            req.clone(),
+            |q| {
+                if q.text == prompt {
+                    declined = true;
+                    assert!(q.risk.network);
+                    if version == "keep" {
+                        assert_eq!(q.risk.level, Level::H);
+                        assert!(q.target.contains("--force-with-lease=gh-pages:"));
+                    }
+                    return false;
+                }
+                true
+            },
+            version == "keep",
+        );
+        assert!(declined && result.completed == Some(false), "{result:?}");
+        assert_eq!(git(&hub, &["show", "gh-pages:index.html"]), version);
+        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 2);
+        assert_eq!(git(&dir, &["rev-parse", "gh-pages"]), local);
+        assert_eq!(fs::read_to_string(&draft).unwrap(), "local edits");
+    }
 }
 
 /// Exercise the destructive branches in a child with substitute tools. The

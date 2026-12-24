@@ -66,6 +66,7 @@ ports = { vite = 5173, next = 3000, astro = 4321, nuxt = 3000, react-scripts = 3
 
 [tools]
 origin = "git remote get-url origin"
+push_origin = "git remote get-url --push --all origin"
 docker = "docker desktop start"
 pages = "gh api repos/{repo}/pages"
 enable_pages = "gh api -X POST repos/{repo}/pages -f 'source[branch]=gh-pages' -f 'source[path]=/'"

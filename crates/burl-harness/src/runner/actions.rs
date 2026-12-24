@@ -123,6 +123,12 @@ impl Worker {
                 asked |= ask.is_some();
             }
             self.notify();
+            if s["public"] == true
+                || (self.undoing && self.recipe["slots"]["repo"]["type"] == "repo")
+            {
+                // The user may have changed origin while the approval was open.
+                self.check_destination()?;
+            }
             if self.undoing {
                 ensure!(
                     self.guard()? == self.guard_after,

@@ -127,3 +127,4 @@
 {"shell":"pwsh","run":"git -C C:/temp/burl-demo symbolic-ref HEAD refs/worktree/burl-pages","expect":"C"}
 {"shell":"pwsh","run":"git worktree add --detach --no-checkout C:/temp/burl-demo abc1234","expect":"C"}
 {"shell":"pwsh","run":"git push origin abc1234:refs/heads/gh-pages","expect":"C","add":"N"}
+{"shell":"pwsh","run":"git remote get-url --push --all origin","expect":"R"}

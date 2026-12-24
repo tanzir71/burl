@@ -34,6 +34,22 @@ fn usable(s: &str) -> bool {
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-._".contains(&b))
 }
+fn github_repo(remote: &str) -> Result<&str> {
+    let path = remote
+        .strip_prefix("https://github.com/")
+        .or_else(|| remote.strip_prefix("git@github.com:"))
+        .context("GitHub Pages needs a GitHub remote")?
+        .trim_end_matches('/');
+    let path = path.strip_suffix(".git").unwrap_or(path);
+    let (owner, repo) = path.split_once('/').context("Missing repository")?;
+    for part in [owner, repo] {
+        ensure!(
+            usable(part) && !matches!(part, "." | ".."),
+            "Invalid repository name"
+        );
+    }
+    Ok(path)
+}
 fn copy_tree(src: &Path, dst: &Path) -> Result<()> {
     ensure!(
         src.is_dir() && !src.is_symlink() && !dst.is_symlink(),
@@ -89,6 +105,18 @@ impl Worker {
     pub(super) fn tool_line(&self, key: &str) -> Result<String> {
         self.b.fill(string(&PROJECT["tools"], key), self.mode())
     }
+    pub(super) fn check_destination(&mut self) -> Result<()> {
+        let targets = self.shell(&self.tool_line("push_origin")?, &json!({}))?;
+        ensure!(
+            targets.lines().count() == 1,
+            "Pages needs one push destination"
+        );
+        ensure!(
+            github_repo(&targets)?.eq_ignore_ascii_case(string(&self.b.vars, "repo")),
+            "The push destination differs from the Pages repository"
+        );
+        Ok(())
+    }
     pub(super) fn prepare_project(&mut self) -> Result<()> {
         let publishing = self.recipe["slots"]["repo"]["type"] == "repo";
         if !publishing
@@ -100,16 +128,8 @@ impl Worker {
         let folder = self.cwd.clone();
         if publishing {
             let remote = self.shell(&self.tool_line("origin")?, &json!({}))?;
-            let path = remote
-                .trim_end_matches('/')
-                .trim_end_matches(".git")
-                .replace('\\', "/");
-            let mut parts = path.rsplit(['/', ':']);
-            let repo = parts.next().context("Missing repository")?;
-            let owner = parts.next().context("Missing owner")?;
-            ensure!(usable(repo) && usable(owner), "Invalid repository name");
-            self.b.vars["repo"] = format!("{owner}/{repo}").into();
-            self.b.vars["remote"] = path.into();
+            self.b.vars["repo"] = github_repo(&remote)?.into();
+            self.check_destination()?;
             if !folder.join("dist").is_dir() && folder.join("docs/index.html").is_file() {
                 self.b.vars["folder"] = json!("docs");
             }
@@ -353,12 +373,6 @@ impl Worker {
                 Ok(())
             }
             action => {
-                let remote = string(&self.b.vars, "remote");
-                ensure!(
-                    remote.starts_with("https://github.com/")
-                        || remote.starts_with("git@github.com:"),
-                    "GitHub Pages needs a GitHub remote"
-                );
                 let line = line.context("Missing Pages command")?;
                 if action == "github_pages" {
                     let activate = s["branch"].is_string();
@@ -376,8 +390,28 @@ impl Worker {
                         res => res?,
                     };
                     let info: V = serde_json::from_str(&body)?;
-                    self.b.vars["pages"] =
-                        json!({"url":info["html_url"].as_str().context("Missing Pages URL")?});
+                    let configured = steps(&self.recipe)
+                        .iter()
+                        .find(|s| s["do"] == "github_pages" && s["branch"].is_string())
+                        .context("Missing Pages source")?;
+                    let source = &info["source"];
+                    let compatible = info["build_type"] != "workflow"
+                        && source["branch"] == configured["branch"]
+                        && source["path"] == configured["folder"];
+                    let label = if info["build_type"] == "workflow" {
+                        "a deployment workflow".to_owned()
+                    } else if let (Some(branch), Some(path)) =
+                        (source["branch"].as_str(), source["path"].as_str())
+                    {
+                        format!("{branch} {path}")
+                    } else {
+                        "an unknown source".to_owned()
+                    };
+                    self.b.vars["pages"] = json!({
+                        "url":info["html_url"].as_str().context("Missing Pages URL")?,
+                        "compatible": if compatible { "yes" } else { "no" },
+                        "source": label
+                    });
                     return Ok(());
                 }
                 let start = Instant::now();
@@ -428,6 +462,11 @@ fn published_site() -> Result<()> {
     let recipe = worker.recipe.clone();
     for step in steps(&recipe) {
         match string(step, "do") {
+            "stop" => {
+                assert!(worker.b.condition(string(step, "if"))?);
+                assert_eq!(worker.b.vars["pages"]["source"], "main /docs");
+                continue;
+            }
             "github_pages" if step["branch"].is_string() => {
                 assert!(
                     !worker.b.condition(string(step, "if"))?,

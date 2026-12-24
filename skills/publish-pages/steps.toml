@@ -46,6 +46,23 @@ base = "/{repo.name}/"
 note = "index.html must exist. Any href or src that starts with / but not with the base is reported, because a project site lives in a subfolder."
 
 [[steps]]
+id = "settings"
+title = "Check Pages settings for {repo}"
+risk = "R"
+flags = ["N"]
+do = "github_pages"
+repo = "{repo}"
+
+[[steps]]
+id = "source"
+title = "Check the publishing source"
+if = "pages is set and pages.compatible = no"
+hidden = true
+risk = "R"
+do = "stop"
+text = "Pages uses {pages.source}. This skill publishes from the root of gh-pages. Nothing was pushed."
+
+[[steps]]
 id = "remote"
 title = "Look for an earlier version"
 hidden = true
@@ -149,14 +166,6 @@ risk = "C"
 both = "git worktree remove --force {temp}"
 
 [[steps]]
-id = "settings"
-title = "Check Pages settings for {repo}"
-risk = "R"
-flags = ["N"]
-do = "github_pages"
-repo = "{repo}"
-
-[[steps]]
 id = "pages"
 title = "Turn on Pages for this repo"
 if = "pages is empty"
@@ -198,4 +207,4 @@ both = "git push {lease} origin {refspec}"
 linux = "2026-12-24"
 macos = ""
 windows = "2026-12-24"
-note = "On Windows, Git published twice to a local remote and restored the first commit. The GitHub CLI sent activation to a loopback server. A read-only check matched the live Burl site to its build commit and verified HTTP 200. No public site was created. Linux used a local remote."
+note = "Windows published and rolled back on a local Git remote without changing an existing gh-pages checkout. The GitHub CLI sent activation to a loopback server. The live Burl site passed read-only checks for its source, build commit and HTTP 200. No public site was created. Linux tested the earlier worktree steps."

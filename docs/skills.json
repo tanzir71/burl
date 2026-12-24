@@ -111,7 +111,7 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "On Windows, Git published twice to a local remote and restored the first commit. The GitHub CLI sent activation to a loopback server. A read-only check matched the live Burl site to its build commit and verified HTTP 200. No public site was created. Linux used a local remote.",
+      "note": "Windows published and rolled back on a local Git remote without changing an existing gh-pages checkout. The GitHub CLI sent activation to a loopback server. The live Burl site passed read-only checks for its source, build commit and HTTP 200. No public site was created. Linux tested the earlier worktree steps.",
       "windows": "2026-12-24"
     },
     "ran": null,
