@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M6 is complete in source. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M7, OpenRouter and fixing a test.
+**Now:** M7 passes the roadmap checks in source. Live OpenRouter billing is pending. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M8, taste, memory and sync.
 
 ## M0. Repo and landing page
 
@@ -120,12 +120,16 @@ Two 111-request runs used preinstalled Qwen on loopback. The first two of ten co
 
 Read: the OpenRouter part of `06-models-and-context.md`, `/fix` in `04-harness.md`, screen 06.
 
-- [ ] Sign-in, limit, key in the keychain, disconnect
-- [ ] The exact text and cost before the first send. Masking with every case in `mask.jsonl`
-- [ ] `/fix` in a Rust, a JavaScript and a Python project
-- [ ] `/usage`, "Stay on this machine", "Keep it free"
+- [x] Sign-in, limit, key in the keychain, disconnect
+- [x] The exact text and cost before the first send. Masking with every case in `mask.jsonl`
+- [x] `/fix` in a Rust, a JavaScript and a Python project
+- [x] `/usage`, "Stay on this machine", "Keep it free"
 
 Check: watch the network. With nothing connected, nothing leaves.
+
+**2026-12-25** — Local Qwen repaired temporary Cargo, Node and Python unittest projects twice. Focused checks, full counts, undo, refusals and failed-patch rollback passed. Repairs are limited to one named function in a tracked file.
+Two runs of 16 native launches showed only loopback TCP connections. A local provider tested PKCE, a temporary Windows keychain entry, all 12 masking cases, approval, usage, limits and disconnect.
+**Live sign-in and billing pending.** The provider charge was simulated. No real account or credits were used. See [the checks and limitations](handover/09-proof.md). Windows 0.1 still predates model support.
 
 ## M8. Taste, memory and sync
 
