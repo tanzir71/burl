@@ -289,6 +289,16 @@ The shell baseline used the same PTY probe as the hidden launch test. Difference
 
 After the draft mode fix, the unpackaged optimized build at `d6aa113` ran the same two commands immediately on separate fresh launches. Each produced exactly one successful block. The 21 native stages and the [Windows accessibility check](#windows-accessibility-at-200) passed again. The Windows workspace ran 88 tests successfully and skipped 37 opt-in tests in the default suite. Strict Clippy and the Apple Silicon cross-check passed.
 
+### Windows signing preparations
+
+The NSIS installer had a product name and version, but the application had neither. The Windows build now embeds Burl's product name and the Cargo package version in `burl.exe` using `embed-resource` 3.0.12 (MIT, already in Cargo.lock). Packaging reads the app's text and numeric file and product versions before running NSIS. It checks the installer when packaging and again before publishing. The metadata test passed for the app and rejected a different expected version and a binary without Burl metadata.
+
+Two isolated copies of `main` at `d132b7f` and `3ae34bd` produced local test installers with the workspace version 0.1.0. Each installer matched its manifest and checksum. The extracted application matched the optimized binary byte for byte. The second run also checked the [Code signing policy](https://tanzir71.github.io/burl/docs/signing/) link in the generated GitHub release notes. Neither run published a release. The original 0.1.0 download is unchanged and unsigned.
+
+Sharing a Cargo target directory exposed a cached `xtask` writing to the checkout where it was compiled. It now finds the workspace from the current directory. Running the same binary from a second checkout regenerated only that checkout's pages. All 43 pages linked to the policy. The footer link fit on one line at 23 Chromium widths and in mobile WebKit.
+
+Repeat on Windows with `cargo build --locked --release -p burl` and `cargo test --locked -p xtask -- --include-ignored`. For an installer test use `cargo xtask package VERSION` in a clean copy of main with the intended workspace version. This writes local files only. A version resource identifies the build and provides no proof of publisher identity.
+
 ### Still required before 0.2
 
 - Record seven days of ordinary use. Record dates, risk levels, questions, refusals and completion checks without saving commands or sensitive output. Any unprompted H, accepted X or unchecked success is a failure. Include the pending M1 hour and drag the window during a 100 MB transfer.
