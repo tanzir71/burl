@@ -1,6 +1,6 @@
-# Burl shell marks for fish. Not run yet. Start with: fish -i -C 'source burl.fish'
+# Burl shell marks for fish. Start with: fish -i -C 'source burl.fish'
 if set -q __burl_n; or not set -q BURL_NONCE
-    exit
+    return
 end
 set -g __burl_n $BURL_NONCE
 set -e BURL_NONCE

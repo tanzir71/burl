@@ -1,4 +1,4 @@
-# Burl shell marks for zsh. Not run yet.
+# Burl shell marks for zsh.
 # Start zsh with ZDOTDIR set to a folder whose .zshrc restores ZDOTDIR, sources the person's own files, then this one.
 [[ -n $__burl_n || -z $BURL_NONCE ]] && return
 typeset -g __burl_n=$BURL_NONCE __burl_ran=0

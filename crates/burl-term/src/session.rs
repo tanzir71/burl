@@ -102,7 +102,7 @@ impl Session {
                 let mut launched = None;
                 let mut failure = None;
                 let mut scripts = integrated.then(Scripts::new).transpose()?;
-                for (name, args) in shells() {
+                for (name, args) in shells(integrated) {
                     let Some(executable) = shell_path(name) else {
                         continue;
                     };
@@ -116,6 +116,11 @@ impl Session {
                     {
                         command.env("PATH", path);
                     }
+                    if let Some(cwd) = folder.as_ref().filter(|dir| dir.is_dir()) {
+                        command.cwd(cwd);
+                    } else if let Ok(cwd) = std::env::current_dir() {
+                        command.cwd(cwd);
+                    }
                     let hooked = match scripts.as_mut() {
                         Some(hooks) => hooks.configure(name, &mut command)?,
                         None => false,
@@ -126,11 +131,6 @@ impl Session {
                     command.env("TERM", "xterm-256color");
                     command.env("COLORTERM", "truecolor");
                     command.env("TERM_PROGRAM", "burl");
-                    if let Some(cwd) = folder.as_ref().filter(|dir| dir.is_dir()) {
-                        command.cwd(cwd);
-                    } else if let Ok(cwd) = std::env::current_dir() {
-                        command.cwd(cwd);
-                    }
                     match pty.slave.spawn_command(command) {
                         Ok(child) => {
                             if !hooked {
@@ -300,6 +300,24 @@ fn shell_path(name: &str) -> Option<PathBuf> {
     }
     // A project directory should never supply the shell. Windows PowerShell
     // ships with the OS, even on machines with a minimal PATH.
+    if name == "git-bash" {
+        return ["ProgramFiles", "LOCALAPPDATA"]
+            .into_iter()
+            .filter_map(|key| {
+                let base = PathBuf::from(std::env::var_os(key)?);
+                let base = if key == "LOCALAPPDATA" {
+                    base.join("Programs")
+                } else {
+                    base
+                };
+                Some(base.join(r"Git\bin\bash.exe"))
+            })
+            .find(|path| path.is_absolute() && path.is_file());
+    }
+    if name == "wsl.exe" {
+        let root = PathBuf::from(std::env::var_os("SystemRoot")?);
+        return root.is_absolute().then(|| root.join("System32").join(name));
+    }
     if name == "powershell.exe" {
         let root = PathBuf::from(std::env::var_os("SystemRoot")?);
         return root
@@ -312,8 +330,15 @@ fn shell_path(name: &str) -> Option<PathBuf> {
         .find(|exe| exe.is_file())
 }
 
-fn shells() -> Vec<(&'static str, Vec<&'static str>)> {
+fn shells(integrated: bool) -> Vec<(&'static str, Vec<&'static str>)> {
     if cfg!(windows) {
+        // Explicit choices must never silently run input in another shell.
+        match std::env::var("BURL_SHELL").as_deref() {
+            Ok("powershell.exe") => return vec![("powershell.exe", vec!["-NoLogo"])],
+            Ok("git-bash") => return vec![("git-bash", vec!["-i"])],
+            Ok("wsl.exe") if integrated => return vec![("wsl.exe", vec![])],
+            _ => {}
+        }
         vec![
             ("pwsh.exe", vec!["-NoLogo"]),
             ("powershell.exe", vec!["-NoLogo"]),
@@ -323,7 +348,7 @@ fn shells() -> Vec<(&'static str, Vec<&'static str>)> {
     } else {
         let mut options = vec![("/bin/bash", vec!["-i"]), ("/bin/sh", vec!["-i"])];
         if let Ok(shell) = std::env::var("SHELL")
-            && let Some(name) = ["/bin/zsh", "/bin/fish", "/usr/bin/fish"]
+            && let Some(name) = ["/bin/zsh", "/usr/bin/zsh", "/bin/fish", "/usr/bin/fish"]
                 .into_iter()
                 .find(|s| *s == shell)
         {
