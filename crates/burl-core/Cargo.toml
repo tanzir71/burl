@@ -5,3 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
+
+[dependencies]
+regex = "1"
+toml.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

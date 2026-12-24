@@ -1,0 +1,9 @@
+# Words used by the composer, shared across shell families.
+prose = """the a an my me this that these those is are was all every each please what which who where why how
+to in on of for from with it its something anything everything into and because whatever called named"""
+slash = """fix skill undo explain taste learn forget memory sync split resume context compact model local usage trust redact"""
+# Common shell builtins and aliases which have no executable on PATH.
+builtins = """cd echo pwd dir ls cat pushd popd history exit clear cls alias help type set unset export source
+read printf test jobs fg bg wait command exec which kill sort select where foreach write-output write-host
+get-childitem get-location set-location get-command get-item get-content get-process get-help get-history
+read-host start-process remove-item copy-item move-item new-item"""

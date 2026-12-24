@@ -34,3 +34,5 @@
 {"line": "docker compose up", "expect": "command"}
 {"line": "fix the failing test", "expect": "request"}
 {"line": "delete everything", "expect": "request"}
+{"line": "/model", "expect": "slash"}
+{"line": "echo where is it", "expect": "hint"}
