@@ -170,7 +170,7 @@ phrases = ["(list|show) [my|all|the] [docker] containers", "(what|which) contain
 risk = "R"
 both = "docker ps -a --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'"
 needs = "docker"
-note = "The Windows check used the Docker CLI with a local test API."
+note = "The Windows Docker CLI listed containers on an isolated Docker Engine running in WSL."
 ran = ["windows"]
 
 [[command]]

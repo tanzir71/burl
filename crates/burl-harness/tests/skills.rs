@@ -1,5 +1,8 @@
 //! End-to-end checks touch only disposable repositories and our own listener.
 #[cfg(windows)]
+#[path = "checks/live.rs"]
+mod live;
+#[cfg(windows)]
 #[path = "checks/windows.rs"]
 mod windows;
 use burl_core::risk::Level;
@@ -312,7 +315,7 @@ fn pages_local() {
                     offered = true;
                     return allow;
                 }
-                if q.text.starts_with("Turn on GitHub") {
+                if q.text.starts_with("Check Pages settings") {
                     api = true;
                     return false;
                 }

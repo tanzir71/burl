@@ -1,6 +1,6 @@
 use super::*;
 use std::{
-    io::{Read, Write},
+    io::{BufRead, BufReader, Read, Write},
     net::TcpListener,
 };
 
@@ -292,6 +292,49 @@ fn known_errors() {
         let no = drive(req.clone(), |_| false, false);
         assert_eq!(no.message, "Stopped", "{no:?}");
         if msg.contains("scripts is disabled") || msg.contains("Docker daemon") {
+            // Inspect the actual target at the confirmation, then decline it.
+            assert!(no.rows[0].asks);
+            assert!(no.rows[0].risk.admin || no.rows[0].risk.level == Level::H);
+            let mut target = None;
+            let stopped = drive(
+                req,
+                |q| {
+                    if q.preview {
+                        return true;
+                    }
+                    target = Some(q.target.clone());
+                    false
+                },
+                false,
+            );
+            assert_eq!(stopped.completed, Some(false), "{stopped:?}");
+            let line = target.expect("Missing confirmation");
+            if msg.contains("Docker daemon") {
+                assert_eq!(line, "docker desktop start");
+            } else {
+                assert_eq!(line, "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned");
+                let script = format!(
+                    r#"
+$ErrorActionPreference = 'Stop'
+$before = Get-ExecutionPolicy -Scope CurrentUser
+$WhatIfPreference = $true
+{line}
+if ($before -ne (Get-ExecutionPolicy -Scope CurrentUser)) {{ throw 'Policy changed' }}
+"#
+                );
+                let out = Process::new("pwsh")
+                    .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+                    .current_dir(&dir)
+                    .output()
+                    .unwrap();
+                assert!(
+                    out.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                assert!(!out.stdout.is_empty());
+                println!("{}", String::from_utf8_lossy(&out.stdout));
+            }
             continue;
         }
         let yes = drive(req, |_| true, false);
@@ -398,8 +441,8 @@ fn projects() {
     }
 }
 
-/// Both Git transports stay local. Real Git builds and pushes two commits.
-/// The fixture answers gh's API calls and serves the checked commit on loopback.
+/// Real Git pushes to a local bare repo. Only the endpoint is rewritten for gh.exe.
+/// Check the request body sent over HTTP and serve the actual commit on loopback.
 #[test]
 #[ignore = "simulates the Pages API, using a local git transport and HTTP server"]
 fn pages_round_trip() {
@@ -423,18 +466,12 @@ esac
         .unwrap();
         fs::write(bin.join("gh.ps1"), r#"
 $endpoint = 'repos/burl-fixture/hub/pages'
-if ($args[0] -ne 'api') { throw 'Unexpected command' }
-if ($args[1] -eq "$endpoint/builds/latest") {
-    $sha = git --git-dir=../hub.git rev-parse gh-pages
-    @{status='built';commit=$sha} | ConvertTo-Json -Compress
-} elseif ($args -contains $endpoint) {
-    if ($args -contains 'POST') {
-        if ($args -notcontains 'source[branch]=gh-pages' -or $args -notcontains 'source[path]=/') { throw 'Unexpected Pages source' }
-        Set-Content -LiteralPath enabled -Value 1
-    }
-    if (!(Test-Path enabled)) { throw '404' }
-    @{html_url=$env:BURL_TEST_PAGES} | ConvertTo-Json -Compress
-} else { throw 'Unexpected API path' }
+if ($args[0] -ne 'api' -or $env:BURL_TEST_PAGES -notmatch '^http://127\.0\.0\.1:\d+/hub/$') { throw 'Unexpected command' }
+$i = if ($args[1] -eq '-X') { 3 } else { 1 }
+if ($args[$i] -notin @($endpoint, "$endpoint/builds/latest")) { throw 'Unexpected API path' }
+$args[$i] = $env:BURL_TEST_PAGES.Replace('/hub/', '/') + $args[$i]
+& gh.exe @args
+exit $LASTEXITCODE
 "#).unwrap();
         let server = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/hub/", server.local_addr().unwrap());
@@ -456,7 +493,13 @@ if ($args[1] -eq "$endpoint/builds/latest") {
             .env("GIT_CONFIG_GLOBAL", root.path().join("global.config"))
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GH_CONFIG_DIR", root.path().join("gh-config"))
-            .env_remove("GH_TOKEN")
+            .env("GH_HOST", server.local_addr().unwrap().to_string())
+            .env("GH_ENTERPRISE_TOKEN", "loopback-fixture")
+            .env("GH_TOKEN", "loopback-fixture")
+            .env("GH_NO_UPDATE_NOTIFIER", "1")
+            .env("NO_PROXY", "127.0.0.1")
+            .env("HTTPS_PROXY", "http://127.0.0.1:1")
+            .env("HTTP_PROXY", "http://127.0.0.1:1")
             .env_remove("GITHUB_TOKEN")
             .current_dir(&dir)
             .spawn()
@@ -464,26 +507,69 @@ if ($args[1] -eq "$endpoint/builds/latest") {
         server.set_nonblocking(true).unwrap();
         let start = Instant::now();
         let mut served = Vec::new();
+        let mut enabled = false;
+        let hub = root.path().join("hub.git");
         while child.try_wait().unwrap().is_none() {
-            assert!(start.elapsed() < Duration::from_secs(120));
+            assert!(start.elapsed() < Duration::from_secs(180));
             let Ok((mut socket, _)) = server.accept() else {
                 thread::sleep(Duration::from_millis(20));
                 continue;
             };
-            let mut buf = [0; 4096];
-            let n = socket.read(&mut buf).unwrap();
-            assert!(buf[..n].starts_with(b"GET /hub/ "));
-            let body = git(
-                &root.path().join("hub.git"),
-                &["show", "gh-pages:index.html"],
-            );
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut stream = BufReader::new(&socket);
+            let mut request = String::new();
+            stream.read_line(&mut request).unwrap();
+            let mut size = 0;
+            for line in stream.by_ref().lines() {
+                let line = line.unwrap();
+                if line.is_empty() {
+                    break;
+                }
+                if let Some(n) = line.to_lowercase().strip_prefix("content-length: ") {
+                    size = n.parse::<usize>().unwrap();
+                }
+            }
+            assert!(size < 1024);
+            let mut data = vec![0; size];
+            stream.read_exact(&mut data).unwrap();
+            let mut status = "200 OK";
+            let site = serde_json::json!({"html_url":url});
+            let body = match request.trim_end() {
+                "GET /repos/burl-fixture/hub/pages HTTP/1.1" if !enabled => {
+                    status = "404 Not Found";
+                    serde_json::json!({"message":"Not Found"}).to_string()
+                }
+                "GET /repos/burl-fixture/hub/pages HTTP/1.1" => site.to_string(),
+                "POST /repos/burl-fixture/hub/pages HTTP/1.1" => {
+                    assert!(!enabled);
+                    assert_eq!(git(&hub, &["show", "gh-pages:index.html"]), "one");
+                    assert_eq!(
+                        serde_json::from_slice::<serde_json::Value>(&data).unwrap(),
+                        serde_json::json!({"source":{"branch":"gh-pages","path":"/"}})
+                    );
+                    enabled = true;
+                    status = "201 Created";
+                    site.to_string()
+                }
+                "GET /repos/burl-fixture/hub/pages/builds/latest HTTP/1.1" if enabled => {
+                    let sha = git(&hub, &["rev-parse", "gh-pages"]);
+                    serde_json::json!({"status":"built","commit":sha}).to_string()
+                }
+                "GET /hub/ HTTP/1.1" if enabled => {
+                    let text = git(&hub, &["show", "gh-pages:index.html"]);
+                    served.push(text.clone());
+                    text
+                }
+                _ => panic!("Unexpected request: {request}"),
+            };
             write!(
                 socket,
-                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
                 body.len()
             )
             .unwrap();
-            served.push(body);
         }
         assert!(child.wait().unwrap().success());
         assert_eq!(served, ["one", "two"]);
@@ -509,14 +595,24 @@ if ($args[1] -eq "$endpoint/builds/latest") {
         ],
     );
     fs::create_dir(dir.join("dist")).unwrap();
-    for version in ["one", "two"] {
+    for version in ["cancel", "one", "two"] {
         fs::write(dir.join("dist/index.html"), version).unwrap();
+        let mut activations = 0;
         let result = drive(
             Request::new("publish this site to pages", &dir),
-            |_| true,
+            |q| {
+                if q.text.starts_with("Turn on GitHub") {
+                    assert_eq!(q.risk.level, Level::H);
+                    assert!(q.target.contains("source[branch]=gh-pages"));
+                    activations += 1;
+                    return version != "cancel";
+                }
+                true
+            },
             version == "two",
         );
-        assert_eq!(result.completed, Some(true), "{result:?}");
+        assert_eq!(result.completed, Some(version != "cancel"), "{result:?}");
+        assert_eq!(activations, usize::from(version != "two"), "{result:?}");
         assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
         assert_eq!(git(&dir, &["branch", "--show-current"]), "main");
     }

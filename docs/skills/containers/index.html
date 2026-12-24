@@ -37,7 +37,7 @@ both = '''docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}''''
 group = &quot;Containers&quot;
 id = &quot;containers&quot;
 needs = &quot;docker&quot;
-note = &quot;The Windows check used the Docker CLI with a local test API.&quot;
+note = &quot;The Windows Docker CLI listed containers on an isolated Docker Engine running in WSL.&quot;
 phrases = [
     &quot;(list|show) [my|all|the] [docker] containers&quot;,
     &quot;(what|which) containers are running&quot;,

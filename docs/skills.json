@@ -92,7 +92,7 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "Windows and Linux used local Git remotes. Windows restored deleted branches to their original commits. The squash-merge check used a simulated GitHub CLI response.",
+      "note": "Windows and Linux used local Git remotes. On Windows, the GitHub CLI confirmed a real squash-merged pull request. Declining kept the branch. Undo restored the exact commit after an approved deletion.",
       "windows": "2026-12-24"
     },
     "ran": null,
@@ -107,11 +107,11 @@
     "title": "Publish to GitHub Pages",
     "group": "chain",
     "version": 1,
-    "steps": 6,
+    "steps": 7,
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "Windows published twice to a local Git remote, checked a loopback site and restored the first version. The Pages API was simulated. Live activation is pending. Linux used a local remote.",
+      "note": "On Windows, Git published twice to a local remote and restored the first commit. The GitHub CLI sent activation to a loopback server. A read-only check matched the live Burl site to its build commit and verified HTTP 200. No public site was created. Linux used a local remote.",
       "windows": "2026-12-24"
     },
     "ran": null,
@@ -130,7 +130,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Windows used a disposable npm cache and simulated Docker commands. The volume test required a second confirmation. Live Docker cleanup and emptying the Recycle Bin are pending.",
+      "note": "Windows cleared a disposable npm cache, Docker build cache and test volume on an isolated Docker Engine. The Recycle Bin check selected only a file created by the test. Declining either extra confirmation kept the data intact.",
       "windows": "2026-12-24"
     },
     "ran": null,

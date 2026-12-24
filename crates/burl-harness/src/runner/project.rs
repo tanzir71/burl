@@ -86,7 +86,7 @@ fn links(folder: &Path, base: &str) -> Result<()> {
     Ok(())
 }
 impl Worker {
-    fn tool_line(&self, key: &str) -> Result<String> {
+    pub(super) fn tool_line(&self, key: &str) -> Result<String> {
         self.b.fill(string(&PROJECT["tools"], key), self.mode())
     }
     pub(super) fn prepare_project(&mut self) -> Result<()> {
@@ -310,10 +310,7 @@ impl Worker {
         }
         bail!("Could not find {runtime} {version} locally")
     }
-    pub(super) fn tool(&mut self, s: &V) -> Result<V> {
-        if s["do"] == "start_docker" {
-            return self.shell(&self.tool_line("docker")?, s).map(V::String);
-        }
+    pub(super) fn find_program(&self) -> Result<V> {
         let name = ["a", "b", "c", "d"]
             .iter()
             .find_map(|k| self.b.vars[*k].as_str())
@@ -336,7 +333,7 @@ impl Worker {
         names.truncate(5);
         Ok(format!("{name} was not found. Nearby names · {}", names.join(", ")).into())
     }
-    pub(super) fn pages(&mut self, s: &V) -> Result<()> {
+    pub(super) fn pages(&mut self, s: &V, line: Option<&str>) -> Result<()> {
         let folder = self.cwd.join(string(&self.b.vars, "folder"));
         match string(s, "do") {
             "check_links" => links(&folder, &self.b.raw(string(s, "base"))?),
@@ -362,11 +359,19 @@ impl Worker {
                         || remote.starts_with("git@github.com:"),
                     "GitHub Pages needs a GitHub remote"
                 );
+                let line = line.context("Missing Pages command")?;
                 if action == "github_pages" {
-                    let result = self.shell(&self.tool_line("pages")?, s);
-                    let body = match result {
-                        Err(e) if e.to_string().contains("404") => {
-                            self.shell(&self.tool_line("enable_pages")?, s)?
+                    let activate = s["branch"].is_string();
+                    if activate {
+                        ensure!(
+                            self.b.vars["pages_missing"] == true,
+                            "Pages settings have not been checked"
+                        );
+                    }
+                    let body = match self.shell(line, s) {
+                        Err(e) if !activate && e.to_string().contains("HTTP 404") => {
+                            self.b.vars["pages_missing"] = true.into();
+                            return Ok(());
                         }
                         res => res?,
                     };
@@ -378,7 +383,7 @@ impl Worker {
                 let start = Instant::now();
                 loop {
                     self.ready()?;
-                    let body = self.shell(&self.tool_line("build")?, s)?;
+                    let body = self.shell(line, s)?;
                     let state: V = serde_json::from_str(&body)?;
                     if state["commit"] == self.b.vars["new_sha"] {
                         if state["status"] == "built" {
@@ -395,4 +400,59 @@ impl Worker {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "read-only check against Burl's existing public GitHub Pages deployment"]
+fn published_site() -> Result<()> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let head = std::process::Command::new("git")
+        .args(["rev-parse", "origin/main"])
+        .current_dir(&dir)
+        .output()?;
+    ensure!(head.status.success(), "Missing origin/main");
+    let sha = String::from_utf8(head.stdout)?.trim().to_owned();
+    let (_send, commands) = async_channel::unbounded();
+    let (events, _recv) = async_channel::unbounded();
+    let mut worker = prepare(
+        Request::new("publish this site to pages", dir),
+        commands,
+        events,
+    )?;
+    worker.prepare_project()?;
+    ensure!(
+        worker.b.vars["repo"] == "tanzir71/burl",
+        "Expected Burl's public GitHub remote"
+    );
+    worker.b.vars["new_sha"] = sha.clone().into();
+    let recipe = worker.recipe.clone();
+    for step in steps(&recipe) {
+        match string(step, "do") {
+            "github_pages" if step["branch"].is_string() => {
+                assert!(
+                    !worker.b.condition(string(step, "if"))?,
+                    "Should skip activation"
+                );
+                continue;
+            }
+            "github_pages" | "github_pages_wait" => {}
+            _ => continue,
+        }
+        let cmd = worker.command(step)?.unwrap();
+        assert!(matches!(
+            cmd.as_str(),
+            "gh api repos/tanzir71/burl/pages" | "gh api repos/tanzir71/burl/pages/builds/latest"
+        ));
+        let risk = worker.risk(&cmd);
+        assert!(risk.network && risk.level == Level::R);
+        let mut bounded = step.clone();
+        bounded["max_s"] = 10.into();
+        worker.pages(&bounded, Some(&cmd))?;
+    }
+    let url = &worker.b.vars["pages"]["url"];
+    assert_eq!(url, "https://tanzir71.github.io/burl/");
+    println!("Checking {url} at {sha}");
+    let mut check = recipe["done"][0].clone();
+    check["max_s"] = 10.into();
+    worker.verify(&check)
 }

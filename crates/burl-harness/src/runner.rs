@@ -182,7 +182,7 @@ fn steps(recipe: &V) -> &[V] {
         .map(Vec::as_slice)
         .unwrap_or(std::slice::from_ref(recipe))
 }
-fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<Worker> {
     let (recipe, mut slots) = resolve(&req)?;
     if req.error.is_none() || recipe["steps"].is_array() {
         validate(&recipe)?;
@@ -263,7 +263,8 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
     if let Some(path) = req.path {
         env.insert("PATH".into(), path.into());
     }
-    let mut worker = Worker {
+    Ok(Worker {
+        _temp: temp,
         backups,
         guard_after: None,
         undo_disabled: false,
@@ -289,7 +290,10 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
         processes: BTreeMap::new(),
         candidates: vec![],
         created: vec![],
-    };
+    })
+}
+fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+    let mut worker = prepare(req, commands, events)?;
     let result = worker.execute().and_then(|message| {
         worker.backups.finish()?;
         Ok(message)
@@ -316,6 +320,7 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
 }
 
 struct Worker {
+    _temp: tempfile::TempDir,
     backups: restore::Backups,
     guard_after: Option<String>,
     undo_disabled: bool,
@@ -625,6 +630,16 @@ impl Worker {
     }
     fn command(&self, s: &V) -> Result<Option<String>> {
         match string(s, "do") {
+            "github_pages" => {
+                let key = if s["branch"].is_string() {
+                    "enable_pages"
+                } else {
+                    "pages"
+                };
+                return self.tool_line(key).map(Some);
+            }
+            "github_pages_wait" => return self.tool_line("build").map(Some),
+            "start_docker" => return self.tool_line("docker").map(Some),
             "command" | "new_tab" => return self.b.raw(string(s, "command")).map(Some),
             "" => {}
             _ => return Ok(None),

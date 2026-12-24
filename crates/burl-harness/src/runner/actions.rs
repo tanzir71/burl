@@ -236,7 +236,7 @@ impl Worker {
     }
     fn one(&mut self, s: &V, line: Option<&str>, item: &str) -> Result<V> {
         match string(s, "do") {
-            "" | "command" => {
+            "" | "command" | "start_docker" => {
                 return self
                     .shell(line.context("Missing step command")?, s)
                     .map(V::String);
@@ -333,9 +333,11 @@ impl Worker {
                 self.created.push(dst);
             }
             "use_runtime" => self.use_runtime()?,
-            "copy_tree" | "check_links" | "github_pages" | "github_pages_wait" => self.pages(s)?,
+            "copy_tree" | "check_links" | "github_pages" | "github_pages_wait" => {
+                self.pages(s, line)?
+            }
             "measure" | "free_space" | "clear" => return self.disk(s),
-            "find_program" | "start_docker" => return self.tool(s),
+            "find_program" => return self.find_program(),
             action => bail!("Unknown action {action}"),
         }
         Ok(V::Null)

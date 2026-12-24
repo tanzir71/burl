@@ -275,20 +275,25 @@ impl Worker {
             }
         } else if c["find"]["trash"] == true {
             #[cfg(any(windows, target_os = "linux"))]
-            {
-                let items = trash::os_limited::list()?;
-                if !items.is_empty() {
-                    let total = items
-                        .iter()
-                        .filter_map(|i| trash::os_limited::metadata(i).ok()?.size.size())
-                        .sum();
-                    let mut entry = Candidate::new(c, format!("{} items", items.len()), total);
-                    entry.label = self.b.raw(&entry.label)?;
-                    entry.trash = items;
-                    self.candidates.push(entry);
-                }
-            }
+            self.add_trash(c, trash::os_limited::list()?)?;
         }
+        Ok(())
+    }
+    #[cfg(any(windows, target_os = "linux"))]
+    fn add_trash(&mut self, c: &V, items: Vec<trash::TrashItem>) -> Result<()> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        let total = items
+            .iter()
+            .filter_map(|i| trash::os_limited::metadata(i).ok()?.size.size())
+            .sum();
+        let count = items.len();
+        let noun = if count == 1 { "item" } else { "items" };
+        let mut entry = Candidate::new(c, format!("{count} {noun}"), total);
+        entry.label = self.b.raw(&entry.label)?;
+        entry.trash = items;
+        self.candidates.push(entry);
         Ok(())
     }
     pub(super) fn disk(&mut self, s: &V) -> Result<V> {
@@ -361,4 +366,100 @@ impl Worker {
         }
         Ok(V::Null)
     }
+}
+
+#[cfg(windows)]
+#[test]
+#[ignore = "moves a generated file to the Recycle Bin and purges only its exact shell item"]
+fn recycle_bin_snapshot() -> Result<()> {
+    use std::io::Write;
+    use trash::os_limited;
+    let temp = tempfile::tempdir()?;
+    let path = temp.path().join("burl-discardable.bin");
+    let items = || -> Result<Vec<trash::TrashItem>> {
+        Ok(os_limited::list()?
+            .into_iter()
+            .filter(|item| item.original_path() == path)
+            .collect())
+    };
+    assert!(items()?.is_empty());
+    {
+        let mut file = fs::File::create_new(&path)?;
+        let block = vec![1u8; 1024 * 1024];
+        for _ in 0..128 {
+            file.write_all(&block)?;
+        }
+        file.sync_all()?;
+    }
+    trash::delete(&path)?;
+    assert!(!path.exists());
+    let mut snapshot = items()?;
+    assert_eq!(snapshot.len(), 1);
+    let id = snapshot.pop().unwrap().id;
+    // A failed assertion also returns our sole file to its disposable folder.
+    struct Restore<'a>(&'a dyn Fn() -> Result<Vec<trash::TrashItem>>);
+    impl Drop for Restore<'_> {
+        fn drop(&mut self) {
+            if let Ok(files) = (self.0)()
+                && !files.is_empty()
+            {
+                let _ = os_limited::restore_all(files);
+            }
+        }
+    }
+    let _restore = Restore(&items);
+    for approve in [false, true] {
+        let (send, commands) = async_channel::unbounded();
+        let (events, recv) = async_channel::unbounded();
+        let mut worker = prepare(
+            Request::new("clean up disk space", temp.path()),
+            commands,
+            events,
+        )?;
+        let candidates = worker.recipe["candidates"].take();
+        let trash = candidates
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["find"]["trash"] == true)
+            .unwrap();
+        // Never enumerate the rest of the machine for this run.
+        worker.recipe["candidates"] = json!([]);
+        let only = items()?;
+        assert_eq!(only.len(), 1);
+        assert_eq!(only[0].id, id);
+        worker.add_trash(trash, only)?;
+        assert_eq!(worker.candidates.len(), 1);
+        assert_eq!(worker.candidates[0].bytes, 128 * 1024 * 1024);
+        let run = thread::spawn(move || worker.execute());
+        let mut asks = 0;
+        while let Ok(event) = recv.recv_blocking() {
+            let Event::Sheet(s) = event else { panic!() };
+            let Some(q) = s.question else { continue };
+            let cmd = if q.preview {
+                Command::Run
+            } else if !q.choices.is_empty() {
+                assert_eq!(q.choices.len(), 1);
+                assert!(!q.choices[0].checked);
+                assert_eq!(q.choices[0].label, "Recycle Bin");
+                Command::Pick(vec![0])
+            } else {
+                asks += 1;
+                assert_eq!(q.risk.level, Level::H);
+                assert_eq!(q.target, "1 item");
+                if asks == 2 && !approve {
+                    Command::No
+                } else {
+                    Command::ConfirmHard
+                }
+            };
+            send.send_blocking(cmd)?;
+        }
+        let result = run.join().unwrap();
+        println!("Allow {approve} · {result:?}");
+        assert_eq!(asks, 2);
+        assert_eq!(result.is_ok(), approve);
+        assert_eq!(items()?.len(), usize::from(!approve));
+    }
+    Ok(())
 }

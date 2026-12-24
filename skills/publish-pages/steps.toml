@@ -164,16 +164,25 @@ risk = "C"
 both = "git worktree remove --force {temp}"
 
 [[steps]]
+id = "settings"
+title = "Check Pages settings for {repo}"
+risk = "R"
+flags = ["N"]
+do = "github_pages"
+repo = "{repo}"
+
+[[steps]]
 id = "pages"
 title = "Turn on Pages for this repo"
-risk = "C"
+if = "pages is empty"
+risk = "H"
 flags = ["N"]
 do = "github_pages"
 repo = "{repo}"
 branch = "gh-pages"
 folder = "/"
 ask = "Turn on GitHub Pages for {repo}?"
-note = "GET repos/{owner}/{repo}/pages first. On 404, POST the same address with source branch and path. Skip the question if Pages is already on."
+note = "Only a missing site needs activation. Check the source branch and path before confirming."
 
 [[steps]]
 id = "built"
@@ -204,4 +213,4 @@ both = "git push {lease} origin {refspec}"
 linux = "2026-12-24"
 macos = ""
 windows = "2026-12-24"
-note = "Windows published twice to a local Git remote, checked a loopback site and restored the first version. The Pages API was simulated. Live activation is pending. Linux used a local remote."
+note = "On Windows, Git published twice to a local remote and restored the first commit. The GitHub CLI sent activation to a loopback server. A read-only check matched the live Burl site to its build commit and verified HTTP 200. No public site was created. Linux used a local remote."
