@@ -135,6 +135,10 @@ fn rendered_restart() {
             "exact",
             "written",
             "patch",
+            "taste",
+            "learned",
+            "sync",
+            "memory",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -202,6 +206,10 @@ fn rendered_restart() {
             | "exact"
             | "written"
             | "patch"
+            | "taste"
+            | "sync"
+            | "learned"
+            | "memory"
     );
     if !preview {
         assert_eq!(book.current().panes.len(), 3);
@@ -233,6 +241,9 @@ fn rendered_restart() {
             ])
             .unwrap();
         let options = WindowOptions {
+            // Keep repeatable rendering independent of desktop input.
+            focus: false,
+            show: false,
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                 None,
                 if stage == "narrow" {
@@ -265,7 +276,85 @@ fn rendered_restart() {
                     }
                 });
             }
-            if matches!(stage.as_str(), "models" | "context" | "exact") {
+            if matches!(stage.as_str(), "taste" | "sync" | "memory" | "learned") {
+                workspace.update(cx, |this, cx| {
+                    use burl_harness::learning::{
+                        Event,
+                        sync::{Change, Review},
+                    };
+                    let mut habits = vec![];
+                    for (i, swap) in [
+                        "npm install>pnpm install",
+                        "npm test>pnpm test",
+                        "git status>git status -sb",
+                        "git log>git log --oneline",
+                        "git pull>git pull --rebase",
+                        "ls>ls -la",
+                        "cargo test>cargo test -q",
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        let mut h =
+                            burl_core::taste::Habit::new(format!("habit-{i}"), now(), swap, false);
+                        for _ in 0..4 {
+                            h.vote("desktop", (now() / 86400) as u32, true)
+                        }
+                        if i == 4 {
+                            for _ in 0..3 {
+                                h.vote("other", (now() / 86400) as u32, false)
+                            }
+                        }
+                        habits.push(h);
+                    }
+                    if stage == "learned" {
+                        let mut sheet = example_sheet(true);
+                        sheet.learned = Some(habits[0].clone());
+                        this.active().update(cx, |s, cx| {
+                            let (tx, _) = async_channel::unbounded();
+                            s.task = Some(run_sheet::RunView::new(sheet, tx));
+                            cx.notify()
+                        });
+                        return;
+                    }
+                    this.personal.data.project.habits = habits;
+                    this.personal.data.memory =
+                        "Dev server is pnpm dev on port 3000\nTests run with cargo test".into();
+                    this.personal.data.device = "desktop".into();
+                    this.personal.data.evidence = (0..4)
+                        .map(|i| Event {
+                            when: now() - i * 86400,
+                            offered: "npm install".into(),
+                            ran: "pnpm install".into(),
+                            success: true,
+                            exit: 0,
+                            swap: "npm install>pnpm install".into(),
+                        })
+                        .collect();
+                    this.personal.repo = "you/burl-sync".into();
+                    this.personal.known = true;
+                    this.personal.review = Some(Review {
+                        repo: this.personal.repo.clone(),
+                        computers: vec!["desktop".into(), "laptop".into()],
+                        last: now() - 240,
+                        changes: vec![Change {
+                            path: "skills/morning/SKILL.md".into(),
+                            local: Some("Run the tests with cargo test.".into()),
+                            remote: Some("Check the branch first.".into()),
+                            merged: None,
+                            conflict: true,
+                            choice: None,
+                        }],
+                        ..Default::default()
+                    });
+                    this.models.page = Some(match stage.as_str() {
+                        "taste" => models::Page::Taste,
+                        "sync" => models::Page::Sync,
+                        _ => models::Page::Memory,
+                    });
+                    cx.notify()
+                });
+            } else if matches!(stage.as_str(), "models" | "context" | "exact") {
                 workspace.update(cx, |this, cx| {
                     if stage == "models" {
                         this.open_models("/local", w, cx);
@@ -343,6 +432,19 @@ fn rendered_restart() {
                             "{:?}",
                             task.sheet
                         );
+                    } else if matches!(stage.as_str(), "taste" | "sync" | "memory") {
+                        assert!(view.models.page.is_some());
+                    } else if stage == "learned" {
+                        assert!(
+                            view.active()
+                                .read(cx)
+                                .task
+                                .as_ref()
+                                .unwrap()
+                                .sheet
+                                .learned
+                                .is_some()
+                        );
                     } else if stage == "models" {
                         assert!(matches!(view.models.page, Some(models::Page::Models)));
                     } else if matches!(stage.as_str(), "context" | "exact") {
@@ -366,7 +468,13 @@ fn rendered_restart() {
                             }
                         }
                     }
-                    assert_eq!(view.panes.len(), if preview { 1 } else { 3 });
+                    assert_eq!(
+                        view.panes.len(),
+                        if preview { 1 } else { 3 },
+                        "{stage} · open panes {:?} active {}",
+                        view.panes.keys(),
+                        view.book.active
+                    );
                     for (id, entity) in &view.panes {
                         let shell = entity.read(cx);
                         assert!(shell.hooked && !shell.loading);
@@ -397,6 +505,10 @@ fn rendered_restart() {
                                 image
                                     .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
                                         match stage.as_str() {
+                                            "taste" => "../../target/burl-taste.png",
+                                            "memory" => "../../target/burl-memory.png",
+                                            "sync" => "../../target/burl-sync.png",
+                                            "learned" => "../../target/burl-learned.png",
                                             "models" => "../../target/burl-models.png",
                                             "context" => "../../target/burl-context.png",
                                             "exact" => "../../target/burl-exact.png",

@@ -80,6 +80,15 @@ impl Library {
         } else {
             Ledger::default()
         };
+        let swap = swap.or_else(|| {
+            if offered != ran {
+                return None;
+            }
+            local.habits.iter().chain(&global.habits).find_map(|h| {
+                let reverse = taste::reverse(&h.swap);
+                taste::substitute(&gate, &reverse, &ran, "").map(|_| h.swap.clone())
+            })
+        });
         let mut log = self.log(root)?;
         if log.events.len() >= 512 {
             log.events.remove(0);
@@ -167,12 +176,27 @@ impl Library {
         self.save_log(&root, &log)
     }
     /// One consumer keeps shell completions in order even with multiple panes.
-    pub fn observer(&self) -> mpsc::Sender<Arc<burl_term::Block>> {
+    pub fn observer(
+        &self,
+        notify: async_channel::Sender<String>,
+    ) -> mpsc::Sender<Arc<burl_term::Block>> {
         let (tx, rx) = mpsc::channel::<Arc<burl_term::Block>>();
         let library = self.clone();
         thread::spawn(move || {
             for b in rx {
-                let _ = library.observe(Path::new(&b.folder), &b.command, &b.output.text(), b.exit);
+                let cwd = Path::new(&b.folder);
+                if library
+                    .observe(cwd, &b.command, &b.output.text(), b.exit)
+                    .is_ok()
+                    && b.exit == Some(0)
+                    && let Some(root) = library.project(cwd)
+                    && let Ok(log) = library.log(&root)
+                    && log.recent.len() >= 15
+                    && let Some(draft) = skills::suggest(&log.recent)
+                    && !library.home.join("skills").join(&draft.id).exists()
+                {
+                    let _ = notify.try_send(b.folder.clone());
+                }
             }
         });
         tx

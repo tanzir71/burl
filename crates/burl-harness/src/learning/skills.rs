@@ -156,11 +156,12 @@ fn parsed(gate: &Gate<'_>, s: &str) -> Option<Part> {
 fn similar(a: &Part, b: &Part) -> bool {
     a.name == b.name
         && a.args.len() == b.args.len()
-        && a.args
-            .iter()
-            .zip(&b.args)
-            .enumerate()
-            .all(|(i, (a, b))| a == b || (!a.starts_with('-') && !b.starts_with('-') && i > 0))
+        && a.args.iter().zip(&b.args).enumerate().all(|(i, (a, b))| {
+            a == b
+                || (!a.starts_with('-')
+                    && !b.starts_with('-')
+                    && (i > 0 || a.contains(['.', '/', '\\']) && b.contains(['.', '/', '\\'])))
+        })
 }
 pub fn suggest(history: &[String]) -> Option<Draft> {
     if history.len() < 15 {

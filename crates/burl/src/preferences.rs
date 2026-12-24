@@ -89,9 +89,28 @@ impl Workspace {
         match change {
             Change::Theme => next.appearance = next.appearance.next(),
             Change::Updates => next.updates = !next.updates,
+            Change::Source(i) if i > 0 && !next.learn[i] && self.personal.counts[i].is_none() => {
+                let Some(lib) = self.library.clone() else {
+                    return;
+                };
+                let cwd = std::path::PathBuf::from(&self.active().read(cx).composer.folder);
+                let job = cx.background_spawn(async move { lib.source_count(&cwd, i) });
+                cx.spawn(async move |this, cx| {
+                    let count = job.await;
+                    let _ = this.update(cx, |this, cx| {
+                        if this.draft.is_some() {
+                            this.personal.counts[i] = Some(count);
+                            cx.notify()
+                        }
+                    });
+                })
+                .detach();
+                return;
+            }
             Change::Source(i) => next.learn[i] = !next.learn[i],
             Change::Save | Change::Cancel => {
                 self.draft = None;
+                self.personal.counts = Default::default();
                 if matches!(change, Change::Cancel) {
                     next = self.preferences;
                     if !next.welcomed {
@@ -280,22 +299,23 @@ impl Workspace {
                 )),
             );
         }
-        let mut sources =
-            group().child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap(px(12.))
-                    .py(px(6.))
-                    .child(bold("What it may learn from"))
-                    .child(div().text_color(rgb(t.muted)).child(
-                        "Saved preferences only. Learning is not available in this version.",
-                    )),
-            );
+        let mut sources = group().child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(px(12.))
+                .py(px(6.))
+                .child(bold("What it may learn from"))
+                .child(
+                    div()
+                        .text_color(rgb(t.muted))
+                        .child("Check a source to see the count. Press again to enable it."),
+                ),
+        );
         for (i, (label, desc, key)) in [
             (
                 "Commands you run here",
-                "What you accept, change and undo",
+                "Successful edits and repeated steps",
                 "3",
             ),
             ("Shell history", "Previous commands in other shells", "4"),
@@ -305,7 +325,20 @@ impl Workspace {
         .into_iter()
         .enumerate()
         {
-            sources = sources.child(row(label, desc.into()).child(self.pref_button(
+            let description = if let Some(n) = self.personal.counts[i] {
+                format!(
+                    "{n} {} · {}",
+                    if i == 3 { "sessions" } else { "entries" },
+                    if p.learn[i] {
+                        "on"
+                    } else {
+                        "press again to allow"
+                    }
+                )
+            } else {
+                desc.into()
+            };
+            sources = sources.child(row(label, description).child(self.pref_button(
                 label,
                 key,
                 Change::Source(i),

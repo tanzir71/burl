@@ -134,6 +134,7 @@ pub struct Icons;
 impl AssetSource for Icons {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
         let data: &[u8] = match path {
+            "github-logo.svg" => include_bytes!("../../../assets/icons/github-logo.svg"),
             "check.svg" => include_bytes!("../../../assets/icons/check.svg"),
             "hand.svg" => include_bytes!("../../../assets/icons/hand-pointing.svg"),
             "pencil.svg" => include_bytes!("../../../assets/icons/pencil-simple.svg"),

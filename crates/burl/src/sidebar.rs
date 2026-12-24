@@ -452,13 +452,17 @@ impl Workspace {
                 .flex_none()
                 .flex()
                 .items_center()
-                .gap(px(16.))
-                .px(px(10.))
-                .h(px(40.))
+                .flex_wrap()
+                .justify_between()
+                .gap(px(5.))
+                .px(px(12.))
+                .py(px(6.))
                 .border_t_1()
                 .border_color(rgb(t.soft))
+                .child(self.footer_link("Taste", "⇧⌃L", Taste, cx))
                 .child(self.footer_link("Skills", "⇧⌃K", Skills, cx))
                 .child(self.footer_link("Models", "⇧⌃M", Models, cx))
+                .child(self.footer_link("Sync", "⇧⌃S", Sync, cx))
                 .child(self.footer_link("Settings", "⌃,", Settings, cx)),
         )
         .children(self.update_row(cx))
@@ -475,10 +479,12 @@ impl Workspace {
         div()
             .id(name)
             .role(gpui::Role::Button)
-            .aria_label(name)
+            .aria_label(format!("{name} {key}"))
             .cursor_pointer()
             .flex()
-            .gap(px(5.))
+            .flex_col()
+            .items_center()
+            .line_height(px(t.small + 3.))
             .text_color(rgb(t.muted))
             .text_size(px(t.small))
             .hover(move |d| d.text_color(rgb(t.colors.foreground)))
@@ -815,16 +821,19 @@ impl Render for Workspace {
             root = root.child(picker);
         }
         if let Some(page) = self.models.page {
-            root = root.child(self.model_view(
-                page,
-                Area {
-                    x: left,
-                    y: t.bar,
-                    w: width - left,
-                    h: bottom - t.bar,
-                },
-                cx,
-            ));
+            let area = Area {
+                x: left,
+                y: t.bar,
+                w: width - left,
+                h: bottom - t.bar,
+            };
+            root = match page {
+                models::Page::Taste
+                | models::Page::Memory
+                | models::Page::Sync
+                | models::Page::Routine => root.child(self.personal_view(page, area, cx)),
+                _ => root.child(self.model_view(page, area, cx)),
+            };
         }
         if let Some(p) = self.draft {
             root = root.child(self.preferences_view(

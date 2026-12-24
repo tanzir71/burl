@@ -140,3 +140,43 @@ fn preview_uses_project_defaults_but_lockfile_wins() -> Result<()> {
     assert!(!sheet.rows.iter().any(|r| r.detail == "pnpm dev"));
     Ok(())
 }
+#[test]
+fn accepted_proposals_count_and_project_skills_ask_before_running() -> Result<()> {
+    use crate::runner::{self, Command, Event, Request};
+    let (_tmp, lib, cwd) = setup();
+    lib.record(&cwd, "npm install", "pnpm install", 0, None)?;
+    for _ in 0..2 {
+        lib.record(&cwd, "pnpm install", "pnpm install", 0, None)?;
+    }
+    assert!(
+        lib.record(&cwd, "pnpm install", "pnpm install", 0, None)?
+            .is_some()
+    );
+    let commands = ["git status", "git log --oneline", "git status -s"].repeat(5);
+    let draft =
+        skills::suggest(&commands.iter().map(|v| v.to_string()).collect::<Vec<_>>()).unwrap();
+    skills::save(&cwd.join(".burl"), &draft)?;
+    let mut request = Request::new("/skill git-routine", &cwd);
+    request.library = Some(lib);
+    let (tx, rx) = runner::start(request);
+    let Event::Sheet(sheet) = rx.recv_blocking()? else {
+        panic!()
+    };
+    assert!(
+        sheet.personal && sheet.rows.len() == 3 && sheet.rows.iter().all(|r| r.asks),
+        "{sheet:?}"
+    );
+    tx.send_blocking(Command::Run)?;
+    loop {
+        let Event::Sheet(sheet) = rx.recv_blocking()? else {
+            panic!()
+        };
+        assert!(sheet.output.is_empty());
+        if let Some(q) = sheet.question {
+            assert!(!q.preview && q.target == "git status");
+            tx.send_blocking(Command::No)?;
+            break;
+        }
+    }
+    Ok(())
+}

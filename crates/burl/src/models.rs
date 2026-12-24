@@ -11,11 +11,19 @@ pub(super) enum Page {
     Models,
     Context,
     Exact,
+    Taste,
+    Memory,
+    Sync,
+    Routine,
 }
 impl Page {
     pub(super) fn title(self) -> &'static str {
         match self {
             Self::Models => "Models",
+            Self::Taste => "Taste",
+            Self::Memory => "Project memory",
+            Self::Sync => "Sync",
+            Self::Routine => "Your skills",
             _ => "/context",
         }
     }
@@ -151,6 +159,10 @@ impl Workspace {
         let query = query.trim();
         self.dialog = None;
         self.overlay = false;
+        if matches!(name, "/taste" | "/memory" | "/sync" | "/learn" | "/forget") {
+            self.open_personal(name, query, w, cx);
+            return;
+        }
         if name == "/context" || name == "/compact" {
             self.models.query = query.into();
             self.models.page = Some(Page::Context);
@@ -263,6 +275,12 @@ impl Workspace {
         let input = self.active().read(cx).composer.input.read(cx);
         if input.is_composing() {
             return false;
+        }
+        if matches!(
+            page,
+            Page::Taste | Page::Sync | Page::Memory | Page::Routine
+        ) {
+            return self.personal_key(page, k, w, cx);
         }
         if key == "escape" {
             self.model_action("Esc", w, cx);

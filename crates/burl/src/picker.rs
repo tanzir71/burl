@@ -43,6 +43,11 @@ impl Pick {
             "compact" => "Shorten old outputs",
             "model" => "Select a local model or connect OpenRouter",
             "local" => "Only use this computer",
+            "taste" => "Review habits and saved skills",
+            "learn" => "Teach a command preference",
+            "forget" => "Select a habit to forget permanently",
+            "memory" => "Review the facts for this project",
+            "sync" => "Review global habits and skills before sync",
             "usage" => "See tokens, spend and remaining credit",
             "trust" => "See when Burl asks",
             "redact" => "Known secrets are hidden automatically",
@@ -173,7 +178,19 @@ impl Workspace {
             return;
         }
         let name = pick.name();
-        if matches!(name, "model" | "context" | "compact" | "local" | "usage") {
+        if matches!(
+            name,
+            "model"
+                | "context"
+                | "compact"
+                | "local"
+                | "usage"
+                | "taste"
+                | "learn"
+                | "forget"
+                | "memory"
+                | "sync"
+        ) {
             self.close_menu(w, cx);
             self.open_models(&format!("/{name}"), w, cx);
             return;
@@ -292,6 +309,21 @@ impl Workspace {
                 }
             }
             "enter" | "tab" => {
+                if k.key.as_str() == "enter" && menu.full && pick.is_none() {
+                    let line = self
+                        .active()
+                        .read(cx)
+                        .composer
+                        .input
+                        .read(cx)
+                        .value()
+                        .to_string();
+                    if line.trim() != "/skill" {
+                        self.active()
+                            .update(cx, |s, cx| s.request(line, None, w, cx));
+                        return true;
+                    }
+                }
                 if let Some(p) = pick {
                     self.choose(p, w, cx);
                 }

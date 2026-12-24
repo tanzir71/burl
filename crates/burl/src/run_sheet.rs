@@ -149,6 +149,7 @@ impl RunView {
             Some(q) if q.target.contains('\n') => 410.,
             Some(q) if !q.preview => 256.,
             _ if self.active() || self.expanded => 174.,
+            _ if self.sheet.learned.is_some() => 230.,
             _ => 94.,
         };
         (base + n as f32 * 36. + extra).min((h - 12.).max(44.))
@@ -260,7 +261,18 @@ impl Shell {
         }
         if matches!(
             line.split_whitespace().next(),
-            Some("/context" | "/model" | "/compact" | "/local" | "/usage")
+            Some(
+                "/context"
+                    | "/model"
+                    | "/compact"
+                    | "/local"
+                    | "/usage"
+                    | "/taste"
+                    | "/learn"
+                    | "/forget"
+                    | "/memory"
+                    | "/sync"
+            )
         ) {
             self.composer.set(String::new(), w, cx);
             cx.emit(PaneEvent::Models(line));
@@ -406,10 +418,35 @@ impl Shell {
         }
         false
     }
+    fn learned_action(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
+        let Some(sheet) = self.task.as_mut().map(|v| &mut v.sheet) else {
+            return false;
+        };
+        if sheet.completed != Some(true) || sheet.learned.is_none() {
+            return false;
+        }
+        let verb = match key {
+            "g" | "G" => "global",
+            "f" | "F" => "forget",
+            "tab" | "Tab" => "reword",
+            _ => return false,
+        };
+        let h = sheet.learned.take().unwrap();
+        cx.emit(PaneEvent::Habit(verb, h));
+        cx.notify();
+        true
+    }
     pub fn task_key(&mut self, k: &Keystroke, w: &mut Window, cx: &mut Context<Self>) -> bool {
         let m = k.modifiers;
         let ctrl = m.control || cfg!(target_os = "macos") && m.platform;
         let key = k.key.as_str();
+        if !ctrl
+            && !m.alt
+            && self.composer.input.read(cx).value().is_empty()
+            && self.learned_action(key, cx)
+        {
+            return true;
+        }
         if self.pending_delete.is_some() && key == "escape" {
             self.pending_delete = None;
             self.composer.set(String::new(), w, cx);
@@ -616,6 +653,9 @@ impl RunView {
                         .child(key),
                 )
                 .on_click(cx.listener(move |this, _, w, cx| {
+                    if this.learned_action(key, cx) {
+                        return;
+                    }
                     if key == "Tab" {
                         this.edit_written(w, cx);
                         return;
@@ -1257,6 +1297,35 @@ impl RunView {
                             .child(s.message.clone()),
                     )
                     .child(actions),
+            );
+        }
+        if s.completed == Some(true)
+            && let Some(h) = &s.learned
+        {
+            let (votes, _) = h.totals();
+            let path = burl_core::taste::topic(&h.swap).unwrap_or("other");
+            body = body.child(
+                div()
+                    .mt(px(14.))
+                    .bg(rgb(t.tint))
+                    .p(px(16.))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(format!("Learned · {}", h.note)),
+                    )
+                    .child(div().my(px(10.)).text_color(rgb(t.muted)).child(format!(
+                        "{votes} successful choices in this project. Saved to .burl/taste/{path}.md"
+                    )))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap(px(10.))
+                            .child(button("Use it everywhere", "G", false, false))
+                            .child(button("Reword", "Tab", false, false))
+                            .child(button("Forget it", "F", false, false)),
+                    ),
             );
         }
         if self.expanded && s.completed.is_some() {

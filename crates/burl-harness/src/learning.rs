@@ -22,6 +22,8 @@ use std::{
 };
 pub(crate) mod files;
 mod observe;
+mod sources;
+pub use sources::Hints;
 mod skills;
 pub mod sync;
 pub use skills::{Draft, Personal};
@@ -81,7 +83,14 @@ impl Directory {
             let Some(swap) = habit.active(&self.device, day()) else {
                 continue;
             };
-            if habit.global && self.project.ignored(&swap) {
+            if habit.global
+                && (self.project.ignored(&swap)
+                    || self
+                        .project
+                        .habits
+                        .iter()
+                        .any(|h| h.swap == swap || h.swap == taste::reverse(&swap)))
+            {
                 continue;
             }
             let Some(replacement) = taste::substitute(gate, &swap, line, request) else {
@@ -293,6 +302,9 @@ impl Library {
         dir.global = global.clone();
         drop(snapshot);
         let project = self.project(cwd);
+        if project.is_none() {
+            dir.evidence = self.log(&self.home)?.events;
+        }
         if let Some(root) = &project {
             dir.project = self.ledger(root, false)?;
             dir.memory = files::read(root, "memory.md")?;

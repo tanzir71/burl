@@ -52,6 +52,25 @@ fn rest<'a>(p: &'a Part, form: &str, tail: bool) -> Option<&'a [String]> {
     }
     Some(rest)
 }
+/// History has no recorded offer or exit. It can suggest a known alternative
+/// for review, but it never counts as a vote.
+pub fn observed(gate: &Gate<'_>, line: &str) -> Option<String> {
+    let part = part(gate, line)?;
+    RULES
+        .choice
+        .iter()
+        .filter_map(|choice| {
+            let first = choice.forms.first()?;
+            let actual = choice
+                .forms
+                .iter()
+                .skip(1)
+                .find(|form| rest(&part, form, choice.tail).is_some())?;
+            Some((actual.len(), format!("{first}>{actual}")))
+        })
+        .max()
+        .map(|(_, swap)| swap)
+}
 pub fn difference(gate: &Gate<'_>, before: &str, after: &str) -> Option<String> {
     let a = part(gate, before)?;
     let b = part(gate, after)?;
@@ -216,7 +235,7 @@ impl Habit {
     pub fn choose(&mut self, choice: &str, now: u64) {
         if choice == self.swap || choice == reverse(&self.swap) || choice == "each" {
             self.decision = choice.into();
-            self.changed = now;
+            self.changed = now.max(self.changed.saturating_add(1));
             if choice != "each" {
                 self.note = wording(choice)
             }
@@ -224,6 +243,10 @@ impl Habit {
     }
     fn combine(&mut self, h: &Self) {
         let inverse = h.swap != self.swap;
+        let independent = inverse
+            && self.id != h.id
+            && self.counts.keys().any(|k| !h.counts.contains_key(k))
+            && h.counts.keys().any(|k| !self.counts.contains_key(k));
         for (device, count) in &h.counts {
             let next = if inverse { count.reversed() } else { *count };
             match self.counts.get(device) {
@@ -232,6 +255,12 @@ impl Habit {
                     self.counts.insert(device.clone(), next);
                 }
             }
+        }
+        let (yes, no) = self.totals();
+        if independent && yes.min(no) >= 2 {
+            self.decision.clear();
+            self.changed = self.changed.max(h.changed).saturating_add(1);
+            return;
         }
         if (h.changed, &h.decision, &h.note) > (self.changed, &self.decision, &self.note)
             && (!inverse || h.changed > 0)
@@ -323,6 +352,33 @@ mod tests {
         b.merge(&a);
         b.merge(&right);
         assert!(b.habits.is_empty());
+    }
+    #[test]
+    fn independent_explicit_choices_ask_once() {
+        let mut one = Habit::new("a".into(), 1, "git status>git status -s", true);
+        let mut two = Habit::new("b".into(), 2, &reverse(&one.swap), true);
+        for _ in 0..3 {
+            one.vote("desktop", 3, true);
+            two.vote("laptop", 3, true)
+        }
+        one.choose(&one.swap.clone(), 3);
+        two.choose(&two.swap.clone(), 9);
+        one.combine(&two);
+        assert_eq!(one.score(3).1, "conflict");
+        one.choose("each", 9);
+        one.combine(&two);
+        assert_eq!(one.active("desktop", 3).unwrap(), one.swap);
+        assert_eq!(one.active("laptop", 3).unwrap(), two.swap);
+        let gate = Gate::new(false, "", "");
+        assert_eq!(
+            observed(&gate, "pnpm install").as_deref(),
+            Some("npm install>pnpm install")
+        );
+        assert_eq!(
+            observed(&gate, "git status -s").as_deref(),
+            Some("git status>git status -s")
+        );
+        assert!(observed(&gate, "git status -s | cat").is_none());
     }
     #[test]
     fn typed_request_wins() {

@@ -608,6 +608,7 @@ impl Worker {
         Ok(result)
     }
     fn execute(&mut self) -> Result<String> {
+        let mut from_memory = false;
         if !self.sheet.personal {
             self.prepare_project()?;
             if let Some((start, port)) = self.directory.as_ref().and_then(|d| d.server()) {
@@ -620,6 +621,7 @@ impl Worker {
                 let mut used = false;
                 if allowed("start_cmd") && self.b.vars["start_cmd"].is_null() && consistent {
                     self.b.vars["start_cmd"] = start.clone().into();
+                    from_memory = true;
                     used = true;
                 }
                 if allowed("port")
@@ -637,6 +639,14 @@ impl Worker {
             }
         }
         let mut recipe = self.recipe.clone();
+        if from_memory && let Some(steps) = recipe["steps"].as_array_mut() {
+            for s in steps
+                .iter_mut()
+                .filter(|s| s["command"] == "{start_cmd}" && s["ask"].is_null())
+            {
+                s["ask"] = "Run this command from project memory?".into();
+            }
+        }
         if let Some(then) = recipe["then"].as_str() {
             let next = json!({"title":self.b.raw(then)?,"both":then,"risk":"R"});
             recipe["steps"] = json!([self.recipe, next]);

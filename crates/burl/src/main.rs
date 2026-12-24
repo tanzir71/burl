@@ -31,6 +31,7 @@ use window::{Icons, Theme};
 
 enum PaneEvent {
     Models(String),
+    Habit(&'static str, burl_core::taste::Habit),
     Typing,
     View,
     State,

@@ -13,6 +13,8 @@ pub(super) enum Action {
     Settings,
     Skills,
     Models,
+    Taste,
+    Sync,
     Update,
     New,
     Away(Id),
@@ -42,6 +44,10 @@ impl Workspace {
             Update => {
                 self.install_update(cx);
                 cx.notify();
+                return;
+            }
+            Taste | Sync => {
+                self.open_models(if a == Taste { "/taste" } else { "/sync" }, w, cx);
                 return;
             }
             Models => {
@@ -221,6 +227,8 @@ impl Workspace {
             "u" if m.alt && m.shift && self.preferences.updates => Update,
             "k" if ctrl && m.shift => Skills,
             "m" if ctrl && m.shift => Models,
+            "l" if ctrl && m.shift => Taste,
+            "s" if ctrl && m.shift => Sync,
             "," if ctrl => Settings,
             "p" if ctrl && m.shift => Show(Dialog::Palette),
             "b" if ctrl && !m.alt => Toggle,
@@ -379,6 +387,8 @@ impl Workspace {
                 ("New thread", "Ctrl Shift T", New),
                 ("Skills", "Ctrl Shift K", Skills),
                 ("Models", "Ctrl Shift M", Models),
+                ("Taste", "Ctrl Shift L", Taste),
+                ("Sync", "Ctrl Shift S", Sync),
                 ("Settings", "Ctrl ,", Settings),
                 ("Search threads", "", Show(Dialog::Search)),
                 ("Rename thread", "", Show(Dialog::Rename(t.id))),

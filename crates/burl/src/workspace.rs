@@ -8,6 +8,8 @@ use std::{collections::BTreeMap, sync::mpsc::Sender, time::Duration};
 mod commands;
 #[path = "models.rs"]
 mod models;
+#[path = "personal.rs"]
+mod personal;
 #[path = "picker.rs"]
 mod picker;
 #[path = "preferences.rs"]
@@ -21,6 +23,7 @@ use commands::{Action, Dialog};
 pub struct Workspace {
     theme: Theme,
     models: models::Local,
+    personal: personal::Panel,
     library: Option<burl_harness::learning::Library>,
     observer: Option<Sender<Arc<burl_term::Block>>>,
     preferences: settings::Preferences,
@@ -143,6 +146,7 @@ impl Workspace {
                 if this
                     .update(cx, |this, cx| {
                         this.check_updates(cx);
+                        this.auto_sync(cx);
                         let count = this.book.visible().len();
                         this.book.archive_idle();
                         if this.book.visible().len() != count {
@@ -161,6 +165,7 @@ impl Workspace {
         let mut this = Self {
             theme: t.zoomed(book.zoom_steps),
             models: Default::default(),
+            personal: Default::default(),
             update: Default::default(),
             bindings: Default::default(),
             preferences: settings::Preferences {
@@ -217,13 +222,43 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         self.library = library;
-        self.observer = self.library.as_ref().map(|lib| lib.observer());
+        self.listen_for_drafts(cx);
+        self.auto_sync(cx);
         for entity in self.panes.values() {
             entity.update(cx, |s, _| {
                 s.library = self.library.as_ref().map(|lib| lib.thread());
                 s.learning = self.preferences.learn[0]
             });
         }
+    }
+    fn listen_for_drafts(&mut self, cx: &mut Context<Self>) {
+        let (tx, rx) = async_channel::bounded(1);
+        self.observer = self.library.as_ref().map(|lib| lib.observer(tx));
+        cx.spawn(async move |this, cx| {
+            while let Ok(folder) = rx.recv().await {
+                if this
+                    .update(cx, |this, cx| {
+                        if this.models.page.is_some() {
+                            return;
+                        }
+                        this.active().update(cx, |s, cx| {
+                            if s.composer.folder == folder
+                                && s.composer.input.read(cx).value().is_empty()
+                            {
+                                s.composer.message = Some(
+                                    "Save as skill · open /taste and press K to review".into(),
+                                );
+                                cx.notify()
+                            }
+                        })
+                    })
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        })
+        .detach();
     }
     fn active(&self) -> Entity<Shell> {
         self.panes[&self.book.current().focus].clone()
@@ -332,6 +367,11 @@ impl Workspace {
                 });
                 self.book.open(was);
                 self.activate(w, cx);
+            }
+            PaneEvent::Habit(verb, h) => {
+                if current && t.focus == id {
+                    self.learned(verb, h.clone(), w, cx)
+                }
             }
             PaneEvent::Models(line) => {
                 if current && t.focus == id {
