@@ -18,9 +18,19 @@ Burl saves thread titles, folders, layout, completed command blocks and bookmark
 
 Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves the text there for review, including line breaks. The folder, Git branch and active shell appear below your text.
 
-Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Request handling is still in development. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.
+Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Recognized requests open a [run sheet](../skills/). Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.
 
 Up and Down recall commands from this pane when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.
+
+## Review a request
+
+Try `what have I changed` in a Git repository. The preview shows the steps, risk labels and completion check. Enter starts the run. Press S to approve each step separately. Press E to add individual stops with the arrow keys and Space. Required stops stay on.
+
+- Enter accepts a question and Esc declines it. Hard-to-undo steps require Ctrl Enter in the thread after you review the targets.
+- When a list appears, use the arrow keys and Space to choose items. Enter submits the selection for review.
+- Ctrl C stops a running step. Typing pauses the run before the next step. Ctrl . hands control back.
+- Alt V shows details. Alt U or `/undo` offers to put a supported change back while its result is open.
+- Alt A opens an offered fix in the selected failed block. `/fix` opens the latest block’s offer.
 
 ## Work with blocks
 

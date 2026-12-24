@@ -8,8 +8,8 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "bash on Linux only. The PowerShell cmdlets for ports exist only on Windows.",
-      "windows": ""
+      "note": "Windows used a disposable listener. Declining kept it running. The forced stop used a separate child and the retry check used a loopback server. Linux used Bash.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -31,8 +31,8 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "bash and PowerShell 7.5 on Linux, against a local remote.",
-      "windows": ""
+      "note": "Windows used a temporary repo and a local bare remote. Covered soft reset and restore, pushed commits, merge commits and declining the push. Linux used Bash and PowerShell.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -52,8 +52,8 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "The built-in actions this needs do not exist yet. Test with a small npm, pnpm, uv and cargo repo.",
-      "windows": ""
+      "note": "Windows ran npm setup, including refusing package installation and the .env copy. Offline tests covered pnpm, both Yarn versions, Bun, pip, uv, Poetry, Cargo and Go. A Python 3.12 project used its requested runtime and left the 3.13 default unchanged.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -72,8 +72,8 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "bash and PowerShell 7.5 on Linux, file names with spaces and quotes.",
-      "windows": ""
+      "note": "Windows, Linux Bash and Linux PowerShell ran ffmpeg on files with spaces and quotes. Windows covered odd frame sizes, MP4 and WebP, and declining after one sample.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -92,8 +92,8 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "bash and PowerShell 7.5 on Linux, against a local remote. The gh step has not been run.",
-      "windows": ""
+      "note": "Windows and Linux used local Git remotes. Windows restored deleted branches to their original commits. The squash-merge check used a simulated GitHub CLI response.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -111,8 +111,8 @@
     "tested": {
       "linux": "2026-12-24",
       "macos": "",
-      "note": "Git steps in bash and PowerShell 7.5 on Linux, against a local remote. The GitHub API steps have not been run.",
-      "windows": ""
+      "note": "Windows published twice to a local Git remote, checked a loopback site and restored the first version. The Pages API was simulated. Live activation is pending. Linux used a local remote.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -130,8 +130,8 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "The measure and clear actions do not exist yet. Volumes and the trash always get their own question.",
-      "windows": ""
+      "note": "Windows used a disposable npm cache and simulated Docker commands. The volume test required a second confirmation. Live Docker cleanup and emptying the Recycle Bin are pending.",
+      "windows": "2026-12-24"
     },
     "ran": null,
     "examples": [
@@ -151,7 +151,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "find the file called invoice",
@@ -168,7 +169,7 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "windows"
     ],
     "examples": [
       "what is taking up space here"
@@ -184,7 +185,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "where do we use apiKey",
@@ -201,7 +203,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "what have I changed"
@@ -217,7 +220,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "unstage src/app.rs"
@@ -233,7 +237,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "throw away my changes to README.md"
@@ -249,7 +254,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "switch to the dev branch"
@@ -265,7 +271,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "make a new branch called fix/tab-order"
@@ -281,7 +288,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "abort the merge"
@@ -296,7 +304,8 @@
     "steps": 1,
     "tested": null,
     "ran": [
-      "sh"
+      "sh",
+      "windows"
     ],
     "examples": [
       "what is using port 3000",
@@ -313,7 +322,7 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "windows"
     ],
     "examples": [
       "what is using the most memory"
@@ -329,7 +338,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "what is eating all my cpu"
@@ -344,7 +354,8 @@
     "steps": 1,
     "tested": null,
     "ran": [
-      "sh"
+      "sh",
+      "windows"
     ],
     "examples": [
       "is example.com up?",
@@ -359,7 +370,9 @@
     "version": null,
     "steps": 1,
     "tested": null,
-    "ran": [],
+    "ran": [
+      "windows"
+    ],
     "examples": [
       "install the dependencies"
     ],
@@ -372,7 +385,9 @@
     "version": null,
     "steps": 1,
     "tested": null,
-    "ran": [],
+    "ran": [
+      "windows"
+    ],
     "examples": [
       "which containers are running"
     ],
@@ -386,7 +401,8 @@
     "steps": 1,
     "tested": null,
     "ran": [
-      "sh"
+      "sh",
+      "windows"
     ],
     "examples": [
       "follow logs/app.log"
@@ -402,7 +418,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "show the last errors in server.log"
@@ -418,7 +435,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "convert clip.mov to mp4"
@@ -434,7 +452,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "turn \"my demo.mp4\" into a gif"
@@ -448,7 +467,9 @@
     "version": null,
     "steps": 1,
     "tested": null,
-    "ran": [],
+    "ran": [
+      "windows"
+    ],
     "examples": [
       "resize hero.png to 1200 wide"
     ],
@@ -463,7 +484,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "zip the assets folder"
@@ -479,7 +501,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "unzip fonts.zip"
@@ -495,7 +518,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "how much space do I have left"
@@ -511,7 +535,8 @@
     "tested": null,
     "ran": [
       "sh",
-      "pwsh"
+      "pwsh",
+      "windows"
     ],
     "examples": [
       "which version of node do I have",

@@ -112,5 +112,5 @@ both = "git branch {item} {item.sha}"
 [tested]
 linux = "2026-12-24"
 macos = ""
-windows = ""
-note = "bash and PowerShell 7.5 on Linux, against a local remote. The gh step has not been run."
+windows = "2026-12-24"
+note = "Windows and Linux used local Git remotes. Windows restored deleted branches to their original commits. The squash-merge check used a simulated GitHub CLI response."

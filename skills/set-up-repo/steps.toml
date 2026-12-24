@@ -106,5 +106,5 @@ target = ".env"
 [tested]
 linux = ""
 macos = ""
-windows = ""
-note = "The built-in actions this needs do not exist yet. Test with a small npm, pnpm, uv and cargo repo."
+windows = "2026-12-24"
+note = "Windows ran npm setup, including refusing package installation and the .env copy. Offline tests covered pnpm, both Yarn versions, Bun, pip, uv, Poetry, Cargo and Go. A Python 3.12 project used its requested runtime and left the 3.13 default unchanged."

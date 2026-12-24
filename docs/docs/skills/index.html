@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>The skill file · Burl</title>
+  <title>Run a skill · Burl</title>
   <link rel="icon" href="../../assets/app-icon.svg">
   <link rel="stylesheet" href="../../assets/tokens.css">
   <link rel="stylesheet" href="../../assets/site.css">
@@ -28,10 +28,17 @@
     <a class="button primary" href="../../#get">Build from source</a>
   </nav>
 </div></header>
-<main><article class="prose"><h1>The skill file</h1>
+<main><article class="prose"><h1>Run a skill</h1>
+<p>Burl recognizes requests using local phrase rules. Try <code>free port 3000</code>, <code>undo my last commit</code>, or <code>get this project running</code>. Use Ctrl I to treat a line as a request when it starts with a program name. Review the <a href="../terminal/">run sheet</a> before pressing Enter. An unmatched request stops for you to reword it.</p>
+<h2>What runs</h2>
 <p>Each chain has a human-readable <code>SKILL.md</code> and a <code>steps.toml</code> file. Everyday commands share <code>everyday.toml</code>. You can browse <a href="../../skills/">the catalogue</a> or inspect <a href="https://github.com/tanzir71/burl/tree/main/skills">the source files</a>.</p>
-<p>Read the conditions before each step. Braces mark values to fill in. Some steps are built into the planned runner. The shell switch shows the command templates for each shell. Risk labels come from the skill definitions. Review commands and their targets before using them.</p>
-<p>The step count excludes hidden helper and fallback steps. The test notes refer to checks on the reference scripts. For everyday commands, the recorded tests ran on Linux, including those using PowerShell.</p>
+<p>The shell switch in the catalogue shows templates. Burl fills their blanks and checks the resulting commands. A step can become riskier after the values are filled in. Some steps use built-in actions, such as reading project files or checking a server response.</p>
+<p>The count excludes hidden helpers and fallback steps. Expand the run sheet for details. The final check comes from the skill. A command can exit successfully and still fail that check.</p>
+<h2>Undo and backups</h2>
+<p>Some skills save a commit, stash or file to support undo. Packages can remain installed after undoing a project setup. Only approve an install if you trust the project and its scripts. Declining a later step can leave earlier work in place, such as the first converted file.</p>
+<p>On Windows, files marked for backup are copied under <code>%LOCALAPPDATA%\Burl\backups</code> for the life of the run sheet. If a backup would exceed 500 MB, Burl warns you and requires Ctrl Enter.</p>
+<h2>Test coverage</h2>
+<p>The catalogue records where the commands ran. The Windows checks use PowerShell 7 and disposable projects. The Linux checks used the reference scripts. The test notes identify simulated services and pending live checks. No installation or background service is required to browse the catalogue.</p>
 </article></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>

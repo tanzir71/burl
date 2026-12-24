@@ -121,5 +121,5 @@ both = "git revert --no-edit HEAD"
 [tested]
 linux = "2026-12-24"
 macos = ""
-windows = ""
-note = "bash and PowerShell 7.5 on Linux, against a local remote."
+windows = "2026-12-24"
+note = "Windows used a temporary repo and a local bare remote. Covered soft reset and restore, pushed commits, merge commits and declining the push. Linux used Bash and PowerShell."

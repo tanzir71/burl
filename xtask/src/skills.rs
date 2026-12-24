@@ -314,7 +314,7 @@ pub(super) fn generate(site: &Site) -> Result<()> {
         r#"<aside><label>@icon:magnifying-glass@<input type="search" placeholder="Find a skill" aria-label="Find a skill"></label><nav aria-label="Skills">"#,
     );
     let mut catalogue = String::from(
-        r#"<section class="catalogue"><h1 class="site-headline">Skills</h1><p class="site-lead">Browse the proposed steps and shell commands. The test notes describe checks on the reference scripts. The native runner is still in development.</p>"#,
+        r#"<section class="catalogue"><h1 class="site-headline">Skills</h1><p class="site-lead">Browse the steps and shell commands Burl uses. Test notes show where each skill ran and which services were simulated.</p>"#,
     );
     let mut group = "";
     for skill in &skills {

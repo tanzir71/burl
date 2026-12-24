@@ -109,5 +109,5 @@ cwd = "{procs.cwd}"
 [tested]
 linux = "2026-12-24"
 macos = ""
-windows = ""
-note = "bash on Linux only. The PowerShell cmdlets for ports exist only on Windows."
+windows = "2026-12-24"
+note = "Windows used a disposable listener. Declining kept it running. The forced stop used a separate child and the retry check used a loopback server. Linux used Bash."

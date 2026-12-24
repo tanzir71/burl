@@ -42,8 +42,17 @@
 <p>Burl saves thread titles, folders, layout, completed command blocks and bookmarks locally in <code>%LOCALAPPDATA%\Burl\burl.db</code> on Windows. Commands and output can contain sensitive text. Putting a thread away keeps its history. Reopening a thread starts a fresh shell without rerunning its commands.</p>
 <h2>Write a command</h2>
 <p>Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves the text there for review, including line breaks. The folder, Git branch and active shell appear below your text.</p>
-<p>Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Request handling is still in development. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.</p>
+<p>Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Recognized requests open a <a href="../skills/">run sheet</a>. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.</p>
 <p>Up and Down recall commands from this pane when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.</p>
+<h2>Review a request</h2>
+<p>Try <code>what have I changed</code> in a Git repository. The preview shows the steps, risk labels and completion check. Enter starts the run. Press S to approve each step separately. Press E to add individual stops with the arrow keys and Space. Required stops stay on.</p>
+<ul>
+<li>Enter accepts a question and Esc declines it. Hard-to-undo steps require Ctrl Enter in the thread after you review the targets.</li>
+<li>When a list appears, use the arrow keys and Space to choose items. Enter submits the selection for review.</li>
+<li>Ctrl C stops a running step. Typing pauses the run before the next step. Ctrl . hands control back.</li>
+<li>Alt V shows details. Alt U or <code>/undo</code> offers to put a supported change back while its result is open.</li>
+<li>Alt A opens an offered fix in the selected failed block. <code>/fix</code> opens the latest block’s offer.</li>
+</ul>
 <h2>Work with blocks</h2>
 <p>Each command has a header with its elapsed time. A failed command also shows the exit code. Use Ctrl Up or Ctrl Down to choose a block. Hover over a block for its controls. Keyboard shortcuts act on the selected block or the newest block if none is selected.</p>
 <ul>

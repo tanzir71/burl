@@ -148,14 +148,14 @@ ask = &quot;Delete these volumes? Databases inside them are lost.&quot;
 [tested]
 linux = &quot;&quot;
 macos = &quot;&quot;
-windows = &quot;&quot;
-note = &quot;The measure and clear actions do not exist yet. Volumes and the trash always get their own question.&quot;
+windows = &quot;2026-12-24&quot;
+note = &quot;Windows used a disposable npm cache and simulated Docker commands. The volume test required a second confirmation. Live Docker cleanup and emptying the Recycle Bin are pending.&quot;
 </pre>
 <h2>Say any of these</h2><div class="examples"><code>I'm out of space</code><code>I'm out of space, clean something up</code></div>
 <div class="switch"><h2>What it runs</h2><div><button data-shell="sh" aria-pressed="true">bash and zsh</button><button data-shell="pwsh" aria-pressed="false">PowerShell</button></div></div>
 <p class="muted">4 steps · Templates only. Replace the values in braces before use.</p>
 <ol><li><div class="step-title"><strong>Read free space</strong><span class="">Reads only</span></div><div class="sh"><small>Built-in action · free_space</small></div><div class="pwsh"><small>Built-in action · free_space</small></div></li><li><div class="step-title"><strong>Measure what can go</strong><span class="">Reads only</span></div><div class="sh"><small>Built-in action · measure</small></div><div class="pwsh"><small>Built-in action · measure</small></div></li><li><div class="step-title"><strong>Choose what to clear</strong><span class="">Reads only</span></div><div class="sh"><small>Built-in action · pick</small></div><div class="pwsh"><small>Built-in action · pick</small></div></li><li><div class="step-title"><strong>Clear what you chose</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><div class="sh"><small>Built-in action · clear</small></div><div class="pwsh"><small>Built-in action · clear</small></div></li></ol>
-</section><dl><dt>Finished when</dt><dd>Free space went up by about {picked.size}</dd><dt>Way back</dt><dd>Caches rebuild and packages reinstall. Files in the trash can be restored</dd><dt>Fills in</dt><dd>projects</dd><dt>Not tested yet</dt><dd>Linux, Windows, macOS</dd><dt>Test notes</dt><dd>The measure and clear actions do not exist yet. Volumes and the trash always get their own question.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/clean-disk/steps.toml">skills/clean-disk/steps.toml</a></dd></dl></div></main>
+</section><dl><dt>Finished when</dt><dd>Free space went up by about {picked.size}</dd><dt>Way back</dt><dd>Caches rebuild and packages reinstall. Files in the trash can be restored</dd><dt>Fills in</dt><dd>projects</dd><dt>Tested on</dt><dd>Windows, 2026-12-24</dd><dt>Not tested yet</dt><dd>Linux, macOS</dd><dt>Test notes</dt><dd>Windows used a disposable npm cache and simulated Docker commands. The volume test required a second confirmation. Live Docker cleanup and emptying the Recycle Bin are pending.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/clean-disk/steps.toml">skills/clean-disk/steps.toml</a></dd></dl></div></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>
   <section><strong>About the build</strong><p>Burl is under development. The source is public and there are no installers yet.</p></section>

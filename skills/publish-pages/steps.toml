@@ -203,5 +203,5 @@ both = "git push {lease} origin {refspec}"
 [tested]
 linux = "2026-12-24"
 macos = ""
-windows = ""
-note = "Git steps in bash and PowerShell 7.5 on Linux, against a local remote. The GitHub API steps have not been run."
+windows = "2026-12-24"
+note = "Windows published twice to a local Git remote, checked a loopback site and restored the first version. The Pages API was simulated. Live activation is pending. Linux used a local remote."

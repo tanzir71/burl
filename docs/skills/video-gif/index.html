@@ -45,6 +45,7 @@ phrases = [
 ran = [
     &quot;sh&quot;,
     &quot;pwsh&quot;,
+    &quot;windows&quot;,
 ]
 risk = &quot;C&quot;
 title = &quot;Turn a video into a GIF&quot;
@@ -59,7 +60,7 @@ type = &quot;path&quot;
 <div class="switch"><h2>What it runs</h2><div><button data-shell="sh" aria-pressed="true">bash and zsh</button><button data-shell="pwsh" aria-pressed="false">PowerShell</button></div></div>
 <p class="muted">1 step · Templates only. Replace the values in braces before use.</p>
 <ol><li><div class="step-title"><strong>Turn a video into a GIF</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>ffmpeg -nostdin -n -v error -i {in} -vf &quot;fps=12,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse&quot; {out}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>ffmpeg -nostdin -n -v error -i {in} -vf &quot;fps=12,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse&quot; {out}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li></ol>
-</section><dl><dt>Fills in</dt><dd>in</dd><dt>Tested on</dt><dd>Linux (bash, PowerShell)</dd><dt>Not tested yet</dt><dd>Windows, macOS</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/everyday.toml">skills/everyday.toml</a></dd></dl></div></main>
+</section><dl><dt>Fills in</dt><dd>in</dd><dt>Tested on</dt><dd>Linux (bash, PowerShell)<br>Windows (PowerShell)</dd><dt>Not tested yet</dt><dd>macOS</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/everyday.toml">skills/everyday.toml</a></dd></dl></div></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>
   <section><strong>About the build</strong><p>Burl is under development. The source is public and there are no installers yet.</p></section>

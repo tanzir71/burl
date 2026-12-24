@@ -114,5 +114,5 @@ ask = "Delete these volumes? Databases inside them are lost."
 [tested]
 linux = ""
 macos = ""
-windows = ""
-note = "The measure and clear actions do not exist yet. Volumes and the trash always get their own question."
+windows = "2026-12-24"
+note = "Windows used a disposable npm cache and simulated Docker commands. The volume test required a second confirmation. Live Docker cleanup and emptying the Recycle Bin are pending."

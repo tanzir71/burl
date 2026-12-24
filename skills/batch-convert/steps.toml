@@ -85,5 +85,5 @@ target = "converted"
 [tested]
 linux = "2026-12-24"
 macos = ""
-windows = ""
-note = "bash and PowerShell 7.5 on Linux, file names with spaces and quotes."
+windows = "2026-12-24"
+note = "Windows, Linux Bash and Linux PowerShell ran ffmpeg on files with spaces and quotes. Windows covered odd frame sizes, MP4 and WebP, and declining after one sample."
