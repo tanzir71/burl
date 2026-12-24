@@ -304,6 +304,36 @@ fn rendered_restart() {
                     }
                 }
             }
+            if stage == "first" {
+                use burl_core::InputMode;
+                let pane = workspace.read(cx).active();
+                let line = "find the file called LICENSE";
+                pane.update(cx, |s, cx| {
+                    s.composer.set(line.into(), w, cx);
+                    assert_eq!(s.composer.mode(line), InputMode::Request);
+                });
+                let mut paths = burl_core::Programs::new();
+                paths.add("find");
+                workspace.update(cx, |this, cx| this.update_programs(Arc::new(paths), cx));
+                pane.update(cx, |s, cx| {
+                    // A late PATH result cannot send an existing request to the shell.
+                    assert_eq!(s.composer.mode(line), InputMode::Request);
+                    let next = "find the file called README";
+                    s.composer.set(next.into(), w, cx);
+                    assert_eq!(s.composer.mode(next), InputMode::Hint);
+                    assert!(s.starting);
+                    s.submit(next.into(), cx);
+                    assert_eq!(s.queued.as_deref(), Some(next));
+                    s.input_event(&InputEvent::Change, w, cx);
+                    assert!(s.queued.is_none());
+                    s.submit(next.into(), cx);
+                    let key = Keystroke::parse("ctrl-i").unwrap();
+                    assert!(s.shortcut(&key, w, cx));
+                    assert!(s.queued.is_none());
+                    assert_eq!(s.composer.mode(next), InputMode::Request);
+                    s.composer.set(String::new(), w, cx);
+                });
+            }
             if stage == "welcome" || stage == "light" {
                 workspace.update(cx, |this, cx| {
                     this.preferences = settings::Preferences::default();

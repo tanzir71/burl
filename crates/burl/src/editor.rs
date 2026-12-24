@@ -51,6 +51,7 @@ impl Shell {
     pub fn input_event(&mut self, event: &InputEvent, w: &mut Window, cx: &mut Context<Self>) {
         match event {
             InputEvent::Change => {
+                self.queued = None;
                 self.composer.changed();
                 cx.emit(super::PaneEvent::Typing);
                 if self.pending_delete.is_some() {
@@ -260,6 +261,7 @@ impl Shell {
             return false;
         }
         if ctrl && key == "i" {
+            self.queued = None;
             self.composer.message = None;
             self.composer.forced = Some(!matches!(
                 self.composer.mode(&line),

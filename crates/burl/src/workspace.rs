@@ -167,13 +167,7 @@ impl Workspace {
         cx.spawn(async move |this, cx| {
             while let Ok(index) = programs.recv().await {
                 if this
-                    .update(cx, |this, cx| {
-                        this.programs = index;
-                        for entity in this.panes.values() {
-                            entity.update(cx, |s, _| s.composer.programs = this.programs.clone());
-                        }
-                        cx.notify();
-                    })
+                    .update(cx, |this, cx| this.update_programs(index, cx))
                     .is_err()
                 {
                     break;
@@ -302,6 +296,15 @@ impl Workspace {
             }
         })
         .detach();
+    }
+    fn update_programs(&mut self, index: Arc<burl_core::Programs>, cx: &mut Context<Self>) {
+        self.programs = index;
+        for entity in self.panes.values() {
+            entity.update(cx, |s, cx| {
+                s.composer.update_programs(self.programs.clone(), cx)
+            });
+        }
+        cx.notify();
     }
     fn active(&self) -> Entity<Shell> {
         self.panes[&self.book.current().focus].clone()

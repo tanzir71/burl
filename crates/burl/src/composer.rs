@@ -293,6 +293,17 @@ impl Composer {
         self.message = None;
         self.forced = None;
     }
+    pub fn update_programs(&mut self, index: Arc<Programs>, cx: &App) {
+        // Keep the displayed request safe until the user edits it or presses Ctrl I.
+        let draft = self.input.read(cx).value();
+        if self.forced.is_none()
+            && self.mode(&draft) == InputMode::Request
+            && matches!(index.classify(&draft), InputMode::Command | InputMode::Hint)
+        {
+            self.forced = Some(true);
+        }
+        self.programs = index;
+    }
     pub fn mode(&self, text: &str) -> InputMode {
         if self.filter.is_some() {
             return InputMode::Command;
