@@ -129,49 +129,15 @@ pub fn paint(frame: &Frame, l: Layout, t: Theme, window: &mut Window, cx: &mut A
     let line = l.line;
     let cell = l.cell;
     for (y, row) in frame.rows.iter().take(l.size.rows as usize).enumerate() {
-        for span in row {
-            let at = origin + point(cell * span.col as f32, line * y as f32);
-            let style = span.style;
-            let bg = if style.selected {
-                t.colors.cursor
-            } else {
-                style.bg
-            };
-            if bg != t.colors.background {
-                window.paint_quad(fill(
-                    Bounds::new(at, size(cell * span.width as f32, line)),
-                    rgb(bg),
-                ));
-            }
-            if style.underline.is_none() && !style.strike && span.text.trim().is_empty() {
-                continue;
-            }
-            let fg = if style.selected {
-                t.colors.background
-            } else {
-                style.fg
-            };
-            if box_strokes(&span.text, at, l, fg, window) {
-                continue;
-            }
-            let mut run = run(span.text.len(), fg, style.bold);
-            run.underline = style.underline.map(|color| UnderlineStyle {
-                thickness: px(1.),
-                color: Some(rgb(color).into()),
-                wavy: false,
-            });
-            run.strikethrough = style.strike.then_some(StrikethroughStyle {
-                thickness: px(1.),
-                color: None,
-            });
-            let shaped = window.text_system().shape_line(
-                SharedString::from(span.text.clone()),
-                px(t.font),
-                &[run],
-                span.text.is_ascii().then_some(cell),
-            );
-            let _ = shaped.paint(at, line, TextAlign::Left, None, window, cx);
-        }
+        paint_line(
+            row,
+            origin + point(px(0.), line * y as f32),
+            l,
+            t,
+            false,
+            window,
+            cx,
+        );
     }
     if let Some((pos, shape)) = frame.cursor {
         let at = origin + point(cell * pos.col as f32, line * pos.row as f32);
@@ -205,5 +171,62 @@ pub fn paint(frame: &Frame, l: Layout, t: Theme, window: &mut Window, cx: &mut A
             ),
             rgb(t.faint),
         ));
+    }
+}
+pub fn paint_line(
+    row: &[burl_term::Span],
+    origin: gpui::Point<Pixels>,
+    l: Layout,
+    t: Theme,
+    finished: bool,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let line = l.line;
+    let cell = l.cell;
+    for span in row {
+        let at = origin + point(cell * span.col as f32, px(0.));
+        let style = span.style;
+        let bg = if style.selected {
+            t.colors.cursor
+        } else {
+            style.bg
+        };
+        if bg != t.colors.background {
+            window.paint_quad(fill(
+                Bounds::new(at, size(cell * span.width as f32, line)),
+                rgb(bg),
+            ));
+        }
+        if style.underline.is_none() && !style.strike && span.text.trim().is_empty() {
+            continue;
+        }
+        let fg = if style.selected {
+            t.colors.background
+        } else if finished && style.fg == t.colors.foreground {
+            t.muted
+        } else {
+            style.fg
+        };
+        if box_strokes(&span.text, at, l, fg, window) {
+            continue;
+        }
+        let mut run = run(span.text.len(), fg, style.bold);
+        run.underline = style.underline.map(|color| UnderlineStyle {
+            thickness: px(1.),
+            color: Some(rgb(color).into()),
+            wavy: false,
+        });
+        run.strikethrough = style.strike.then_some(StrikethroughStyle {
+            thickness: px(1.),
+            color: None,
+        });
+        let shaped = window.text_system().shape_line(
+            SharedString::from(span.text.clone()),
+            px(t.font),
+            &[run],
+            span.text.is_ascii().then_some(cell),
+        );
+        let _ = shaped.paint(at, line, TextAlign::Left, None, window, cx);
     }
 }

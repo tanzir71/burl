@@ -1,6 +1,9 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod composer;
+mod editor;
 mod paint;
+mod timeline;
 mod window;
 use burl_term::{
     Frame, Key, Modifiers as TerminalModifiers, Mouse, MouseReporter, Notice, Position, Session,
@@ -18,6 +21,15 @@ use window::{Icons, Placement, Theme};
 
 struct Shell {
     focus: FocusHandle,
+    composer: composer::Composer,
+    blocks: timeline::Timeline,
+    hooked: bool,
+    running: Option<String>,
+    direct: bool,
+    height: f32,
+    submitting: bool,
+    revision: u64,
+    _shortcuts: gpui::Subscription,
     session: Session,
     theme: Theme,
     title: String,
@@ -37,7 +49,31 @@ impl Shell {
         save: Sender<Placement>,
     ) -> Self {
         let layout = Layout::new(window, theme);
-        let (session, dirty, notices) = Session::launch(layout.size, theme.colors);
+        let (session, dirty, notices) = Session::integrated(layout.size, theme.colors);
+        let composer = composer::Composer::new(theme, window, cx);
+        cx.subscribe_in(&composer.input, window, |this, _, event, w, cx| {
+            this.input_event(event, w, cx)
+        })
+        .detach();
+        let weak = cx.weak_entity();
+        let shortcuts = cx.intercept_keystrokes(move |e, w, cx| {
+            let _ = weak.update(cx, |this, wcx| {
+                if this.focus.contains_focused(w, wcx) && this.shortcut(&e.keystroke, w, wcx) {
+                    w.prevent_default();
+                    wcx.stop_propagation();
+                    wcx.notify();
+                }
+            });
+        });
+        let work = cx.background_spawn(async { composer::installed() });
+        cx.spawn(async move |this, cx| {
+            let programs = work.await;
+            let _ = this.update(cx, |this, cx| {
+                this.composer.programs = programs.into();
+                cx.notify();
+            });
+        })
+        .detach();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         cx.observe_window_bounds(window, move |_, window, cx| {
@@ -72,8 +108,27 @@ impl Shell {
                             Notice::Started(name) => {
                                 this.title = name.trim_end_matches(".exe").to_string()
                             }
-                            Notice::Failed(error) | Notice::Rejected(error) => this.title = error,
-                            Notice::Prompt(_) | Notice::Running(_) | Notice::Finished(_) => {}
+                            Notice::Failed(error) => this.title = error,
+                            Notice::Rejected(error) => {
+                                this.submitting = false;
+                                this.composer.message = Some(error);
+                            }
+                            Notice::Prompt(folder) => this.prompt(folder, window, cx),
+                            Notice::Running(command) => {
+                                this.submitting = false;
+                                this.blocks.selection = None;
+                                this.composer.history.remember(&command);
+                                if this.composer.input.read(cx).value().as_ref() == command.as_str()
+                                {
+                                    this.composer.set(String::new(), window, cx);
+                                }
+                                this.direct = this.composer.input.read(cx).value().is_empty();
+                                if this.direct {
+                                    window.focus(&this.focus, cx);
+                                }
+                                this.running = Some(command);
+                            }
+                            Notice::Finished(block) => this.blocks.push(block),
                             Notice::Clipboard(text) => {
                                 cx.write_to_clipboard(ClipboardItem::new_string(text))
                             }
@@ -90,6 +145,15 @@ impl Shell {
         .detach();
         Self {
             focus,
+            composer,
+            hooked: false,
+            submitting: false,
+            blocks: timeline::Timeline::default(),
+            running: None,
+            direct: true,
+            height: 0.,
+            revision: 0,
+            _shortcuts: shortcuts,
             session,
             theme,
             layout,
@@ -109,6 +173,9 @@ impl Shell {
         }
     }
     fn key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.direct && !self.frame.modes.alternate {
+            return;
+        }
         let k = &event.keystroke;
         let m = k.modifiers;
         let command = m.control || cfg!(target_os = "macos") && m.platform;
@@ -157,6 +224,7 @@ impl Shell {
     }
 
     fn down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.direct = true;
         window.focus(&self.focus, cx);
         let (pos, right) = self.layout.hit(e.position);
         let modes = self.frame.modes;
@@ -273,23 +341,93 @@ fn button(b: MouseButton) -> u8 {
     }
 }
 
+impl Shell {
+    fn past_down(&mut self, e: &MouseDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        self.composer.focus(w, cx);
+        self.blocks.selection = None;
+        self.selecting = false;
+        if let Some((i, mut p)) = self.blocks.hit(
+            e.position.x.into(),
+            f32::from(e.position.y) - self.theme.bar,
+            self.layout,
+            self.height,
+        ) {
+            let output = &self.blocks.entries[i].block.output;
+            if (e.modifiers.control || e.modifiers.platform)
+                && let Some(url) = output.link(p)
+            {
+                cx.open_url(&url);
+                return;
+            }
+            self.blocks.current = Some(i);
+            self.selecting = true;
+            if e.click_count == 2 {
+                self.blocks.selection = self.blocks.entries[i].word(p).map(|(a, b)| (i, a, b));
+            } else if e.click_count >= 3 {
+                let mut right = p;
+                p.col = 0;
+                right.col = output.rows[p.row].last().map_or(0, |s| s.col + s.width - 1);
+                self.blocks.selection = Some((i, p, right));
+            } else {
+                self.blocks.selection = Some((i, p, p));
+            }
+        }
+        cx.notify();
+    }
+    fn past_drag(&mut self, e: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if self.selecting
+            && e.dragging()
+            && let Some((i, a, _)) = self.blocks.selection
+            && let Some((j, b)) = self.blocks.hit(
+                e.position.x.into(),
+                f32::from(e.position.y) - self.theme.bar,
+                self.layout,
+                self.height,
+            )
+            && i == j
+        {
+            self.blocks.selection = Some((i, a, b));
+            cx.notify();
+        }
+    }
+}
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = self.theme;
-        let layout = Layout::new(window, t);
-        if self.layout.size != layout.size {
-            self.session.resize(layout.size);
-        }
-        self.layout = layout;
         if let Some(next) = self.session.try_frame() {
             if !next.modes.mouse {
                 self.mouse = MouseReporter::default();
+            }
+            if next.modes.alternate && !self.direct {
+                self.direct = true;
+                window.focus(&self.focus, cx);
             }
             self.frame = Rc::new(next);
         } else {
             window.request_animation_frame();
         }
         let frame = self.frame.clone();
+        let full = frame.modes.alternate;
+        let past = self.hooked && self.running.is_none() && !full;
+        let show = self.hooked && !full;
+        let footer = if show {
+            self.composer.height(t, cx)
+        } else {
+            0.
+        };
+        let top = if full { 0. } else { t.bar };
+        self.height = (f32::from(window.viewport_size().height) - top - footer).max(0.);
+        let mut layout = Layout::new(window, t);
+        let live_header = if show { 40. } else { 0. };
+        layout.top = px(top + live_header + if show { 0. } else { 8. });
+        layout.size.rows = ((window.viewport_size().height - layout.top - px(8. + footer))
+            / layout.line)
+            .floor()
+            .max(1.) as u16;
+        if self.layout.size != layout.size {
+            self.session.resize(layout.size);
+        }
+        self.layout = layout;
         let mut grid = div()
             .w_full()
             .flex_1()
@@ -322,8 +460,72 @@ impl Render for Shell {
             .bg(rgb(t.colors.background))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
-            .child(window::title_bar(t, title))
-            .child(grid)
+            .when(!full, |d| d.child(window::title_bar(t, title)))
+            .when(show && !past, |d| {
+                d.child(
+                    div()
+                        .w_full()
+                        .flex_none()
+                        .h(px(40.))
+                        .px(px(24.))
+                        .flex()
+                        .items_center()
+                        .font_family("Lilex")
+                        .font_features(gpui::FontFeatures::disable_ligatures())
+                        .text_size(px(t.font))
+                        .text_color(rgb(t.colors.foreground))
+                        .font_weight(gpui::FontWeight::SEMIBOLD)
+                        .child(
+                            div()
+                                .truncate()
+                                .child(self.running.clone().unwrap_or_default()),
+                        ),
+                )
+            })
+            .when(!past, |d| d.child(grid))
+            .when(past, |d| {
+                let weak = cx.weak_entity();
+                let handler: timeline::Handler = Rc::new(move |i, a, w, cx| {
+                    let _ = weak.update(cx, |this, cx| this.block_action(i, a, w, cx));
+                });
+                d.child(
+                    div()
+                        .w_full()
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_hidden()
+                        .on_scroll(cx.listener(|this, e: &ScrollEvent, _, cx| {
+                            let dy = match e.delta {
+                                ScrollDelta::Lines(p) => p.y * this.theme.line,
+                                ScrollDelta::Pixels(p) => p.y.into(),
+                            };
+                            this.blocks.scroll(dy, this.theme.line, this.height);
+                            cx.notify();
+                        }))
+                        .on_mouse_down(MouseButton::Left, cx.listener(Self::past_down))
+                        .on_mouse_move(cx.listener(Self::past_drag))
+                        .on_mouse_up(
+                            MouseButton::Left,
+                            cx.listener(|this, _, _, _| this.selecting = false),
+                        )
+                        .child(self.blocks.view(
+                            t,
+                            layout,
+                            self.height,
+                            window.viewport_size().width.into(),
+                            handler,
+                        )),
+                )
+            })
+            .when(show, |d| {
+                d.child(self.composer.view(
+                    t,
+                    &self.title,
+                    self.running.as_deref().filter(|_| self.direct),
+                    window,
+                    cx,
+                ))
+            })
     }
 }
 
@@ -331,6 +533,7 @@ fn main() {
     let theme = Theme::load();
     let (positions, save) = window::persistence();
     application().with_assets(Icons).run(move |cx: &mut App| {
+        gpui_base::init(cx);
         let fonts = [
             include_bytes!("../../../assets/fonts/Lilex.ttf").as_slice(),
             include_bytes!("../../../assets/fonts/SUSE.ttf"),
@@ -340,7 +543,7 @@ fn main() {
             .expect("load fonts");
         let options = WindowOptions {
             window_bounds: Some(positions.restore(cx, theme)),
-            window_min_size: Some(size(px(320.), px(180.))),
+            window_min_size: Some(size(px(480.), px(320.))),
             titlebar: Some(TitlebarOptions {
                 title: Some("Burl".into()),
                 appears_transparent: cfg!(windows),

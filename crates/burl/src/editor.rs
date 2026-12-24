@@ -1,0 +1,285 @@
+use super::{Shell, composer, timeline::Action};
+use burl_core::InputMode;
+use gpui::{ClipboardItem, Context, Keystroke, Window, prelude::*};
+use gpui_base::input::InputEvent;
+use std::sync::Arc;
+
+impl Shell {
+    pub fn prompt(&mut self, folder: String, w: &mut Window, cx: &mut Context<Self>) {
+        self.hooked = true;
+        self.direct = false;
+        self.running = None;
+        self.submitting = false;
+        self.pending_paste = None;
+        self.composer.folder = folder.clone();
+        self.composer.focus(w, cx);
+        self.revision += 1;
+        let revision = self.revision;
+        let work = cx.background_spawn(async move { composer::repository(&folder) });
+        cx.spawn(async move |this, cx| {
+            let status = work.await;
+            let _ = this.update(cx, |this, cx| {
+                if this.revision == revision {
+                    this.composer.repo = status;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    pub fn input_event(&mut self, event: &InputEvent, w: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            InputEvent::Change => {
+                self.composer.changed();
+                self.blocks.selection = None;
+                if let Some((i, _)) = self.composer.filter {
+                    self.blocks.entries[i].filter(&self.composer.input.read(cx).value());
+                    self.blocks.select(i, self.theme.line, self.height);
+                }
+            }
+            InputEvent::PressEnter { shift: false, .. } => {
+                if self.composer.filter.is_some() {
+                    self.end_filter(false, w, cx);
+                } else if self.running.is_some() {
+                    self.composer.message = Some("Wait for the program or use Ctrl .".into());
+                } else if !self.submitting {
+                    let line = self.composer.input.read(cx).value();
+                    match self.composer.mode(&line) {
+                        InputMode::Empty => {}
+                        InputMode::Slash | InputMode::Request => {
+                            self.composer.message = Some(
+                                "Requests are not available yet. Ctrl I runs as typed.".into(),
+                            );
+                        }
+                        _ => self.submit(line.to_string(), cx),
+                    }
+                }
+            }
+            InputEvent::Focus => self.direct = false,
+            _ => {}
+        }
+        cx.notify();
+    }
+    fn submit(&mut self, cmd: String, cx: &mut Context<Self>) {
+        if self.running.is_none() && self.hooked && !self.submitting && !cmd.trim().is_empty() {
+            self.submitting = true;
+            self.session.submit(cmd);
+            cx.notify();
+        }
+    }
+    fn end_filter(&mut self, cancel: bool, w: &mut Window, cx: &mut Context<Self>) {
+        if let Some((i, draft)) = self.composer.filter.take() {
+            if cancel {
+                self.blocks.entries[i].filter("");
+            }
+            self.composer.set(draft, w, cx);
+            self.composer.input.update(cx, |input, cx| {
+                input.set_placeholder("Type a command, or say what you want", w, cx)
+            });
+        }
+    }
+    pub fn block_action(
+        &mut self,
+        i: usize,
+        action: Action,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if i >= self.blocks.entries.len() {
+            return;
+        }
+        self.blocks.current = Some(i);
+        let entry = &self.blocks.entries[i];
+        match action {
+            Action::Copy => {
+                let text = entry.copy();
+                cx.write_to_clipboard(ClipboardItem::new_string(if text.is_empty() {
+                    entry.block.command.clone()
+                } else {
+                    text
+                }));
+                self.composer.message = Some("Copied".into());
+            }
+            Action::Again => {
+                let cmd = entry.block.command.clone();
+                self.end_filter(false, w, cx);
+                self.submit(cmd, cx);
+            }
+            Action::Filter => {
+                self.end_filter(false, w, cx);
+                let draft = self.composer.input.read(cx).value().to_string();
+                self.composer.filter = Some((i, draft));
+                self.composer
+                    .set(self.blocks.entries[i].query.clone(), w, cx);
+                self.composer.input.update(cx, |input, cx| {
+                    input.set_placeholder("Filter output", w, cx);
+                    input.focus(w, cx);
+                    input.select_all(w, cx);
+                });
+            }
+            _ => self.blocks.toggle(i, action, self.theme.line, self.height),
+        }
+        cx.notify();
+    }
+
+    fn complete(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        if let Some(next) = self.composer.cycle.first().cloned() {
+            self.composer.cycle.rotate_left(1);
+            self.composer.set(next, w, cx);
+            cx.notify();
+            return;
+        }
+        let input = self.composer.input.read(cx);
+        let line = input.value();
+        let cursor = input.cursor();
+        let prefix = line[..cursor].to_string();
+        let programs = Arc::clone(&self.composer.programs);
+        let folder = self.composer.folder.clone();
+        let revision = self.revision;
+        let work =
+            cx.background_spawn(async move { composer::suggestions(&programs, &folder, &prefix) });
+        cx.spawn_in(w, async move |this, cx| {
+            let list = work.await;
+            let _ = this.update_in(cx, |this, w, cx| {
+                let c = &mut this.composer;
+                let input = c.input.read(cx);
+                if input.value() != line || input.cursor() != cursor || revision != this.revision {
+                    return;
+                }
+                if let Some(first) = list.first() {
+                    let n = first.len();
+                    c.set(format!("{}{}", first, &line[cursor..]), w, cx);
+                    c.input
+                        .update(cx, |input, cx| input.set_selected_range(n..n, cx));
+                    if cursor == line.len() && list.len() > 1 {
+                        c.cycle = list;
+                        c.cycle.rotate_left(1);
+                    }
+                } else {
+                    c.message = Some("No completions".into());
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// Intercept only Burl shortcuts before gpui-base dispatches editor bindings.
+    pub fn shortcut(&mut self, k: &Keystroke, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.hooked || self.frame.modes.alternate {
+            return false;
+        }
+        let m = k.modifiers;
+        let ctrl = m.control || cfg!(target_os = "macos") && m.platform;
+        let key = k.key.as_str();
+        if ctrl && key == "." && self.running.is_some() {
+            self.direct = !self.direct;
+            self.composer.message = None;
+            if self.direct {
+                w.focus(&self.focus, cx)
+            } else {
+                self.composer.focus(w, cx)
+            }
+            return true;
+        }
+        if self.direct {
+            return false;
+        }
+        let input = self.composer.input.read(cx);
+        if input.is_composing() {
+            return false;
+        }
+        let line = input.value();
+        let pos = input.cursor();
+        if ctrl && key == "c" && input.selected_range().is_empty() {
+            if let Some(text) = self.blocks.selected() {
+                cx.write_to_clipboard(ClipboardItem::new_string(text));
+            } else {
+                self.session.copy(!m.shift && !m.platform);
+            }
+            return true;
+        }
+        if key == "escape" && self.composer.filter.is_some() {
+            self.end_filter(true, w, cx);
+            return true;
+        }
+        if self.composer.filter.is_some() {
+            return false;
+        }
+        if ctrl && key == "i" {
+            self.composer.message = None;
+            self.composer.forced = Some(!matches!(
+                self.composer.mode(&line),
+                InputMode::Request | InputMode::Slash
+            ));
+            return true;
+        }
+        if self.running.is_none() {
+            if ctrl && matches!(key, "up" | "down") {
+                self.blocks
+                    .step(key == "up", m.shift, self.theme.line, self.height);
+                return true;
+            }
+            if m.alt && !ctrl && !self.blocks.entries.is_empty() {
+                let action = match key {
+                    "c" => Action::Copy,
+                    "r" => Action::Again,
+                    "b" => Action::Bookmark,
+                    "l" => Action::Fold,
+                    "m" => Action::More,
+                    "f" => Action::Filter,
+                    _ => return false,
+                };
+                self.block_action(
+                    self.blocks.current.unwrap_or(self.blocks.entries.len() - 1),
+                    action,
+                    w,
+                    cx,
+                );
+                return true;
+            }
+            if m.shift && matches!(key, "pageup" | "pagedown") {
+                self.blocks.scroll(
+                    if key == "pageup" {
+                        self.height
+                    } else {
+                        -self.height
+                    },
+                    self.theme.line,
+                    self.height,
+                );
+                return true;
+            }
+        }
+        if ctrl || m.shift || m.alt || m.platform || !input.selected_range().is_empty() {
+            return false;
+        }
+        match key {
+            "up" | "down"
+                if (key == "up" && !line[..pos].contains('\n'))
+                    || (key == "down" && !line[pos..].contains('\n')) =>
+            {
+                if let Some(s) = self.composer.history.walk(key == "up", &line) {
+                    self.composer.cycle.clear();
+                    self.composer.set(s, w, cx);
+                }
+            }
+            "right" if pos == line.len() => {
+                let Some(s) = self.composer.history.ghost(&line) else {
+                    return false;
+                };
+                if matches!(
+                    self.composer.mode(&line),
+                    InputMode::Request | InputMode::Slash
+                ) {
+                    return false;
+                }
+                self.composer.set(format!("{line}{s}"), w, cx);
+            }
+            "tab" => self.complete(w, cx),
+            _ => return false,
+        }
+        true
+    }
+}

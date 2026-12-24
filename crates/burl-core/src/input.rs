@@ -44,6 +44,13 @@ static LITERALS: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
 #[derive(Clone, Default)]
 pub struct Programs(BTreeSet<String>);
 impl Programs {
+    /// Build the shared matchers off the UI thread when indexing PATH.
+    pub fn prepare() {
+        LazyLock::force(&RULES);
+        LazyLock::force(&ASSIGN);
+        LazyLock::force(&SHELL);
+        LazyLock::force(&LITERALS);
+    }
     pub fn new() -> Self {
         Self(words("builtins").map(String::from).collect())
     }
