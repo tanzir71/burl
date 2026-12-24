@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M7 passes the roadmap checks in source. Live OpenRouter billing is pending. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M8, taste, memory and sync.
+**Now:** M8 passes the roadmap checks in source. Live OpenRouter billing is pending. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M9, long tests and release qualification.
 
 ## M0. Repo and landing page
 
@@ -135,13 +135,17 @@ Two runs of 16 native launches showed only loopback TCP connections. A local pro
 
 Read: the rest of `05-skills-and-taste.md`, `07-sync.md`, screens 08, 11 and 16.
 
-- [ ] Habits are learned from edits, applied in code, explained at each use
-- [ ] The Taste screen, conflicts, forgetting for good
-- [ ] Project memory fills slots
-- [ ] "Save as skill"
-- [ ] Sync, `burl sync`, `burl export`
+- [x] Habits are learned from edits, applied in code, explained at each use
+- [x] The Taste screen, conflicts, forgetting for good
+- [x] Project memory fills slots
+- [x] "Save as skill"
+- [x] Sync, `burl sync`, `burl export`
 
 Check: two computers, or two user accounts. Teach each one something while offline, then sync in both orders.
+
+**2026-12-25** — The source build learns checked edits, explains substitutions and supports project memory, reviewed routines, Taste, Sync and both CLI commands. The landing page now includes both M8 sections. Windows 0.1 predates them.
+Two isolated Linux accounts learned offline and synchronized in both orders through local Git. Each ended with three shared habits and eight votes on the common choice. Windows workspace tests, Clippy, 20 native render stages and 23 site widths passed.
+[Evidence and limits](handover/09-proof.md) cover the local Git transport and supported skill subset. No live private GitHub repo was created. Git style hints are descriptive. M9 still needs real-world testing.
 
 ## M9. The long tests, then 0.2
 
