@@ -39,7 +39,10 @@ id = &quot;resize-image&quot;
 makes = &quot;{out}&quot;
 needs = &quot;magick&quot;
 note = &quot;Always call magick. On Windows `convert` is a disk tool.&quot;
-phrases = [&quot;(resize|shrink|scale) {in} to {width} [px|pixels|wide]&quot;]
+phrases = [
+    &quot;(resize|shrink|scale) {in} to {width} [px|pixels|wide]&quot;,
+    &quot;(resize|shrink|scale) {in} to {width}px&quot;,
+]
 ran = [&quot;windows&quot;]
 risk = &quot;C&quot;
 title = &quot;Resize an image&quot;

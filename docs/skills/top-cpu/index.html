@@ -37,8 +37,9 @@ group = &quot;Processes&quot;
 id = &quot;top-cpu&quot;
 note = &quot;On PowerShell the CPU column is total seconds, not a percentage. Say so in the header.&quot;
 phrases = [
-    &quot;what is (using|eating|taking) [up] [all] [the|my] [most] (cpu|processor)&quot;,
+    &quot;(what is|what's) (using|eating|taking) [up] [all] [the|my] [most] (cpu|processor)&quot;,
     &quot;why is my (computer|laptop|pc|mac) [so] slow&quot;,
+    &quot;(show|list) cpu (use|usage)&quot;,
 ]
 pwsh = &quot;Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Id, ProcessName, CPU&quot;
 ran = [

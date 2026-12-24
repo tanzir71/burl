@@ -37,8 +37,9 @@ group = &quot;Files&quot;
 id = &quot;big-folders&quot;
 phrases = [
     &quot;what is (taking up|using) [all|all the|the most] (space|disk space) [here]&quot;,
-    &quot;[show] (biggest|largest) folders [here]&quot;,
+    &quot;[show] [the] (biggest|largest) (folders|directories) [here]&quot;,
     &quot;how big (are these folders|is this folder)&quot;,
+    &quot;which (directories|folders) take up the most space&quot;,
 ]
 pwsh = &quot;Get-ChildItem -Directory -Force | ForEach-Object { [pscustomobject]@{ Folder = $_.Name; MB = [math]::Round((Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1048576) } } | Sort-Object MB -Descending | Select-Object -First 20&quot;
 ran = [

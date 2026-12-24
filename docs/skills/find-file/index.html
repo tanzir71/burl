@@ -36,7 +36,7 @@
 group = &quot;Files&quot;
 id = &quot;find-file&quot;
 phrases = [
-    &quot;(find|where is|locate) [the] file [called|named] {name}&quot;,
+    &quot;(find|look for|where is|locate) [the|a] file [called|named] {name}&quot;,
     &quot;find [me] {name}&quot;,
 ]
 pwsh = '''Get-ChildItem -Recurse -File -Filter {pattern} | Where-Object FullName -notmatch '[\\/]node_modules[\\/]' | Select-Object -ExpandProperty FullName'''

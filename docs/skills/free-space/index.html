@@ -35,7 +35,11 @@
 <pre id="source" hidden>[[command]]
 group = &quot;System&quot;
 id = &quot;free-space&quot;
-phrases = [&quot;how much (space|disk space|storage) [do i have|is|have i got] [left|free]&quot;]
+phrases = [
+    &quot;how much (space|disk space|storage) [do i have|is|have i got] [left|free]&quot;,
+    &quot;how much free (space|disk space|storage) is there&quot;,
+    &quot;show free (space|disk space|storage)&quot;,
+]
 pwsh = &quot;Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1073741824,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1073741824,1)}}&quot;
 ran = [
     &quot;sh&quot;,

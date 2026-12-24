@@ -35,7 +35,10 @@
 <pre id="source" hidden>[[command]]
 group = &quot;Logs&quot;
 id = &quot;follow-log&quot;
-phrases = [&quot;(follow|tail|watch) [the] [log] [file] {file}&quot;]
+phrases = [
+    &quot;(follow|tail|watch) [the] [log] [file] {file}&quot;,
+    &quot;show new lines in {file}&quot;,
+]
 pwsh = &quot;Get-Content -LiteralPath {file} -Tail 100 -Wait&quot;
 ran = [
     &quot;sh&quot;,

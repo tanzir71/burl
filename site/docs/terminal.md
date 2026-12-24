@@ -2,6 +2,14 @@
 
 On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Exit a shell to close its pane. Exiting the last shell in the last open thread closes the window.
 
+## Choose an interactive shell in a source build
+
+On Windows, start Burl with `BURL_SHELL` set to `powershell.exe`, `git-bash` or `wsl.exe`. For WSL also set `BURL_WSL_DISTRO` to the exact name reported by `wsl.exe --list --quiet`. Choose a distribution with Bash and the usual drive mounts under `/mnt`. Git Bash uses a standard Git for Windows installation. Clear the variables to go back to the default.
+
+On Linux, Burl recognizes Bash, zsh and fish through `SHELL`. Each session loads the hooks from a private temporary folder. Your shell startup files stay in place.
+
+This choice applies to typed commands. Guided steps still run in separate processes using PowerShell 7 on Windows or Bash on Linux. For a WSL project, open a shared drive folder that the Windows tools can access. These shell choices postdate the 0.1 installer.
+
 ## Threads and panes
 
 Ctrl Shift T opens a thread in the current folder. The first command other than `cd` or `ls` names it. Double-click the title to rename it. Search the list by title, folder, branch or last command. Hover over a row for details, pinning and a one-hour snooze.

@@ -39,7 +39,7 @@ ok_exits = [
     0,
     1,
 ]
-phrases = [&quot;(show|find|get) [the] [last|latest|recent] errors in {file}&quot;]
+phrases = [&quot;(show|find|get|list) [the] [last|latest|recent] errors in {file}&quot;]
 pwsh = &quot;Select-String -LiteralPath {file} -Pattern 'error|fatal|exception' | Select-Object -Last 20&quot;
 ran = [
     &quot;sh&quot;,

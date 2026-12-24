@@ -37,7 +37,7 @@ flags = [&quot;N&quot;]
 group = &quot;Network&quot;
 id = &quot;is-it-up&quot;
 phrases = [
-    &quot;is {url} (up|down|working|online)&quot;,
+    &quot;is {url} (up|down|working|online|reachable)&quot;,
     &quot;(check|ping) {url}&quot;,
 ]
 pwsh = '''curl.exe -sS -o NUL -w '%{http_code} %{time_total}s\n' {url}'''

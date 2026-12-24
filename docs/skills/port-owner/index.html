@@ -41,7 +41,7 @@ ok_exits = [
 ]
 phrases = [
     &quot;(what is|what's|who is|who's) (using|on|running on|listening on) [port] {port}&quot;,
-    &quot;what (process|program|app) is (using|on) [port] {port}&quot;,
+    &quot;(what|which) (process|program|app) (is using|is on|owns) [port] {port}&quot;,
 ]
 pwsh = &quot;Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ }&quot;
 ran = [

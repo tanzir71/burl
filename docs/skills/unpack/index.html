@@ -37,7 +37,7 @@ group = &quot;Archives&quot;
 id = &quot;unpack&quot;
 makes = &quot;{dest}&quot;
 note = &quot;For .tar.gz use `tar -xzf {file} -C {dest}` in both shells, after making the folder.&quot;
-phrases = [&quot;(unzip|extract|unpack) {file}&quot;]
+phrases = [&quot;(unzip|extract|unpack) [the file|the archive] {file} [here]&quot;]
 pwsh = &quot;Expand-Archive -LiteralPath {file} -DestinationPath {dest}&quot;
 ran = [
     &quot;sh&quot;,

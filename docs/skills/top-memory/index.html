@@ -36,8 +36,9 @@
 group = &quot;Processes&quot;
 id = &quot;top-memory&quot;
 phrases = [
-    &quot;what is (using|eating|taking) [up] [all] [the|my] [most] (memory|ram)&quot;,
-    &quot;(show|list) memory use&quot;,
+    &quot;(what is|what's) (using|eating|taking) [up] [all] [the|my] [most] (memory|ram)&quot;,
+    &quot;(show|list) (memory|ram) (use|usage)&quot;,
+    &quot;which processes use the most (ram|memory)&quot;,
 ]
 pwsh = &quot;Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Id, ProcessName, @{n='MB';e={[int]($_.WorkingSet64/1048576)}}&quot;
 ran = [
