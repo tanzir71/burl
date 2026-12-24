@@ -2,6 +2,7 @@
 pub mod history;
 pub mod models;
 mod process;
+pub mod router;
 pub mod runner;
 pub mod threads;
 pub mod updates;

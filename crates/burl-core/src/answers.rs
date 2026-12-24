@@ -28,7 +28,7 @@ pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
     static RULES: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
         [
         ("a private key",r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"),
-        ("a value",r#"(?i)\b[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|ACCESS_KEY)[A-Z0-9_]*\s*[=:]\s*("[^"]*"|'[^']*'|[^\s"']+)"#),
+        ("a value",r#"(?i)\b[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|ACCESS_KEY)[A-Z0-9_]*["']?\s*[=:]\s*(\[a value\]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s"']+)"#),
         ("a token",r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-(?:or-v1-|ant-|proj-)?[A-Za-z0-9_-]{16,}|xox[abpr]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|npm_[A-Za-z0-9]{30,}|hf_[A-Za-z0-9]{20,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})"),
         ("a password",r"://([^\s:/@]+:[^\s@/]+)@"),
         ("a password",r"(?i)bearer\s+([\w.~+/-]{12,}=*)"),
@@ -40,9 +40,12 @@ pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
     for &(label, ref rx) in RULES.iter() {
         result = rx
             .replace_all(&result, |c: &Captures| {
-                hidden.push(label);
                 let m = c.get(0).unwrap();
                 let secret = c.get(1).unwrap_or(m);
+                if label == "a value" && secret.as_str() == "[a value]" {
+                    return m.as_str().to_owned();
+                }
+                hidden.push(label);
                 format!(
                     "{}[{label}]{}",
                     &c[0][..secret.start() - m.start()],

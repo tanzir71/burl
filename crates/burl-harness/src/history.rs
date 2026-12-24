@@ -30,7 +30,17 @@ impl Cache {
         }
     }
 }
+#[derive(Debug, Default)]
+pub struct Usage {
+    pub requests: i64,
+    pub input: i64,
+    pub output: i64,
+    pub spent: f64,
+    pub unreported: i64,
+}
 enum Work {
+    Charge(String, u64, u64, Option<f64>),
+    Usage(Sender<Result<Usage>>),
     Lookup(Cache, String, Sender<Result<Option<String>>>),
     Cache(Cache, String, Option<String>),
     Write(Book, Addition),
@@ -48,7 +58,7 @@ impl Store {
         }
         let db = Connection::open(path)?;
         let version: i32 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(version <= 2, "History needs a newer Burl");
+        ensure!(version <= 3, "History needs a newer Burl");
         db.execute_batch(
             "PRAGMA journal_mode=WAL;
             PRAGMA foreign_keys=ON;
@@ -58,7 +68,8 @@ impl Store {
                 body BLOB NOT NULL, PRIMARY KEY(pane, seq));
             CREATE TABLE IF NOT EXISTS recall(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS help(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            PRAGMA user_version=2;
+            CREATE TABLE IF NOT EXISTS usage(at INTEGER,model TEXT,input INTEGER,output INTEGER,cost REAL);
+            PRAGMA user_version=3;
             COMMIT;",
         )?;
         let json: Option<String> = db
@@ -90,6 +101,16 @@ impl Store {
     pub(crate) fn cache(&self, table: Cache, key: String, value: Option<String>) {
         let _ = self.0.send(Work::Cache(table, key, value));
     }
+    pub(crate) fn charge(&self, model: &str, input: u64, output: u64, cost: Option<f64>) {
+        let _ = self.0.send(Work::Charge(model.into(), input, output, cost));
+    }
+    pub fn usage(&self) -> Result<Usage> {
+        let (tx, rx) = async_channel::bounded(1);
+        self.0
+            .send(Work::Usage(tx))
+            .map_err(|_| anyhow::anyhow!("History unavailable"))?;
+        rx.recv_blocking()?
+    }
     pub fn flush(&self) -> Receiver<Result<()>> {
         let (tx, rx) = async_channel::bounded(1);
         let _ = self.0.send(Work::Flush(tx));
@@ -100,6 +121,23 @@ fn worker(mut db: Connection, rx: mpsc::Receiver<Work>, errors: Sender<String>) 
     let mut failure = None;
     for work in rx {
         match work {
+            Work::Charge(model, input, output, cost) => {
+                if let Err(e) = db.execute(
+                    "INSERT INTO usage VALUES(unixepoch(),?1,?2,?3,?4)",
+                    params![
+                        model,
+                        i64::try_from(input).ok(),
+                        i64::try_from(output).ok(),
+                        cost
+                    ],
+                ) {
+                    let _ = errors.try_send(format!("Could not save usage: {e}"));
+                    failure = Some(e.into());
+                }
+            }
+            Work::Usage(tx) => {
+                let _=tx.try_send(db.query_row("SELECT COUNT(*), COALESCE(SUM(input),0), COALESCE(SUM(output),0), TOTAL(cost), COUNT(*)-COUNT(cost) FROM usage",[],|row| Ok(Usage{requests:row.get(0)?,input:row.get(1)?,output:row.get(2)?,spent:row.get(3)?,unreported:row.get(4)?})).map_err(Into::into));
+            }
             Work::Write(book, append) => {
                 if let Err(e) = write(&mut db, &book, append) {
                     let _ = errors.try_send(format!("Could not save history: {e}"));

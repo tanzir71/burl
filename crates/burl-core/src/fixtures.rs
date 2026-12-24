@@ -57,9 +57,12 @@ fn masks() {
             .iter()
             .map(|v| v.as_str().unwrap())
             .collect::<String>();
-        crate::answers::mask(&input, v["home"].as_str().unwrap_or("/home/nobody"))
-            .0
-            .into()
+        let home = v["home"].as_str().unwrap_or("/home/nobody");
+        let clean = crate::answers::mask(&input, home).0;
+        let (again, hits) = crate::answers::mask(&clean, home);
+        assert_eq!(again, clean);
+        assert!(hits.is_empty());
+        clean.into()
     });
 }
 #[test]
