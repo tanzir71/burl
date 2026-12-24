@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M1 passed automated acceptance. Next is M2, blocks and the composer.
+**Now:** M2 passed the ConPTY check. Next is M3, threads and panes.
 
 ## M0. Repo and landing page
 
@@ -40,13 +40,17 @@ Start M2 by checking the shell marks on real ConPTY as described in `handover/09
 
 Read: `02-architecture.md` again, `03-interface.md`, screens 02 and 04. **First day: the ConPTY test in `09-proof.md`.**
 
-- [ ] `shell/` scripts load, the nonce holds, a block has command, time and exit code
-- [ ] The composer from the spike sends commands, one line or many. The typeface follows the mode
-- [ ] The keyboard table in `02-architecture.md` holds, vim and password prompts included
-- [ ] Failed block, sticky header, fold, copy, run again, filter, bookmark
-- [ ] History, path completion, ghost text
+- [x] `shell/` scripts load, the nonce holds, a block has command, time and exit code
+- [x] The composer from the spike sends commands, one line or many. The typeface follows the mode
+- [x] The keyboard table in `02-architecture.md` holds, vim and password prompts included
+- [x] Failed block, sticky header, fold, copy, run again, filter, bookmark
+- [x] History, path completion, ghost text
 
 Check: 200 mixed commands with a resize in the middle. Every block has the right output and exit code.
+
+**2026-12-24** — PowerShell 7 and Windows PowerShell each passed 200/200 exact output and exit checks through ConPTY, resizing during command 101. Clear the echo on both sides before mark C to prevent it reappearing on resize.
+Vim and masked input passed. GPUI renders cover blocks and the composer. The test compares against expected text. A side-by-side Windows Terminal check is still pending.
+History and bookmarks are in memory. M3 adds persistence and panes. Requests stay in the composer until the harness is available.
 
 ## M3. Threads and panes
 
