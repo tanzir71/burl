@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M2 passed the ConPTY check. Next is M3, threads and panes.
+**Now:** M3 passed the Windows restart and load checks. Next is M4, the harness without a model.
 
 ## M0. Repo and landing page
 
@@ -56,13 +56,17 @@ History and bookmarks are in memory. M3 adds persistence and panes. Requests sta
 
 Read: `reference/threads-and-sync.md` section 1, screens 01, 02, 09 and 10.
 
-- [ ] The list with its order, titles, folds, hover card and search
-- [ ] All shortcuts from `03-interface.md`
-- [ ] Panes, with one composer
-- [ ] Restart brings back the list, the layout and the scrollback
-- [ ] Forty threads, three of them printing, stay smooth
+- [x] The list with its order, titles, folds, hover card and search
+- [x] All shortcuts from `03-interface.md`
+- [x] Panes, with one composer
+- [x] Restart brings back the list, the layout and the scrollback
+- [x] Forty threads, three of them printing, stay smooth
 
 Check: quit and start again with eight threads open.
+
+**2026-12-24** — Two GPUI launches restored eight threads, a three-pane layout, one focused composer and distinct saved output. Reopening starts fresh shells on demand. Programs do not resume.
+Forty live ConPTY sessions with three printing passed 424/424 frame reads. Switching, sorting and reading a frame took 1.34 ms at p99, excluding GPU presentation.
+The list supports search, pinning, one-hour snooze and archiving. M4 supplies real questions and row answers. Shortcut settings belong to M5.
 
 ## M4. The harness, without a model
 
