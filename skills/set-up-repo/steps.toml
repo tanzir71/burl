@@ -64,6 +64,7 @@ flags = ["N"]
 ask = "Install packages? Install scripts run other people's code."
 do = "command"
 command = "{install_cmd}"
+backup = ["package-lock.json", "yarn.lock", "Cargo.lock", "uv.lock", "go.sum"]
 timeout_s = 900
 
 [[steps]]

@@ -64,6 +64,12 @@ impl Worker {
                 line.as_deref().unwrap_or(string(s, "title"))
             );
             let title = self.b.raw(string(s, "title"))?;
+            let backed_up = self.save_before(s)?;
+            if !backed_up {
+                self.undo_disabled = true;
+                risk.level = Level::H;
+                ensure!(!risk.blocked(), "Refused a step with hidden errors");
+            }
             let row = &mut self.sheet.rows[i];
             row.title = title.clone();
             if let Some(cmd) = &line {
@@ -80,11 +86,14 @@ impl Worker {
                 || risk.level >= Level::H
                 || self.undoing;
             if s["do"] != "pick" && !self.cleaning && (must || ask.is_some()) {
-                let text = if let Some(prompt) = ask {
+                let mut text = if let Some(prompt) = ask {
                     self.b.raw(prompt)?
                 } else {
                     title.clone()
                 };
+                if !backed_up {
+                    text.push_str(" Backup exceeds 500 MB. This cannot be put back.");
+                }
                 let mut target = line
                     .clone()
                     .unwrap_or_else(|| self.b.raw(string(s, "target")).unwrap_or_default());
@@ -110,6 +119,12 @@ impl Worker {
                 asked |= ask.is_some();
             }
             self.notify();
+            if self.undoing {
+                ensure!(
+                    self.guard()? == self.guard_after,
+                    "Git state changed since this run. Undo stopped."
+                );
+            }
             if let Some(saved) = self.processes.get(item)
                 && risk.level >= Level::H
             {
@@ -146,7 +161,11 @@ impl Worker {
                     if self.commands.is_closed() || self.cancelled {
                         return Err(e);
                     }
+                    if s["try_first"] == true && n == 0 {
+                        bail!("First conversion failed · {item} · {e}");
+                    }
                     if matches!(string(s, "on_error"), "go_on" | "drop_item") {
+                        self.sheet.output.push_str(&format!("{item} · {e}\n"));
                         continue;
                     }
                     return Err(e);
@@ -163,6 +182,11 @@ impl Worker {
                 if n == 0 && each.is_some() {
                     let before = fs::metadata(self.cwd.join(item))?.len();
                     self.b.vars["first"] = json!({"before":format!("{:.0} KB",before as f64/1000.),"after":format!("{:.0} KB",bytes as f64/1000.)});
+                }
+                if meta.is_file() {
+                    self.backups
+                        .after
+                        .insert(path.clone(), restore::stamp(&path)?);
                 }
                 self.outputs.push(path);
             }
@@ -189,7 +213,12 @@ impl Worker {
                 self.sheet.goal = goal;
             }
             if !self.recipe["steps"].is_array() {
-                self.sheet.output = text(&value);
+                if !self.sheet.output.is_empty() && s["streams"] != true {
+                    self.sheet.output.push('\n');
+                    self.sheet.output.push_str(&text(&value));
+                } else {
+                    self.sheet.output = text(&value);
+                }
             }
         }
         if each.is_some()
@@ -264,6 +293,7 @@ impl Worker {
                 return Ok(json!(found));
             }
             "pick" => self.pick(s)?,
+            "restore" => self.backups.restore()?,
             "trash" => {
                 let path = self.cwd.join(self.b.raw(string(s, "target"))?);
                 ensure!(
@@ -272,11 +302,15 @@ impl Worker {
                 );
                 if path.is_dir() {
                     for f in fs::read_dir(&path)? {
+                        let entry = f?.path();
                         ensure!(
-                            self.outputs.contains(&f?.path()),
+                            self.outputs.contains(&entry),
                             "The output folder contains other files"
                         );
+                        self.backups.unchanged(&entry)?;
                     }
+                } else {
+                    self.backups.unchanged(&path)?;
                 }
                 trash::delete(path)?;
             }
@@ -288,6 +322,10 @@ impl Worker {
                 let mut input = fs::File::open(src)?;
                 let mut file = fs::File::create_new(&dst)?;
                 std::io::copy(&mut input, &mut file)?;
+                drop(file);
+                self.backups
+                    .after
+                    .insert(dst.clone(), restore::stamp(&dst)?);
                 self.created.push(dst);
             }
             "use_runtime" => self.use_runtime()?,

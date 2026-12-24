@@ -166,6 +166,7 @@ impl Shell {
             return;
         }
         let mut req = Request::new(&line, &self.composer.folder);
+        req.backup_root = window::storage().map(|p| p.with_file_name("backups"));
         if let Some(b) = error {
             req.cwd = b.folder.clone().into();
             req.error = Some((b.output.text(), b.exit.unwrap_or(-1), b.command.clone()));

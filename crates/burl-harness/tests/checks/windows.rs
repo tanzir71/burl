@@ -237,3 +237,163 @@ fn follow_log() {
     }
     temp.close().unwrap();
 }
+
+#[test]
+#[ignore = "uses temporary global git settings, a local bare remote and an empty ACL sample"]
+fn known_errors() {
+    if std::env::var_os("BURL_FIXTURE_GIT").is_none() {
+        let temp = tempfile::tempdir().unwrap();
+        let status = Process::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "windows::known_errors",
+                "--ignored",
+                "--nocapture",
+            ])
+            .current_dir(temp.path())
+            .env("BURL_FIXTURE_GIT", temp.path())
+            .env("GIT_CONFIG_GLOBAL", temp.path().join("global.config"))
+            .env("NPM_CONFIG_CACHE", temp.path().join("cache"))
+            .env("NPM_CONFIG_OFFLINE", "true")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    assert!(root.starts_with(std::env::temp_dir()));
+    assert_eq!(
+        std::env::var_os("GIT_CONFIG_GLOBAL").unwrap(),
+        root.join("global.config")
+    );
+    let dir = root.join("work");
+    fs::create_dir(&dir).unwrap();
+    repo(&dir);
+    remote(&dir);
+    fs::write(dir.join("sample.txt"), "").unwrap();
+    fs::write(
+        dir.join("package.json"),
+        r#"{"name":"example","private":true,"scripts":{"example":"echo example"}}"#,
+    )
+    .unwrap();
+    for msg in [
+        "running scripts is disabled on this system",
+        "Cannot connect to the Docker daemon",
+        "Filename too long",
+        "Permissions 0644 for 'sample.txt' are too open",
+        "Missing script: example",
+        "refusing to merge unrelated histories",
+        "The term 'gti' is not recognized",
+        "src refspec demo does not match any",
+        "The current branch main has no upstream branch",
+    ] {
+        let mut req = Request::new("fix", &dir);
+        req.error = Some((msg.into(), 1, "".into()));
+        let no = drive(req.clone(), |_| false, false);
+        assert_eq!(no.message, "Stopped", "{no:?}");
+        if msg.contains("scripts is disabled") || msg.contains("Docker daemon") {
+            continue;
+        }
+        let yes = drive(req, |_| true, false);
+        assert_eq!(yes.completed, Some(true), "{yes:?}");
+    }
+    assert_eq!(git(&dir, &["config", "--global", "core.longpaths"]), "true");
+}
+
+#[test]
+#[ignore = "runs local package managers against empty offline projects"]
+fn projects() {
+    if std::env::var_os("BURL_MANAGER_CASE").is_none() {
+        let temp = tempfile::tempdir().unwrap();
+        let status = Process::new(std::env::current_exe().unwrap())
+            .args(["--exact", "windows::projects", "--ignored", "--nocapture"])
+            .current_dir(temp.path())
+            .env("BURL_MANAGER_CASE", "1")
+            .env("CARGO_NET_OFFLINE", "true")
+            .env("PIP_NO_INDEX", "1")
+            .env("PIP_DISABLE_PIP_VERSION_CHECK", "1")
+            .env("UV_OFFLINE", "1")
+            .env("UV_PYTHON_DOWNLOADS", "never")
+            .env("UV_CACHE_DIR", temp.path().join("uv-cache"))
+            .env("NPM_CONFIG_OFFLINE", "true")
+            .env("NPM_CONFIG_CACHE", temp.path().join("npm-cache"))
+            .env("COREPACK_ENABLE_NETWORK", "0")
+            .env("NPM_CONFIG_UPDATE_NOTIFIER", "false")
+            .env("NPM_CONFIG_AUDIT", "false")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        return;
+    }
+    for (file, content, prepare, expect) in [
+        (
+            "Cargo.toml",
+            "[package]\nname=\"example\"\nversion=\"0.1.0\"\nedition=\"2021\"\n",
+            "",
+            "target",
+        ),
+        ("requirements.txt", "", "", ".venv/Scripts/python.exe"),
+        (
+            "pyproject.toml",
+            "[project]\nname=\"example\"\nversion=\"0.1.0\"\nrequires-python=\">=3.11\"\n",
+            "uv lock --offline",
+            ".venv",
+        ),
+        (
+            "package.json",
+            r#"{"name":"example","private":true}"#,
+            "pnpm install --lockfile-only --offline",
+            "pnpm-lock.yaml",
+        ),
+        (
+            "package.json",
+            r#"{"name":"example","private":true}"#,
+            "bun install --lockfile-only --offline",
+            "bun.lock",
+        ),
+        (
+            "package.json",
+            r#"{"name":"example","private":true}"#,
+            "yarn install --offline",
+            "yarn.lock",
+        ),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        fs::write(dir.join(file), content).unwrap();
+        if file == "Cargo.toml" {
+            fs::create_dir(dir.join("src")).unwrap();
+            fs::write(dir.join("src/main.rs"), "fn main(){}").unwrap();
+        }
+        if prepare.starts_with("bun ") {
+            fs::write(
+                dir.join(file),
+                r#"{"name":"example","private":true,"workspaces":["fixture"]}"#,
+            )
+            .unwrap();
+            fs::create_dir(dir.join("fixture")).unwrap();
+            fs::write(
+                dir.join("fixture/package.json"),
+                r#"{"name":"fixture","version":"1.0.0"}"#,
+            )
+            .unwrap();
+        }
+        println!("Installing {file} {prepare}");
+        if !prepare.is_empty() {
+            let out = Process::new("pwsh")
+                .args(["-NoProfile", "-NonInteractive", "-Command", prepare])
+                .current_dir(dir)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        let run = command(dir, "install-packages", "install the packages", false);
+        println!("{}", run.rows[0].detail);
+        assert!(dir.join(expect).exists());
+        temp.close().unwrap();
+    }
+}

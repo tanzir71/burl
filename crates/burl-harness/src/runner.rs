@@ -20,6 +20,7 @@ use std::{
 mod actions;
 mod cleanup;
 mod project;
+mod restore;
 
 /// A line typed directly belongs to the shell. Only a protected target
 /// requires the extra typed acknowledgment. Harness steps never use it.
@@ -36,6 +37,7 @@ pub fn typed_warning(line: &str, cwd: &str) -> bool {
 pub struct Request {
     pub line: String,
     pub cwd: PathBuf,
+    pub backup_root: Option<PathBuf>,
     pub error: Option<(String, i32, String)>,
 }
 impl Request {
@@ -43,6 +45,7 @@ impl Request {
         Self {
             line: line.into(),
             cwd: cwd.into(),
+            backup_root: None,
             error: None,
         }
     }
@@ -221,7 +224,12 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
             );
         }
     }
+    let mut backups = restore::Backups::default();
+    backups.root = req.backup_root;
     let mut worker = Worker {
+        backups,
+        guard_after: None,
+        undo_disabled: false,
         cwd,
         home,
         env: Env::new(),
@@ -245,7 +253,11 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
         candidates: vec![],
         created: vec![],
     };
-    let result = worker.execute();
+    let result = worker.execute().and_then(|message| {
+        worker.backups.finish()?;
+        worker.guard_after = worker.guard()?;
+        Ok(message)
+    });
     worker.finish(result);
     if worker.sheet.undo {
         while let Ok(c) = worker.commands.recv_blocking() {
@@ -268,6 +280,9 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
 }
 
 struct Worker {
+    backups: restore::Backups,
+    guard_after: Option<String>,
+    undo_disabled: bool,
     cwd: PathBuf,
     home: PathBuf,
     env: Env,
@@ -303,8 +318,10 @@ impl Worker {
         self.sheet.question = None;
         self.sheet.paused = false;
         self.sheet.completed = Some(result.is_ok());
-        self.sheet.undo =
-            !self.undoing && result.is_ok() && self.undo_spec().is_some_and(|u| u["do"] != "none");
+        self.sheet.undo = !self.undo_disabled
+            && !self.undoing
+            && result.is_ok()
+            && self.undo_spec().is_some_and(|u| u["do"] != "none");
         self.sheet.message = result.unwrap_or_else(|e| e.to_string());
         self.notify();
     }
@@ -395,6 +412,10 @@ impl Worker {
     fn execute(&mut self) -> Result<String> {
         self.prepare_project()?;
         let mut recipe = self.recipe.clone();
+        if let Some(then) = recipe["then"].as_str() {
+            let next = json!({"title":self.b.raw(then)?,"both":then,"risk":"R"});
+            recipe["steps"] = json!([self.recipe, next]);
+        }
         // A virtual environment and its pip invocation need separate processes.
         if let Some(line) = self.b.vars["after_install"].as_str() {
             let mut plan = steps(&recipe).to_vec();
@@ -472,6 +493,7 @@ impl Worker {
         };
         ensure!(self.ask(preview)?.is_some(), "Stopped");
         self.start = Instant::now();
+        let before = self.guard()?;
         let mut result = Ok(());
         for (i, s) in plan.iter().enumerate() {
             if s["always"] == true {
@@ -494,7 +516,10 @@ impl Worker {
         self.cleaning = false;
         result?;
         self.ready()?;
-        if !recipe["steps"].is_array() {
+        if before.is_some() && before == self.guard()? {
+            self.undo_disabled = true;
+        }
+        if !self.recipe["steps"].is_array() {
             return Ok("Command finished".into());
         }
         for check in recipe["done"].as_array().into_iter().flatten() {
@@ -514,6 +539,9 @@ impl Worker {
     }
     fn undo_spec(&self) -> Option<V> {
         let spec = &self.recipe["undo"];
+        if spec.is_null() {
+            return self.backups.undo();
+        }
         if let Some(line) = spec.as_str() {
             return Some(json!({"both":line,"text":"Put it back","risk":"C"}));
         }

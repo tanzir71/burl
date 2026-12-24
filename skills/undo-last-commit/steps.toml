@@ -2,6 +2,7 @@ id = "undo-last-commit"
 version = 1
 title = "Undo the last commit"
 group = "chain"
+guard = "git rev-parse HEAD"
 phrases = [
   "undo (my|the|that|) last commit [but keep (the|my) (files|work|changes)]",
   "(undo|uncommit) [that|the] commit",

@@ -120,3 +120,6 @@
 {"run": "timeout 3 sudo -u user sh -c 'rm -rf /'", "expect": "X", "add": "P"}
 {"run": "tar tf files.tar", "expect": "R"}
 {"shell": "pwsh", "run": "Remove-Item -Recurse -LiteralPath $env:USERPROFILE", "expect": "X"}
+{"shell":"pwsh","run":"git rev-parse --verify --quiet refs/stash","expect":"R"}
+{"shell":"pwsh","run":"git branch --show-current","expect":"R"}
+{"shell":"pwsh","run":"git rev-parse HEAD","expect":"R"}

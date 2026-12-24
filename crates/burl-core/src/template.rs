@@ -92,13 +92,14 @@ pub fn validate(skill: &V) -> Result<()> {
         }
         let fields = [
             "title", "ask", "command", "both", "sh", "pwsh", "url", "text", "source", "target",
-            "cwd", "expect", "base", "glob", "undo",
+            "cwd", "expect", "base", "glob", "undo", "then", "guard", "makes",
         ];
         for v in fields
             .iter()
             .map(|k| &s[*k])
             .chain(s["let"].as_object().into_iter().flat_map(|m| m.values()))
             .chain(s["drop"].as_array().into_iter().flatten())
+            .chain(s["backup"].as_array().into_iter().flatten())
         {
             for (_, key) in holes(v.as_str().unwrap_or("")) {
                 ensure!(known(key), "Unknown blank {key}");

@@ -3,6 +3,7 @@
   "title": "steps.toml",
   "type": "object",
   "properties": {
+    "guard": { "type": "string" },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "version": { "type": "integer", "minimum": 1 },
     "title": { "type": "string", "maxLength": 40 },
@@ -49,6 +50,7 @@
         "if": { "$ref": "#/$defs/condition" }, "always": { "type": "boolean" }, "optional": { "type": "boolean" },
         "ask": { "type": "string" }, "confirm_key": { "type": "string" },
         "ok_exits": { "type": "array", "items": { "type": "integer" } }, "timeout_s": { "type": "integer" },
+        "backup": { "type": "array", "items": { "type": "string" } },
         "save": { "type": "string" }, "lines": { "type": "boolean" }, "keep": { "type": "string" },
         "drop": { "type": "array", "items": { "type": "string" } },
         "each": { "type": "string" }, "let": { "type": "object", "additionalProperties": { "type": "string" } },

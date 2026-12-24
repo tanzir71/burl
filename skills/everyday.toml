@@ -66,6 +66,8 @@ slots = { path = { type = "path" } }
 risk = "C"
 both = "git stash push -m 'set aside by Burl' -- {path}"
 undo = "git stash pop"
+guard = "git rev-parse --verify --quiet refs/stash"
+backup = ["{path}"]
 note = "Kept in the stash, so it can come back. Plain `git restore` would be hard to undo."
 ran = ["sh", "pwsh", "windows"]
 
@@ -78,6 +80,7 @@ slots = { branch = { type = "branch" } }
 risk = "C"
 both = "git switch {branch}"
 undo = "git switch -"
+guard = "git branch --show-current"
 ran = ["sh", "pwsh", "windows"]
 
 [[command]]
@@ -89,6 +92,7 @@ slots = { name = { type = "new_branch" } }
 risk = "C"
 both = "git switch -c {name}"
 undo = "git switch -"
+guard = "git branch --show-current"
 ran = ["sh", "pwsh", "windows"]
 
 [[command]]
@@ -155,6 +159,7 @@ risk = "C"
 flags = ["N"]
 do = "command"
 command = "{install_cmd}"
+backup = ["package-lock.json", "yarn.lock", "Cargo.lock", "uv.lock", "go.sum"]
 ran = ["windows"]
 
 [[command]]
