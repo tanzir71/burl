@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Local models in the source build · Burl</title>
+  <link rel="icon" href="../../assets/app-icon.svg">
+  <link rel="stylesheet" href="../../assets/tokens.css">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body class="site-body">
+<header><div class="wrap">
+  <a class="brand site-title" href="../../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="21.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="29.5" r="16.2" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="35" r="10.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="40.5" r="6.5" fill="currentColor"/>
+</svg> Burl</a>
+  <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span></button>
+  <nav id="links" aria-label="Main">
+    <a href="../../skills/">Skills</a>
+    <a href="../../docs/">Docs</a>
+    <a href="../../changelog/">Changelog</a>
+    <a href="https://github.com/tanzir71/burl"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Source</a>
+    <a class="button primary" href="../../#get">Download</a>
+  </nav>
+</div></header>
+<main><article class="prose"><h1>Local models in the source build</h1>
+<p>The Windows 0.1 installer runs the shell and built-in skills. To try local models, <a href="../install/">build the current source</a>. Burl ships without model weights. You can keep using the terminal and skills when every server is stopped.</p>
+<h2>Choose a model</h2>
+<p>Open Models with Ctrl Shift M or <code>/model</code>. Burl checks Ollama, LM Studio and llama.cpp on this computer. Choose Look again after you start a server or load a model. Press 1, 2 or 3 to cycle through that server’s available models. You can also enter <code>/model</code> followed by a model name. The choice lasts for this session.</p>
+<ul>
+<li><strong>Ollama</strong> uses the loopback address in <code>OLLAMA_HOST</code> or <code>127.0.0.1:11434</code>. With Ollama running, Download installs <code>qwen3.5:4b</code> through Ollama. Allow about 4 GB. Burl selects that model automatically when present. It requests an 8,192-token window and 15 minutes of idle time.</li>
+<li><strong>LM Studio</strong> uses <code>localhost:1234</code>. Set the context length to at least 8,192 when loading the model.</li>
+<li><strong>llama.cpp</strong> uses <code>127.0.0.1:9931</code> or port 8080. Start the server with <code>-c 8192</code> for the full window.</li>
+<li><strong>Another address</strong> accepts a local server with OpenAI-compatible models and chat endpoints. For example, use <code>/model 127.0.0.1:8081</code>. Choose only a server you trust to keep prompts local.</li>
+</ul>
+<p>Discovery uses local GET requests. Typing a request can warm the chosen model. A download contacts the model registry only when you choose it.</p>
+<h2>Inspect the request</h2>
+<p>Type <code>/context</code> followed by your request to preview the prompt. The bar estimates the space used by each part. Read it exactly shows the system and user text after masking. Last send shows the latest available model call. A server that reports cache reuse supplies the previous call’s count.</p>
+<p>Shorten removes old outputs from the conversation. Clear conversation removes previous requests and their commands from that context. Neither deletes terminal history. The latest terminal block can still appear in Right now. Inspect it with Full output.</p>
+<h2>Review a proposed command</h2>
+<p>A matched skill still uses its own steps and checks. For unmatched requests, the model can pick a skill and fill blanks or propose up to three commands. Burl asks for missing values and shows a preview before running a proposal. Tab edits the commands. Enter checks the edited lines again. Esc stops the request.</p>
+<p>Burl checks literal commands, installed programs, available flag information and file paths it can identify. Some programs do not publish usable help. Review the arguments and targets yourself, especially changes to files and network destinations. A successful exit alone cannot show whether a command did what you intended.</p>
+<p>To ask what a command means, use <code>/explain git status -sb</code>. With no argument, <code>/explain</code> uses the last command. Explanations never execute commands.</p>
+<p>A checked plan can be recalled in the same folder and shell with unchanged tools. Burl checks the plan again and gets live output when you run it. <a href="../../privacy/">How local history works</a>.</p>
+</article></main>
+<footer><div class="wrap">
+  <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
+  <section><a href="../../docs/signing/"><strong>About the installers</strong></a><p>Not signed yet, so Windows will ask once. Each release lists a checksum for every file, and the source is public.</p></section>
+  <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
+  <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
+  <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>
+</div></footer>
+<div id="notice" role="status"></div>
+</body>
+</html>

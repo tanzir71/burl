@@ -10,6 +10,8 @@ Use the latest stable Rust and the Visual Studio C++ build tools on Windows. Run
 
 Open the Skills screen with Ctrl Shift K or `/skill`. Open Settings with Ctrl comma. The current build supports threads, split panes, a multiline composer, saved command blocks and [guided requests](site/docs/skills.md) that work without a model. On Windows the guided steps use PowerShell 7. See the [terminal controls](site/docs/terminal.md) for history, completion, filtering, bookmarks and keyboard shortcuts. The design below also shows planned features.
 
+The source build also supports [local models](site/docs/models.md). Use Ctrl Shift M or `/model` to choose one, `/context` to inspect the prompt and `/explain` to describe a command without running it. The Windows 0.1 installer predates these commands.
+
 Run `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the shared assets or the skill files and regenerate before committing.
 
 ## Package a Windows release

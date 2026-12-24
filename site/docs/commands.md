@@ -11,4 +11,4 @@ Type `/` in the composer. Keep typing to narrow the list. Use Up and Down to cho
 
 Choosing Run opens the [run sheet](../skills/). Some skills ask for missing details first. The final commands depend on the values you provide.
 
-This version has no model, learned habits or sync. The menu marks unavailable commands. You can still run ordinary shell commands and built-in skills.
+The Windows 0.1 installer runs without a model. The [current source build](../models/) adds `/model`, `/context`, `/compact` and `/explain` for local models. The menu marks unavailable commands.
