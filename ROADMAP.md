@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M5 is complete. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M6, local models.
+**Now:** M6 is complete in source. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M7, OpenRouter and fixing a test.
 
 ## M0. Repo and landing page
 
@@ -104,13 +104,17 @@ Published the unsigned per-user installer, SHA256SUMS and latest.json. All three
 
 Read: `06-models-and-context.md`, screens 04, 12 and 13.
 
-- [ ] Finds Ollama, LM Studio and llama.cpp. Offers the download if there is none
-- [ ] PICK and WRITE, lenient reading, the slot check, one second try
-- [ ] The checks from `04-harness.md`, layer 7
-- [ ] `/context`, `/model`, `/explain`, recall, the `--help` table
-- [ ] Results of the model tests in `09-proof.md`, written down there
+- [x] Finds Ollama, LM Studio and llama.cpp. Offers the download if there is none
+- [x] PICK and WRITE, lenient reading, the slot check, one second try
+- [x] The checks from `04-harness.md`, layer 7
+- [x] `/context`, `/model`, `/explain`, recall, the `--help` table
+- [x] Results of the model tests in `09-proof.md`, written down there
 
 Check: ten requests in a row without a connection. The second is clearly faster than the first.
+
+**2026-12-25** — Local discovery, contextual prompts, plan checks, explanations and recall passed workspace, Clippy and 15 native render checks. Local models require a source build.
+Two 111-request runs used preinstalled Qwen on loopback. The first two of ten consecutive calls took 5,146 ms and 646 ms on the rerun. No external TCP connections were observed in either completed run. The PC stayed online.
+[Measurements and limits](handover/09-proof.md) include a preliminary cold timeout, partial cache reuse and 20/30 plausible literal commands. Forced model selection alone falls below the M9 targets. Keep the deterministic route first.
 
 ## M7. OpenRouter and fixing a test
 
