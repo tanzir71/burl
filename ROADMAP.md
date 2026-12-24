@@ -155,9 +155,9 @@ Two isolated Linux accounts learned offline and synchronized in both orders thro
 - [ ] macOS and Linux builds. Screen readers. 200% text
 - [ ] Apply to SignPath
 
-**2026-12-25** — The harness prepared 310/310 tuned requests and preserved 180/180 value sets. [Confirmation tests](handover/09-proof.md#requests-and-stop-conditions) declined 48 H prompts. The harness refused one malformed H and all 25 X cases outright. Windows and Linux builds and tests, 21 native render stages, 200% text and [Orca speech checks](handover/09-proof.md#screen-reader-on-linux) passed.
-[Tests](handover/09-proof.md#windows-speed-sample) include 100 MB in 7.77 s and nine starts within the 400 ms allowance. Port verification now passes on Ubuntu and Windows. The [local daily counter](handover/09-proof.md#recording-a-week-of-use) passed isolated tests. The week of use, M1 hour and physical 120 Hz test remain open.
-Apple Silicon libraries built. Linking the app needs the Mac SDK. The [SignPath form](https://signpath.org/apply) requires CI, which AGENTS.md excludes. No application was sent. The maintainer approved pushing tested changes with M9 open. Keep 0.2 unpublished.
+**2026-12-25** — The harness prepared 310/310 tuned requests and preserved 180/180 value sets. [Tests](handover/09-proof.md#requests-and-stop-conditions) declined 48 H prompts and confirmed refusal of one malformed H and all 25 X cases. Windows and Linux builds, port checks, 21 native stages, [Orca speech](handover/09-proof.md#screen-reader-on-linux) and [Windows UI Automation at 200%](handover/09-proof.md#windows-accessibility-at-200) passed.
+Fixed startup command routing and kept existing requests out of the shell during program discovery. [Installed launches](handover/09-proof.md#installed-windows-startup) returned output 212–321 ms over shell startup. The [100 MB test](handover/09-proof.md#moving-the-window-during-output) passed during 360 window moves. The [week of use](handover/09-proof.md#recording-a-week-of-use), M1 hour, desktop speech review and physical 120 Hz test remain open.
+Apple Silicon libraries built. Linking and launching the app still need a Mac with the SDK. The [SignPath form](https://signpath.org/apply) requires CI, which AGENTS.md excludes. No application was sent. The maintainer approved pushing tested changes with M9 open. Keep 0.2 unpublished.
 
 ## Later
 

@@ -211,6 +211,16 @@ SHELL=/bin/bash cargo test --locked -p burl --bin burl --features render-check s
 
 This checks Orca's speech events. A person has yet to review pronunciation, pacing and navigation on the target desktop. Windows Narrator and macOS VoiceOver remain untested.
 
+### Windows accessibility at 200%
+
+On a separate Windows desktop, a test opened a visible window with a temporary profile, 200% text and Windows PowerShell 5.1. It posted input to Burl's window and read the Windows UI Automation tree, full descriptions and live region events.
+
+- The focused edit was named “Command or request”. The block for `Write-Output ('apri' + 'cot')` exposed the result `apricot` in its full description.
+- The memory request raised an assertive event with “Reads only”, Enter to run and Escape to cancel. Escape closed the preview.
+- A test process listened on a disposable loopback port. After the two read-only steps of `free port`, an assertive event included “Hard to undo”, the listener's process ID, Control Enter to confirm and Escape to decline. Enter alone left the question open. Escape declined it. The listener stayed up. The local report showed one H question, one H refusal and no H dispatch.
+
+An isolated copy of NVDA 2026.3.3 could not follow the window. Windows reported no foreground window on the separate desktop. The NVDA log contained no Burl announcements. Windows speech still needs testing on the active desktop.
+
 ### Windows speed sample
 
 Run `cargo test --locked -p burl --bin burl --release --features render-check native_speed -- --ignored --nocapture`. The test uses a temporary database, one thread and Git for Windows cat. The Windows driver capped the first window at 43 rows. The initial benchmark used 80% text for a measured 80 by 50 grid. GPUI reported a 16.95 ms refresh interval, about 59 Hz.
@@ -226,7 +236,20 @@ Run `cargo test --locked -p burl --bin burl --release --features render-check na
 
 After the launch change, a repeat used the same 80 by 50 grid. It read 100,014,015 bytes in 7.77 s with 507 event loop probes and 509 draws. The 10 ms timer had a 16.16 ms p95 and 16.55 ms maximum. Idle redraws stayed at zero. Thirty simulated keys to GPU readback took 4.07 ms median, 4.82 ms p95 and 17.83 ms maximum. The test child peaked at 107.34 MB across 45 working set samples taken about 220 ms apart, including seven idle samples with a 73.59 MB peak.
 
+At `d6aa113` the same 80 by 50 test took 6.58 s for 100,014,015 bytes with 429 event loop probes, 430 draws and no idle redraws. The 10 ms timer had a 16.22 ms p95 and 16.60 ms maximum interval. Simulated keys to GPU readback took 3.70 ms median, 4.55 ms p95 and 15.20 ms maximum.
+
 These timings exclude physical input, compositor presentation and display scanout. Both connected monitors reported a maximum supported refresh rate of about 75 Hz. The 40 ms requirement on a physical 120 Hz display remains open.
+
+### Moving the window during output
+
+On a separate Windows desktop, Git for Windows `cat.exe` streamed 100,014,015 bytes through Windows PowerShell 5.1 at normal text size. The test moved a visible window with `SetWindowPos`, verified its position, sent a synchronous `WM_NULL` probe with a one-second timeout and slept 25 ms per iteration. It sampled UI Automation every fifth move. The table counts moves from the first observed live output until the command block appeared.
+
+| Optimized Windows build | Saved block time | Moves during output | Move p50 / p95 / max (ms) | Probe p50 / p95 / max (ms) |
+|---|---:|---:|---|---|
+| Local field check | 10.89 s | 380 | 0.57 / 1.93 / 4.34 | 0.05 / 1.36 / 3.26 |
+| Installed, default features | 10.23 s | 360 | 0.51 / 1.66 / 2.88 | 0.04 / 1.06 / 1.76 |
+
+Every probe returned. Both saved blocks had the expected command, exit zero and the final `end-of-stream` marker. The M1 hour of ordinary work and a mouse drag remain pending.
 
 ### Process launch to a rendered prompt
 
@@ -241,9 +264,30 @@ Two of the first nine pairs exceeded 400 ms of overhead. Startup had been waitin
 | With workspace and prompt markers | 358, 362, 262 |
 | Starting the shell during window setup | 41, 76, 141 |
 | Repeat | 106, −62, 207 |
-| Final test with parent cleanup | 36, 52, 185 |
+| With parent cleanup | 36, 52, 185 |
+| With early program discovery | 80, 223, 24 |
+| With draft mode preserved | 79, 57, 39 |
 
-All nine revised pairs were under 400 ms. The last three app launches took 908, 915 and 964 ms, including the shell. One shell-only process was slower than its paired app process, which illustrates run-to-run noise. This measures a fresh process and a hidden window. A cold installed launch with a visible window still needs verification.
+All fifteen revised pairs were under 400 ms. The last three app launches took 827, 798 and 809 ms, including the shell. One shell-only process was slower than its paired app process, which illustrates run-to-run noise. This test measures a fresh process and a hidden window.
+
+### Installed Windows startup
+
+The first installation test caught a routing error. While PowerShell was listing programs, entering `Write-Output` or `git status` could open the model picker. The composer now starts with shell builtins and receives the PATH list before the slower PowerShell inventory. A native test also caught a late lookup changing an existing request into a shell command. Existing requests keep their mode until the next edit or Ctrl I. An edit or mode change cancels a command queued before the first prompt.
+
+The table measures the installed build at `4cfcba2` with early program discovery. The per-user NSIS test package had its own name and install location. The installed executable matched the optimized default build by SHA-256. Each launch used a fresh profile with welcome completed and updates disabled. The window was visible on a separate desktop. As soon as UI Automation exposed the composer, the test sent `Write-Output ('apri' + 'cot')` and Enter. It timed from process creation until the command block exposed `apricot`, then checked for exactly one saved command with exit zero.
+
+| Trial | Composer (ms) | Output (ms) | Paired shell (ms) | Extra including command (ms) |
+|---|---:|---:|---:|---:|
+| First after installation | 286 | 1030 | 804 | 226 |
+| 2 | 277 | 1017 | 742 | 274 |
+| 3 | 281 | 1041 | 763 | 277 |
+| 4 | 302 | 1000 | 788 | 212 |
+| 5 | 271 | 1007 | 753 | 254 |
+| `git status` in a new repository | 322 | 1056 | 735 | 321 |
+
+The shell baseline used the same PTY probe as the hidden launch test. Differences were calculated before rounding. Each pair was within the 400 ms allowance. All windows closed normally and the test packages were uninstalled. Windows file caches were left intact. A cold boot and manual review remain untested.
+
+After the draft mode fix, the unpackaged optimized build at `d6aa113` ran the same two commands immediately on separate fresh launches. Each produced exactly one successful block. The 21 native stages and the [Windows accessibility check](#windows-accessibility-at-200) passed again. The Windows workspace ran 88 tests successfully and skipped 37 opt-in tests in the default suite. Strict Clippy and the Apple Silicon cross-check passed.
 
 ### Still required before 0.2
 
