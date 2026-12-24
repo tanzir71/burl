@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M3 passed the Windows restart and load checks. Next is M4, the harness without a model.
+**Now:** M3 is on main. M4 passed isolated Windows checks. Live checks are pending before the M4 push.
 
 ## M0. Repo and landing page
 
@@ -72,14 +72,18 @@ The list supports search, pinning, one-hour snooze and archiving. M4 supplies re
 
 Read: `04-harness.md`, the skill parts of `05-skills-and-taste.md`, screens 05, 07 and 08.
 
-- [ ] `burl-core` passes every file in `fixtures/`
-- [ ] The run sheet, questions, risk labels, "Put it back"
-- [ ] The runner with all conditions and built-in actions
-- [ ] The error router, with the offer inside the failed block
-- [ ] Skills in this order: free a port, undo the last commit, batch convert, tidy branches, set up a repo, publish to Pages, clean up disk space
+- [x] `burl-core` passes every file in `fixtures/`
+- [x] The run sheet, questions, risk labels, "Put it back"
+- [x] The runner with all conditions and built-in actions
+- [x] The error router, with the offer inside the failed block
+- [x] Skills in this order: free a port, undo the last commit, batch convert, tidy branches, set up a repo, publish to Pages, clean up disk space
 - [ ] Every line for Windows was run on Windows, and `tested.windows` and `ran` say so
 
 Check: each skill once for real, then once with a no at every question. Nothing is left behind.
+
+**2026-12-24** — All 314 Rust fixture cases passed. The native run sheet, inline offers, confirmations and supported undo actions work without a model.
+All seven workflows and 24 everyday commands ran on Windows with disposable data. Tests covered refusals, Git restoration, two local Pages publishes and rollback, runtime selection and real npm cache cleanup.
+Pending before push — verify live Pages activation, a real squash-merged PR, Docker startup and cleanup, Recycle Bin emptying and the PowerShell policy change in a disposable environment. Service tests used local stand-ins and the policy check used WhatIf.
 
 ## M5. First release, 0.1
 
