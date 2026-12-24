@@ -1,0 +1,23 @@
+1 VERSIONINFO
+FILEVERSION @numeric@
+PRODUCTVERSION @numeric@
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Burl terminal"
+            VALUE "FileVersion", "@version@"
+            VALUE "InternalName", "burl"
+            VALUE "OriginalFilename", "burl.exe"
+            VALUE "ProductName", "Burl"
+            VALUE "ProductVersion", "@version@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

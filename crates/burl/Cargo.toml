@@ -19,6 +19,9 @@ burl-harness.workspace = true
 gpui_platform.workspace = true
 serde_json.workspace = true
 
+[build-dependencies]
+embed-resource = "3"
+
 [features]
 render-check = ["gpui_platform/test-support"]
 field-check = ["burl-harness/field-check"]

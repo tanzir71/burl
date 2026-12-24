@@ -757,6 +757,7 @@ dependencies = [
  "burl-core",
  "burl-harness",
  "burl-term",
+ "embed-resource",
  "gpui",
  "gpui-base",
  "gpui_platform",

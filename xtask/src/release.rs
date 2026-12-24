@@ -47,17 +47,50 @@ fn notes(log: &str, v: &Version) -> Result<String> {
 fn checksum(path: &Path) -> Result<String> {
     Ok(hex(&Sha256::digest(fs::read(path)?)))
 }
+fn windows_version(path: &Path, version: &Version) -> Result<()> {
+    // Read the PE resources without running the application or installer.
+    // Keep the path out of the PowerShell expression.
+    let info = Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", r#"
+            $ErrorActionPreference = 'Stop'
+            $v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:BURL_ARTIFACT)
+            $v.ProductName
+            $v.ProductVersion
+            $v.FileVersion
+            ($v.ProductMajorPart, $v.ProductMinorPart, $v.ProductBuildPart, $v.ProductPrivatePart) -join '.'
+            ($v.FileMajorPart, $v.FileMinorPart, $v.FileBuildPart, $v.FilePrivatePart) -join '.'
+        "#])
+        .env("BURL_ARTIFACT", path.canonicalize()?)
+        .output()
+        .context("Read Windows version information with PowerShell")?;
+    ensure!(
+        info.status.success(),
+        "Reading {} failed: {}",
+        path.display(),
+        String::from_utf8_lossy(&info.stderr)
+    );
+    let text = String::from_utf8(info.stdout)?;
+    let label = version.to_string();
+    let numeric = format!("{label}.0");
+    ensure!(
+        text.lines()
+            .eq(["Burl", &label, &label, &numeric, &numeric]),
+        "Expected Burl {version} product and file metadata in {}, got {text:?}",
+        path.display()
+    );
+    Ok(())
+}
+fn binaries() -> std::path::PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| root.join("target"), |p| root.join(p))
+        .join("release")
+}
 fn package(dir: &Path, version: &Version, notes: &str, commit: &str) -> Result<()> {
     run(Command::new("cargo").args(["build", "--release", "--locked", "-p", "burl"]))?;
-    let root = env::current_dir()?;
-    let bin = env::var_os("CARGO_TARGET_DIR")
-        .map_or_else(|| root.join("target"), |p| root.join(p))
-        .join("release");
-    ensure!(
-        bin.join("burl.exe").is_file(),
-        "Missing Windows release binary"
-    );
-    let out = root.join(dir).join("nsis");
+    let bin = binaries();
+    windows_version(&bin.join("burl.exe"), version)?;
+    let out = env::current_dir()?.join(dir).join("nsis");
     fs::create_dir_all(&out)?;
     let config = serde_json::json!({
         "productName":"Burl", "identifier":"com.tanziro.burl","publisher":"tanziro.com",
@@ -116,6 +149,7 @@ fn check(dir: &Path, version: &Version, notes: &str, commit: &str) -> Result<()>
         fs::metadata(&exe)?.len() == file.size && checksum(&exe)? == file.sha256,
         "Installer changed after packaging"
     );
+    windows_version(&exe, version)?;
     ensure!(
         fs::read_to_string(dir.join("SHA256SUMS"))? == format!("{}  {WINDOWS}\n", file.sha256),
         "Checksum list changed"
@@ -186,6 +220,16 @@ pub fn release(input: &str, publish: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "requires cargo build --release -p burl"]
+    fn windows_product_metadata() {
+        let v = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        let binary = binaries().join("burl.exe");
+        windows_version(&binary, &v).unwrap();
+        assert!(windows_version(&binary, &Version::new(v.major, v.minor, v.patch + 1)).is_err());
+        assert!(windows_version(&env::current_exe().unwrap(), &v).is_err());
+    }
     #[test]
     fn release_notes_must_match_exactly() {
         let v = Version::new(0, 1, 0);
