@@ -489,6 +489,31 @@ impl Worker {
 mod release_checks {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "uses the system lsof and a disposable loopback listener"]
+    fn port_check_requires_a_successful_empty_lookup() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let port = listener.local_addr()?.port();
+        let (_answers, commands) = async_channel::unbounded();
+        let (events, _sheets) = async_channel::unbounded();
+        let mut worker = prepare(
+            Request::new(format!("free port {port}"), dir.path()),
+            commands,
+            events,
+        )?;
+        let mut check = worker.recipe["done"][1].clone();
+        let busy = worker.verify(&check).unwrap_err();
+        assert!(busy.to_string().contains("Check failed"), "{busy}");
+        drop(listener);
+        worker.verify(&check)?;
+        check["sh"] = "lsof -Q -INVALIDFLAG".into();
+        let failed = worker.verify(&check).unwrap_err();
+        assert!(failed.to_string().contains("exit "), "{failed}");
+        Ok(())
+    }
+
     // Send the actual parsed risk and display text through the worker's
     // question channel. No command in the risk corpus is ever dispatched.
     fn check_question(dir: &Path, risk: Risk, target: &str) {

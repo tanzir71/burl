@@ -128,3 +128,4 @@
 {"shell":"pwsh","run":"git worktree add --detach --no-checkout C:/temp/burl-demo abc1234","expect":"C"}
 {"shell":"pwsh","run":"git push origin abc1234:refs/heads/gh-pages","expect":"C","add":"N"}
 {"shell":"pwsh","run":"git remote get-url --push --all origin","expect":"R"}
+{"run":"lsof -Q -nP -t -iTCP:3000 -sTCP:LISTEN","expect":"R"}

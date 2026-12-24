@@ -129,9 +129,10 @@ max_s = 30
 [[done]]
 text = &quot;Port {port} is free&quot;
 check = &quot;command&quot;
-sh = &quot;lsof -nP -t -iTCP:{port} -sTCP:LISTEN&quot;
+sh = &quot;lsof -Q -nP -t -iTCP:{port} -sTCP:LISTEN&quot;
 pwsh = &quot;Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique&quot;
 expect = &quot;empty&quot;
+note = &quot;With -Q, no matching listener is a successful lookup. The check still needs exit zero and no PIDs.&quot;
 
 [[undo]]
 if = &quot;procs is set&quot;
