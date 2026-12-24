@@ -21,6 +21,7 @@ pub enum Action {
     Bookmark,
     Fold,
     More,
+    Offer,
 }
 pub type Handler = Rc<dyn Fn(usize, Action, &mut Window, &mut App)>;
 
@@ -30,6 +31,7 @@ pub struct Entry {
     pub folded: bool,
     expanded: bool,
     pub query: String,
+    pub offer: Option<String>,
     matches: Option<Vec<usize>>,
 }
 impl Entry {
@@ -91,7 +93,11 @@ impl Entry {
         !self.folded && self.len() > FOLD_AFTER
     }
     fn height(&self, line: f32) -> f32 {
-        HEADER + (self.visible() as f32 * line) + if self.extra() { MORE } else { 0. } + 11.
+        (if self.offer.is_some() { MORE } else { 0. })
+            + HEADER
+            + (self.visible() as f32 * line)
+            + if self.extra() { MORE } else { 0. }
+            + 11.
     }
     fn row(&self, i: usize) -> usize {
         self.matches.as_ref().map_or(i, |m| m[i])
@@ -153,6 +159,7 @@ impl Timeline {
                 bookmark: pane.bookmarks.contains(&seq),
                 folded: pane.folded.contains(&seq),
                 expanded: false,
+                offer: None,
                 query: String::new(),
                 matches: None,
             });
@@ -173,6 +180,7 @@ impl Timeline {
             bookmark: false,
             folded: false,
             expanded: false,
+            offer: None,
             query: String::new(),
             matches: None,
         });
@@ -478,7 +486,7 @@ impl Timeline {
                     div()
                         .id(("more", index))
                         .absolute()
-                        .bottom(px(9.))
+                        .bottom(px(if e.offer.is_some() { 39. } else { 9. }))
                         .left(px(24.))
                         .cursor_pointer()
                         .role(Role::Button)
@@ -493,6 +501,34 @@ impl Timeline {
             }
             card = card
                 .child(header.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()));
+            if let Some(label) = e.offer.clone() {
+                let act = act.clone();
+                card = card.child(
+                    div()
+                        .absolute()
+                        .bottom(px(6.))
+                        .left(px(24.))
+                        .right(px(24.))
+                        .id(("offer", index))
+                        .role(Role::Button)
+                        .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .h(px(26.))
+                        .text_color(rgb(t.colors.cursor))
+                        .child(div().truncate().child(label))
+                        .child(
+                            div()
+                                .text_size(px(t.small))
+                                .font_family("Lilex")
+                                .text_color(rgb(t.muted))
+                                .child("Alt A"),
+                        )
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .on_click(move |_, w, cx| act(index, Action::Offer, w, cx)),
+                );
+            }
             if failed {
                 card = card.child(
                     div()

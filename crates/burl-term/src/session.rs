@@ -48,23 +48,32 @@ pub struct Session {
 
 impl Session {
     pub fn launch(size: Size, palette: Palette) -> (Self, Receiver<()>, Receiver<Notice>) {
-        Self::start(size, palette, false, None)
+        Self::start(size, palette, false, None, None)
     }
     pub fn integrated(size: Size, palette: Palette) -> (Self, Receiver<()>, Receiver<Notice>) {
-        Self::start(size, palette, true, None)
+        Self::start(size, palette, true, None, None)
     }
     pub fn in_folder(
         size: Size,
         palette: Palette,
         folder: PathBuf,
     ) -> (Self, Receiver<()>, Receiver<Notice>) {
-        Self::start(size, palette, true, Some(folder))
+        Self::in_folder_with_path(size, palette, folder, None)
+    }
+    pub fn in_folder_with_path(
+        size: Size,
+        palette: Palette,
+        folder: PathBuf,
+        path: Option<String>,
+    ) -> (Self, Receiver<()>, Receiver<Notice>) {
+        Self::start(size, palette, true, Some(folder), path)
     }
     fn start(
         size: Size,
         palette: Palette,
         integrated: bool,
         folder: Option<PathBuf>,
+        path: Option<String>,
     ) -> (Self, Receiver<()>, Receiver<Notice>) {
         let (writer, bytes) = mpsc::channel();
         let (control, commands) = mpsc::channel();
@@ -100,7 +109,11 @@ impl Session {
                     let mut command = CommandBuilder::new(executable);
                     // portable-pty refreshes PATH from the registry on Windows.
                     // Keep overrides from the parent shell, including toolchains.
-                    if let Some(path) = std::env::var_os("PATH") {
+                    if let Some(path) = path
+                        .as_ref()
+                        .map(std::ffi::OsString::from)
+                        .or_else(|| std::env::var_os("PATH"))
+                    {
                         command.env("PATH", path);
                     }
                     let hooked = match scripts.as_mut() {

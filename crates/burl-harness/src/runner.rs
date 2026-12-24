@@ -50,6 +50,7 @@ impl Request {
 #[derive(Debug)]
 pub enum Command {
     Run,
+    Review(Vec<usize>),
     Single,
     Approve,
     ConfirmHard,
@@ -66,6 +67,7 @@ pub struct Choice {
     pub label: String,
     pub detail: String,
     pub checked: bool,
+    pub bytes: u64,
 }
 #[derive(Clone, Debug)]
 pub struct Question {
@@ -104,6 +106,8 @@ pub struct Sheet {
     pub undo: bool,
     pub elapsed: Duration,
     pub output: String,
+    pub goal: String,
+    pub free: Option<u64>,
 }
 #[derive(Debug)]
 pub enum Event {
@@ -232,6 +236,7 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
         },
         start: Instant::now(),
         single: false,
+        review: vec![],
         cancelled: false,
         cleaning: false,
         undoing: false,
@@ -273,6 +278,7 @@ struct Worker {
     sheet: Sheet,
     start: Instant,
     single: bool,
+    review: Vec<usize>,
     cancelled: bool,
     cleaning: bool,
     undoing: bool,
@@ -353,6 +359,15 @@ impl Worker {
             match c {
                 Command::No => break None,
                 Command::Cancel => bail!("Stopped"),
+                Command::Review(rows) if q.preview => {
+                    for &i in &rows {
+                        if let Some(row) = self.sheet.rows.get_mut(i) {
+                            row.asks = true;
+                        }
+                    }
+                    self.review = rows;
+                    break Some(vec![]);
+                }
                 Command::Run | Command::Single if q.preview => {
                     self.single = matches!(c, Command::Single);
                     break Some(vec![]);
@@ -410,23 +425,44 @@ impl Worker {
             if !line.is_empty() {
                 risk.raise(self.risk(&line));
             }
+            let read_project = step["do"] == "project_info";
+            let detail = match string(step, "do") {
+                "project_info" => text(&self.b.vars["project"]["files"]),
+                "copy_new" => text(&self.b.vars["project"]["env_missing"]),
+                "use_runtime" if !skip => format!(
+                    "{} → {}",
+                    text(&self.b.vars["project"]["have"]),
+                    text(&self.b.vars["wanted"])
+                ),
+                _ => line,
+            };
             let title = self
                 .b
                 .raw(string(step, "title"))
                 .unwrap_or_else(|_| "No runtime change needed".into());
             self.sheet.rows.push(Row {
                 title,
-                detail: line,
+                detail,
                 risk,
-                state: if skip { State::Skipped } else { State::Pending },
+                state: if skip {
+                    State::Skipped
+                } else if read_project {
+                    State::Passed
+                } else {
+                    State::Pending
+                },
                 hidden: step["hidden"] == true,
-                asks: !step["ask"].is_null()
+                asks: step["do"] == "pick"
+                    || !step["ask"].is_null()
                     || risk.level >= Level::H
                     || risk.network
                     || risk.admin,
             });
         }
         self.b.prepare(&json!({}), None)?;
+        self.sheet.goal = self
+            .goal()
+            .unwrap_or_else(|| "Every command exits successfully".into());
         let preview = Question {
             text: "Run, stop where marked".into(),
             risk: Risk::default(),
@@ -468,6 +504,13 @@ impl Worker {
             }
         }
         bail!("No completion check applied")
+    }
+    fn goal(&self) -> Option<String> {
+        let checks = self.recipe["done"].as_array()?;
+        let check = checks
+            .iter()
+            .find(|c| self.b.condition(string(c, "if")).unwrap_or(false))?;
+        self.b.raw(string(check, "text")).ok()
     }
     fn undo_spec(&self) -> Option<V> {
         let spec = &self.recipe["undo"];

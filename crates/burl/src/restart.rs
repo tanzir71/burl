@@ -4,11 +4,11 @@ use super::*;
 use gpui::{Bounds, WindowBounds};
 
 #[test]
-#[ignore = "opens two GPUI windows in succession"]
+#[ignore = "opens three GPUI windows in succession"]
 fn rendered_restart() {
     let Ok(dir) = std::env::var("BURL_RESTART_DIR") else {
         let dir = tempfile::tempdir().unwrap();
-        for phase in ["first", "restored"] {
+        for phase in ["first", "restored", "sheet"] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
@@ -62,6 +62,20 @@ fn rendered_restart() {
     assert_eq!(book.current().panes.len(), 3);
     assert_eq!(book.current().title, "Session 8");
     assert!(book.list.iter().all(|t| !t.busy()));
+    let preview = stage == "sheet";
+    if preview {
+        book.open(7);
+        std::fs::write(
+            std::path::Path::new(&dir).join("package.json"),
+            r#"{"name":"preview","scripts":{"dev":"vite"}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            std::path::Path::new(&dir).join(".env.example"),
+            "PREVIEW_NAME=\n",
+        )
+        .unwrap();
+    }
     let final_store = store.clone();
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
@@ -88,16 +102,30 @@ fn rendered_restart() {
         cx.open_window(options, move |w, cx| {
             let workspace =
                 cx.new(|cx| Workspace::new(w, cx, t, save, dir.clone(), Ok((store, book, errors))));
+            if preview {
+                let active = workspace.read(cx).active();
+                active.update(cx, |shell, cx| {
+                    shell.request("get this project running".into(), None, w, cx)
+                });
+            }
             let check = workspace.clone();
             cx.spawn(async move |cx| {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
                 cx.update(|cx| {
                     let view = check.read(cx);
-                    assert_eq!(view.panes.len(), 3);
+                    if preview {
+                        let task = view.active().read(cx).task.as_ref().unwrap();
+                        assert!(task.sheet.question.as_ref().unwrap().preview);
+                        assert!(task.sheet.rows.len() >= 5);
+                    }
+                    assert_eq!(view.panes.len(), if preview { 1 } else { 3 });
                     for (id, entity) in &view.panes {
                         let shell = entity.read(cx);
                         assert!(shell.hooked && !shell.loading);
                         assert!(shell.area.get().w > 150.);
+                        if preview {
+                            continue;
+                        }
                         assert!(
                             shell.blocks.entries[0]
                                 .block
@@ -119,10 +147,13 @@ fn rendered_restart() {
                             let image = w.render_to_image().unwrap();
                             std::thread::spawn(move || {
                                 image
-                                    .save(
-                                        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                                            .join("../../target/burl-threads.png"),
-                                    )
+                                    .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+                                        if preview {
+                                            "../../target/burl-run-sheet.png"
+                                        } else {
+                                            "../../target/burl-threads.png"
+                                        },
+                                    ))
                                     .unwrap();
                                 std::fs::write(std::path::Path::new(&dir).join(stage), b"ok")
                                     .unwrap();

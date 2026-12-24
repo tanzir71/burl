@@ -3,6 +3,7 @@
 mod composer;
 mod editor;
 mod paint;
+mod run_sheet;
 mod timeline;
 mod window;
 mod workspace;
@@ -32,6 +33,7 @@ enum PaneEvent {
     Closed,
     Focus,
     More,
+    Launch(String, std::path::PathBuf, Option<String>),
     Block(Arc<burl_term::Block>),
 }
 impl gpui::EventEmitter<PaneEvent> for Shell {}
@@ -42,6 +44,8 @@ struct Shell {
     blocks: timeline::Timeline,
     hooked: bool,
     running: Option<String>,
+    task: Option<run_sheet::RunView>,
+    pending_delete: Option<String>,
     direct: bool,
     height: f32,
     submitting: bool,
@@ -72,10 +76,15 @@ impl Shell {
         theme: Theme,
         pane: &Pane,
         programs: Arc<burl_core::Programs>,
+        path: Option<String>,
     ) -> Self {
         let layout = Layout::new(window, theme);
-        let (session, dirty, notices) =
-            Session::in_folder(layout.size, theme.colors, pane.folder.clone().into());
+        let (session, dirty, notices) = Session::in_folder_with_path(
+            layout.size,
+            theme.colors,
+            pane.folder.clone().into(),
+            path,
+        );
         let mut composer = composer::Composer::new(theme, window, cx);
         composer.programs = programs;
         composer.folder = pane.folder.clone();
@@ -167,6 +176,7 @@ impl Shell {
                             }
                             Notice::Finished(block) => {
                                 this.blocks.push(block.clone());
+                                this.find_offer(block.clone(), cx);
                                 this.running = None;
                                 cx.emit(PaneEvent::Block(block));
                             }
@@ -192,6 +202,8 @@ impl Shell {
             submitting: false,
             blocks: timeline::Timeline::default(),
             running: None,
+            task: None,
+            pending_delete: None,
             direct: false,
             height: 0.,
             revision: 0,
@@ -469,7 +481,12 @@ impl Render for Shell {
         let past = (self.hooked || self.starting) && self.running.is_none() && !full;
         let show = self.hooked && !full;
         let r = self.area.get();
-        self.height = r.h;
+        let sheet_h = if past {
+            self.task.as_ref().map_or(0., |v| v.height(r.h))
+        } else {
+            0.
+        };
+        self.height = (r.h - sheet_h).max(0.);
         let mut layout = Layout::new(window, t);
         let live_header = if show { 40. } else { 8. };
         layout.left = px(r.x + 24.);
@@ -561,6 +578,9 @@ impl Render for Shell {
                         )
                         .child(self.blocks.view(t, layout, self.height, r.w, handler)),
                 )
+                .when_some(self.task.as_ref(), |d, v| {
+                    d.child(v.view(t, sheet_h, r.w, cx))
+                })
             })
     }
 }

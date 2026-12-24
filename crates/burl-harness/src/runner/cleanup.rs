@@ -83,6 +83,9 @@ impl Worker {
         let mut choices = vec![];
         let mut keys = vec![];
         let disk = self.recipe["candidates"].is_array();
+        if disk {
+            self.sheet.free = self.b.vars["free"].as_u64();
+        }
         for group in s["groups"].as_array().context("Missing selection group")? {
             let name = string(group, "of");
             let checked = group["checked"] == true;
@@ -96,6 +99,7 @@ impl Worker {
                     choices.push(Choice {
                         group: text(&group["title"]),
                         label: c.label.clone(),
+                        bytes: c.bytes,
                         detail: format!(
                             "{} · {} · {}",
                             size(c.bytes),
@@ -111,6 +115,7 @@ impl Worker {
                     choices.push(Choice {
                         group: text(&group["title"]),
                         label: item.clone(),
+                        bytes: 0,
                         detail: String::new(),
                         checked,
                     });

@@ -32,6 +32,9 @@ pub struct Theme {
     pub sunken: u32,
     pub pane_bg: u32,
     pub warning: u32,
+    pub leaves: u32,
+    pub ink: u32,
+    pub tint: u32,
     pub sidebar: f32,
     pub row: f32,
     pub shelf: f32,
@@ -79,6 +82,9 @@ impl Theme {
             sunken: color("bg/sunken"),
             pane_bg: color("bg/window"),
             warning: color("risk/changes"),
+            leaves: color("risk/leaves"),
+            ink: color("text/on-accent"),
+            tint: color("bg/tint"),
             sidebar: number(&t["size"]["thread_list"]),
             row: number(&t["size"]["thread_row_width"]),
             shelf: number(&t["size"]["shelf_row"]),
@@ -90,6 +96,11 @@ pub struct Icons;
 impl AssetSource for Icons {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
         let data: &[u8] = match path {
+            "check.svg" => include_bytes!("../../../assets/icons/check.svg"),
+            "hand.svg" => include_bytes!("../../../assets/icons/hand-pointing.svg"),
+            "pencil.svg" => include_bytes!("../../../assets/icons/pencil-simple.svg"),
+            "network.svg" => include_bytes!("../../../assets/icons/arrow-up-right.svg"),
+            "warning.svg" => include_bytes!("../../../assets/icons/warning.svg"),
             "mark.svg" => include_bytes!("../../../assets/mark/mark.svg"),
             "search.svg" => include_bytes!("../../../assets/icons/magnifying-glass.svg"),
             "sidebar.svg" => include_bytes!("../../../assets/icons/sidebar-simple.svg"),

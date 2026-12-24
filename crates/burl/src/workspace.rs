@@ -15,6 +15,7 @@ pub struct Workspace {
     book: Book,
     panes: BTreeMap<Id, Entity<Shell>>,
     programs: Arc<burl_core::Programs>,
+    launch_path: Option<String>,
     store: Option<Store>,
     error: Option<String>,
     input: Entity<InputState>,
@@ -152,6 +153,7 @@ impl Workspace {
             error,
             panes: BTreeMap::new(),
             programs: Arc::default(),
+            launch_path: None,
             input,
             dialog: None,
             choice: 0,
@@ -197,7 +199,9 @@ impl Workspace {
         for p in self.book.current().panes.clone() {
             let id = p.id;
             if !self.panes.contains_key(&id) {
-                let entity = cx.new(|cx| Shell::new(w, cx, self.theme, &p, self.programs.clone()));
+                let path = self.launch_path.take();
+                let entity =
+                    cx.new(|cx| Shell::new(w, cx, self.theme, &p, self.programs.clone(), path));
                 cx.subscribe_in(&entity, w, move |this, entity, event: &PaneEvent, w, cx| {
                     if this.panes.get(&id) == Some(entity) {
                         this.event(tid, id, event, w, cx);
@@ -270,6 +274,18 @@ impl Workspace {
         let current = self.book.active == tid;
         let t = self.book.thread_mut(tid);
         match event {
+            PaneEvent::Launch(command, cwd, path) => {
+                let was = self.book.active;
+                self.launch_path = path.clone();
+                self.book.new_thread(cwd.display().to_string());
+                self.activate(w, cx);
+                self.active().update(cx, |s, cx| {
+                    s.composer.set(command.clone(), w, cx);
+                    s.submit(command.clone(), cx);
+                });
+                self.book.open(was);
+                self.activate(w, cx);
+            }
             PaneEvent::Focus => {
                 if !current {
                     return;
@@ -308,13 +324,35 @@ impl Workspace {
             }
             PaneEvent::State | PaneEvent::Block(_) => {
                 let s = self.panes[&id].read(cx);
+                if let Some(view) = &s.task {
+                    t.name_from(&view.sheet.line);
+                    if view.sheet.completed == Some(false) && !current {
+                        t.stopped = Some(view.sheet.message.clone());
+                    }
+                }
+                t.question = t.panes.iter().find_map(|pane| {
+                    self.panes
+                        .get(&pane.id)?
+                        .read(cx)
+                        .task
+                        .as_ref()?
+                        .sheet
+                        .question
+                        .as_ref()
+                        .map(|q| q.text.clone())
+                });
                 if let Some(cmd) = &s.running {
                     t.name_from(cmd);
                 }
                 let p = t.panes.iter_mut().find(|p| p.id == id).unwrap();
                 p.folder.clone_from(&s.composer.folder);
                 p.branch.clone_from(&s.composer.repo);
-                p.running.clone_from(&s.running);
+                p.running = s.running.clone().or_else(|| {
+                    s.task
+                        .as_ref()
+                        .filter(|v| v.active())
+                        .map(|v| v.sheet.line.clone())
+                });
                 if !s.loading {
                     p.bookmarks.retain(|n| *n < s.before);
                     p.folded.retain(|n| *n < s.before);

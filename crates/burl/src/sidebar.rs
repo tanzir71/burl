@@ -170,6 +170,15 @@ impl Workspace {
                 project(thread),
             ),
         };
+        let reply = thread.panes.iter().find_map(|p| {
+            self.panes
+                .get(&p.id)?
+                .read(cx)
+                .task
+                .as_ref()?
+                .row_reply()
+                .then_some(p.id)
+        });
         let head = div()
             .w_full()
             .flex()
@@ -222,7 +231,7 @@ impl Workspace {
             .h(px(if compact {
                 t.shelf
             } else {
-                53. + (t.font - 13.).max(0.) * 2.
+                53. + (t.font - 13.).max(0.) * 2. + if reply.is_some() { 30. } else { 0. }
             }))
             .flex_none()
             .rounded(px(6.))
@@ -249,6 +258,43 @@ impl Workspace {
                         }))
                         .child(detail),
                 )
+            })
+            .when_some(reply, |d, n| {
+                let mut buttons = div().flex().gap(px(8.)).mt(px(2.));
+                for (name, yes) in [("Yes  Enter", true), ("Not now  Esc", false)] {
+                    buttons = buttons.child(
+                        div()
+                            .id((name, id))
+                            .px(px(9.))
+                            .h(px(24.))
+                            .rounded(px(5.))
+                            .text_size(px(t.small))
+                            .border_1()
+                            .border_color(rgb(t.strong))
+                            .cursor_pointer()
+                            .when(yes, |v| v.bg(rgb(t.warning)).text_color(rgb(t.ink)))
+                            .child(name)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                if let Some(p) = this.panes.get(&n) {
+                                    p.update(cx, |s, cx| {
+                                        if let Some(v) = &mut s.task
+                                            && v.row_reply()
+                                        {
+                                            v.answer(if yes {
+                                                burl_harness::runner::Command::Approve
+                                            } else {
+                                                burl_harness::runner::Command::No
+                                            });
+                                            cx.emit(PaneEvent::State);
+                                            cx.notify();
+                                        }
+                                    });
+                                }
+                            })),
+                    );
+                }
+                d.child(buttons)
             })
             .when_some(self.moving.get(&id), |v, (start, delta)| {
                 let f = (start.elapsed().as_secs_f32() / 0.12).min(1.);

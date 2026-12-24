@@ -66,13 +66,19 @@ impl Worker {
             let title = self.b.raw(string(s, "title"))?;
             let row = &mut self.sheet.rows[i];
             row.title = title.clone();
-            row.detail = line.clone().unwrap_or_default();
+            if let Some(cmd) = &line {
+                row.detail = cmd.clone();
+            }
             row.risk = risk;
             let ask = s["ask"]
                 .as_str()
                 .filter(|_| !asked && (s["try_first"] != true || n == 1));
-            let must =
-                self.single || risk.admin || risk.network || risk.level >= Level::H || self.undoing;
+            let must = self.single
+                || self.review.contains(&i)
+                || risk.admin
+                || risk.network
+                || risk.level >= Level::H
+                || self.undoing;
             if s["do"] != "pick" && !self.cleaning && (must || ask.is_some()) {
                 let text = if let Some(prompt) = ask {
                     self.b.raw(prompt)?
@@ -178,6 +184,9 @@ impl Worker {
                 } else {
                     value.clone()
                 };
+            }
+            if let Some(goal) = self.goal() {
+                self.sheet.goal = goal;
             }
             if !self.recipe["steps"].is_array() {
                 self.sheet.output = text(&value);

@@ -1,0 +1,851 @@
+use super::*;
+use burl_core::risk::{Level, Risk};
+use burl_harness::runner::{self, Command, Event, Request, Sheet, State};
+use gpui::{FontWeight, Keystroke, svg};
+
+pub struct RunView {
+    pub sheet: Sheet,
+    send: async_channel::Sender<Command>,
+    expanded: bool,
+    editing: bool,
+    review: Vec<usize>,
+    checks: Vec<bool>,
+    cursor: usize,
+}
+impl RunView {
+    pub fn active(&self) -> bool {
+        self.sheet.completed.is_none()
+    }
+    pub fn row_reply(&self) -> bool {
+        self.sheet.question.as_ref().is_some_and(|q| {
+            !q.preview
+                && q.choices.is_empty()
+                && !q.risk.admin
+                && q.risk.level <= Level::C
+                && (q.risk.level == Level::C || q.risk.network)
+        })
+    }
+    pub fn answer(&mut self, reply: Command) {
+        if self.send.try_send(reply).is_ok() {
+            self.sheet.question = None;
+        }
+    }
+    fn accept(&mut self, ctrl: bool) {
+        let Some(q) = self.sheet.question.as_ref() else {
+            return;
+        };
+        let cmd = if q.preview {
+            if self.review.is_empty() {
+                Command::Run
+            } else {
+                Command::Review(self.review.clone())
+            }
+        } else if !q.choices.is_empty() {
+            Command::Pick(
+                self.checks
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, v)| **v)
+                    .map(|(i, _)| i)
+                    .collect(),
+            )
+        } else if q.risk.level == Level::H {
+            if !ctrl {
+                return;
+            }
+            Command::ConfirmHard
+        } else {
+            Command::Approve
+        };
+        self.editing = false;
+        self.answer(cmd);
+    }
+    fn toggle_stop(&mut self, i: usize) {
+        let row = &self.sheet.rows[i];
+        if !row.asks && row.state == State::Pending {
+            if self.review.contains(&i) {
+                self.review.retain(|n| *n != i);
+            } else {
+                self.review.push(i);
+            }
+        }
+    }
+    fn receive(&mut self, sheet: Sheet) {
+        if let Some(q) = &sheet.question {
+            self.checks = q.choices.iter().map(|c| c.checked).collect();
+            self.cursor = 0;
+        }
+        if sheet.completed.is_some() {
+            self.expanded = false;
+        }
+        self.sheet = sheet;
+    }
+    fn rows(&self) -> impl Iterator<Item = &runner::Row> {
+        self.sheet.rows.iter().filter(|r| {
+            self.expanded || !r.hidden && r.state != State::Skipped || r.state == State::Failed
+        })
+    }
+    pub fn height(&self, h: f32) -> f32 {
+        let choices = self.sheet.question.as_ref().map_or(0, |q| q.choices.len());
+        let n = if choices != 0 {
+            choices
+        } else if self.active() || self.expanded {
+            self.rows().count()
+        } else {
+            0
+        };
+        let extra = if self.sheet.output.is_empty() {
+            0.
+        } else {
+            96.
+        };
+        let base = match &self.sheet.question {
+            Some(q) if !q.choices.is_empty() => 260.,
+            Some(q) if !q.preview => 256.,
+            _ if self.active() || self.expanded => 174.,
+            _ => 94.,
+        };
+        (base + n as f32 * 36. + extra).min((h - 12.).max(44.))
+    }
+}
+impl Shell {
+    pub fn find_offer(&self, block: Arc<burl_term::Block>, cx: &mut Context<Self>) {
+        if block.exit == Some(0) {
+            return;
+        }
+        let programs = self.composer.programs.clone();
+        let b = block.clone();
+        let job = cx.background_spawn(async move {
+            if let Some((rule, _)) = burl_core::catalog::route_error(
+                &b.output.text(),
+                b.exit.unwrap_or(-1),
+                std::env::consts::OS,
+            ) {
+                rule["offer"].as_str().map(String::from)
+            } else {
+                (programs.classify(&b.command) == burl_core::InputMode::Hint)
+                    .then(|| "Ask instead".into())
+            }
+        });
+        cx.spawn(async move |this, cx| {
+            let label = job.await;
+            let _ = this.update(cx, |this, cx| {
+                if let Some(entry) = this
+                    .blocks
+                    .entries
+                    .iter_mut()
+                    .find(|e| Arc::ptr_eq(&e.block, &block))
+                {
+                    entry.offer = label;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+    pub fn accept_offer(&mut self, index: usize, w: &mut Window, cx: &mut Context<Self>) {
+        let entry = &self.blocks.entries[index];
+        let Some(offer) = entry.offer.clone() else {
+            return;
+        };
+        let b = entry.block.clone();
+        if offer == "Ask instead" {
+            self.request(b.command.clone(), None, w, cx);
+        } else {
+            self.request(offer, Some(b), w, cx);
+        }
+    }
+    pub fn request(
+        &mut self,
+        line: String,
+        error: Option<Arc<burl_term::Block>>,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.task.as_ref().is_some_and(RunView::active) {
+            return;
+        }
+        let mut req = Request::new(&line, &self.composer.folder);
+        if let Some(b) = error {
+            req.cwd = b.folder.clone().into();
+            req.error = Some((b.output.text(), b.exit.unwrap_or(-1), b.command.clone()));
+        } else {
+            self.composer.set(String::new(), w, cx);
+        }
+        let (send, events) = runner::start(req);
+        self.task = Some(RunView {
+            sheet: Sheet {
+                line,
+                ..Sheet::default()
+            },
+            send,
+            expanded: false,
+            editing: false,
+            review: vec![],
+            checks: vec![],
+            cursor: 0,
+        });
+        cx.emit(PaneEvent::State);
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            while let Ok(event) = events.recv().await {
+                if this
+                    .update(cx, |this, cx| {
+                        let Some(view) = this.task.as_mut() else {
+                            return;
+                        };
+                        match event {
+                            Event::Sheet(sheet) => {
+                                this.composer.message = if sheet.paused {
+                                    Some("You took over. Ctrl . to hand back".into())
+                                } else if sheet.question.is_some() {
+                                    Some("Waiting for you above".into())
+                                } else {
+                                    None
+                                };
+                                view.receive(sheet);
+                                cx.emit(PaneEvent::State);
+                            }
+                            Event::NewTab { command, cwd, path } => {
+                                cx.emit(PaneEvent::Launch(command, cwd, path))
+                            }
+                            Event::Runtime(_) => {
+                                this.composer.message = Some("Runtime selected for this run".into())
+                            }
+                        }
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+    pub fn handle_submit(&mut self, line: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if let Some(cmd) = self.pending_delete.take() {
+            self.composer.set(String::new(), w, cx);
+            if line == "delete" {
+                self.submitting = true;
+                self.session.submit(cmd);
+            }
+            return true;
+        }
+        if line.trim() == "/undo"
+            && let Some(v) = self.task.as_mut()
+            && v.sheet.undo
+        {
+            self.composer.set(String::new(), w, cx);
+            v.answer(Command::Undo);
+            return true;
+        }
+        if line.trim() == "/fix"
+            && let Some(i) = self.blocks.entries.len().checked_sub(1)
+            && self.blocks.entries[i].offer.is_some()
+        {
+            self.composer.set(String::new(), w, cx);
+            self.accept_offer(i, w, cx);
+            return true;
+        }
+        if let Some(task) = &mut self.task
+            && task.active()
+        {
+            if line.is_empty() {
+                task.accept(false);
+            }
+            return true;
+        }
+        if !line.is_empty() {
+            self.task = None;
+        }
+        false
+    }
+    pub fn task_key(&mut self, k: &Keystroke, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        let m = k.modifiers;
+        let ctrl = m.control || cfg!(target_os = "macos") && m.platform;
+        let key = k.key.as_str();
+        if self.pending_delete.is_some() && key == "escape" {
+            self.pending_delete = None;
+            self.composer.set(String::new(), w, cx);
+            return true;
+        }
+        let Some(v) = self.task.as_mut() else {
+            return false;
+        };
+        let empty = self.composer.input.read(cx).value().is_empty();
+        let waiting = v.sheet.question.is_some();
+        if !v.active() {
+            if empty && m.alt && key == "u" && v.sheet.undo {
+                v.answer(Command::Undo);
+            } else if empty && m.alt && key == "v" {
+                v.expanded = !v.expanded;
+            } else if key == "escape" {
+                self.task = None;
+            } else {
+                return false;
+            }
+        } else if empty
+            && waiting
+            && key == "e"
+            && !ctrl
+            && !m.alt
+            && v.sheet.question.as_ref().is_some_and(|q| q.preview)
+        {
+            v.editing = !v.editing;
+        } else if v.editing && matches!(key, "space" | "up" | "down" | "escape") {
+            match key {
+                "up" => v.cursor = v.cursor.saturating_sub(1),
+                "down" => v.cursor = (v.cursor + 1).min(v.sheet.rows.len().saturating_sub(1)),
+                "escape" => v.editing = false,
+                _ => v.toggle_stop(v.cursor),
+            }
+        } else if key == "escape" || ctrl && key == "c" {
+            v.answer(if waiting && key == "escape" {
+                Command::No
+            } else {
+                Command::Cancel
+            });
+        } else if ctrl && key == "." {
+            let _ = v.send.try_send(if v.sheet.paused {
+                Command::Resume
+            } else {
+                Command::Pause
+            });
+        } else if waiting && key == "enter" && !m.shift {
+            if empty {
+                v.accept(ctrl);
+            }
+        } else if empty
+            && waiting
+            && key == "s"
+            && !ctrl
+            && !m.alt
+            && v.sheet.question.as_ref().is_some_and(|q| q.preview)
+        {
+            v.answer(Command::Single);
+        } else if empty && waiting && !v.checks.is_empty() && matches!(key, "space" | "up" | "down")
+        {
+            match key {
+                "up" => v.cursor = v.cursor.saturating_sub(1),
+                "down" => v.cursor = (v.cursor + 1).min(v.checks.len() - 1),
+                _ => v.checks[v.cursor] = !v.checks[v.cursor],
+            }
+        } else if m.alt && key == "v" {
+            v.expanded = !v.expanded;
+        } else {
+            if !waiting && !v.sheet.paused && !ctrl && !m.alt && k.key_char.is_some() {
+                let _ = v.send.try_send(Command::Pause);
+            }
+            return false;
+        }
+        cx.emit(PaneEvent::State);
+        cx.notify();
+        true
+    }
+}
+fn risk_label(r: Risk, t: Theme) -> (String, u32) {
+    let mut label = r.level.label().to_owned();
+    let mut color = match r.level {
+        Level::R => t.faint,
+        Level::C => t.warning,
+        _ => t.hard,
+    };
+    if r.network {
+        if r.level < Level::H {
+            label = "Leaves this machine".into();
+            color = t.leaves;
+        } else {
+            label.push_str(" · network");
+        }
+    }
+    if r.admin {
+        label.push_str(" · needs admin");
+    }
+    (label, color)
+}
+impl RunView {
+    pub fn view(
+        &self,
+        t: Theme,
+        height: f32,
+        width: f32,
+        cx: &Context<Shell>,
+    ) -> impl IntoElement + use<> {
+        let s = &self.sheet;
+        let wide = width >= 720.;
+        let q = s.question.as_ref();
+        let choose = q.is_some_and(|q| !q.choices.is_empty());
+        let button = |label: &'static str, key: &'static str, primary: bool, hard: bool| {
+            div()
+                .id(label)
+                .role(gpui::Role::Button)
+                .aria_label(format!("{label} {key}"))
+                .h(px(28.))
+                .px(px(10.))
+                .rounded(px(6.))
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .border_1()
+                .border_color(rgb(if hard {
+                    t.hard
+                } else if primary {
+                    t.colors.cursor
+                } else {
+                    t.strong
+                }))
+                .when(primary && !hard, |v| {
+                    v.bg(rgb(t.colors.cursor)).text_color(rgb(t.ink))
+                })
+                .when(hard, |v| v.text_color(rgb(t.hard)))
+                .cursor_pointer()
+                .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
+                .child(
+                    div()
+                        .font_family("Lilex")
+                        .text_size(px(t.small))
+                        .text_color(rgb(if primary && !hard { t.ink } else { t.muted }))
+                        .child(key),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let Some(view) = &mut this.task else { return };
+                    match key {
+                        "Alt V" => view.expanded = !view.expanded,
+                        "Alt U" => view.answer(Command::Undo),
+                        "S" => {
+                            view.editing = false;
+                            view.answer(Command::Single)
+                        }
+                        "E" => view.editing = !view.editing,
+                        "Esc" if view.editing => view.editing = false,
+                        "Esc" => view.answer(if view.sheet.question.is_some() {
+                            Command::No
+                        } else {
+                            Command::Cancel
+                        }),
+                        "Ctrl ." => view.answer(Command::Resume),
+                        "Ctrl Enter" => {
+                            this.composer.message = Some("Press Ctrl Enter to confirm".into())
+                        }
+                        _ => view.accept(false),
+                    }
+                    cx.emit(PaneEvent::State);
+                    cx.notify();
+                }))
+        };
+        let mut actions = div().flex().flex_wrap().items_center().gap(px(8.));
+        if s.paused {
+            actions = actions.child(button("Hand back", "Ctrl .", true, false));
+        } else if let Some(q) = q {
+            let hard = q.risk.level == Level::H;
+            let label = if q.preview {
+                "Run, stop where marked"
+            } else if choose {
+                "Use selection"
+            } else if hard {
+                "Confirm"
+            } else {
+                "Yes"
+            };
+            actions = actions.child(button(
+                label,
+                if hard { "Ctrl Enter" } else { "Enter" },
+                true,
+                hard,
+            ));
+            if q.preview {
+                actions = actions
+                    .child(button("One step at a time", "S", false, false))
+                    .child(button(
+                        if self.editing {
+                            "Finish editing"
+                        } else {
+                            "Edit steps"
+                        },
+                        "E",
+                        false,
+                        false,
+                    ));
+            }
+        }
+        if !q.is_some_and(|v| v.preview) {
+            actions = actions.child(button(
+                if self.expanded {
+                    "Hide details"
+                } else {
+                    "Show every step"
+                },
+                "Alt V",
+                false,
+                false,
+            ));
+        }
+        if s.undo {
+            actions = actions.child(button("Put it back", "Alt U", false, false));
+        }
+        if self.active() {
+            actions = actions.child(div().flex_1()).child(button(
+                if self.editing {
+                    "Back"
+                } else if q.is_some_and(|q| !q.preview) {
+                    "No"
+                } else {
+                    "Cancel"
+                },
+                "Esc",
+                false,
+                false,
+            ));
+        }
+        let summary = if self.active() {
+            format!("{} · no model used", s.title)
+        } else {
+            format!(
+                "{} steps in {:.1} s",
+                s.rows.iter().filter(|r| r.state == State::Passed).count(),
+                s.elapsed.as_secs_f32()
+            )
+        };
+        let mut body = div()
+            .id("run-sheet")
+            .w_full()
+            .flex_none()
+            .h(px(height))
+            .overflow_y_scroll()
+            .px(px(if wide { 24. } else { 16. }))
+            .py(px(8.))
+            .font_family("SUSE")
+            .text_size(px(t.font))
+            .text_color(rgb(t.colors.foreground))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .mb(px(8.))
+                    .child(
+                        svg()
+                            .path("ring.svg")
+                            .size(px(16.))
+                            .text_color(rgb(t.colors.cursor)),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .truncate()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(s.line.clone()),
+                    )
+                    .when(wide, |d| {
+                        d.child(
+                            div()
+                                .text_color(rgb(t.faint))
+                                .text_size(px(t.small))
+                                .child(summary),
+                        )
+                    }),
+            );
+        if self.active() || self.expanded {
+            let count = self.rows().count();
+            let stops = self.rows().filter(|r| r.asks).count()
+                + self.review.iter().filter(|i| !s.rows[**i].asks).count();
+            let space = s.free.filter(|_| choose);
+            let estimate = space.map(|free| {
+                let selected: u64 = q
+                    .unwrap()
+                    .choices
+                    .iter()
+                    .zip(&self.checks)
+                    .filter(|(_, c)| **c)
+                    .map(|(v, _)| v.bytes)
+                    .sum();
+                format!(
+                    "About {:.1} GB free after this",
+                    free.saturating_add(selected) as f64 / 1e9
+                )
+            });
+            let mut card = div()
+                .w_full()
+                .rounded(px(8.))
+                .bg(rgb(t.raised))
+                .border_1()
+                .border_color(rgb(t.soft))
+                .overflow_hidden()
+                .child(
+                    div()
+                        .flex()
+                        .px(px(16.))
+                        .items_center()
+                        .gap(px(12.))
+                        .h(px(44.))
+                        .border_b_1()
+                        .border_color(rgb(t.soft))
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if let Some(free) = space {
+                            format!("{:.1} GB free now", free as f64 / 1e9)
+                        } else if choose {
+                            "Choose what to include".to_owned()
+                        } else if count == 1 {
+                            "1 step".to_owned()
+                        } else {
+                            format!("{count} steps")
+                        }))
+                        .child(div().truncate().text_color(rgb(t.muted)).child(if let Some(estimate)=estimate {
+                            estimate
+                        } else if self.editing {
+                            "Click a step or press Space to add a stop. Required checks stay on.".into()
+                        } else if choose {
+                            "Space toggles a row".to_owned()
+                        } else if stops == 0 {
+                            "Runs after your approval".into()
+                        } else if count == 1 {
+                            "Asks first".into()
+                        } else {
+                            format!("Stops for you at {stops} of them")
+                        })),
+                );
+            if let Some(q) = q.filter(|_| choose) {
+                let mut last = "";
+                for (i, item) in q.choices.iter().enumerate() {
+                    if last != item.group {
+                        last = &item.group;
+                        card = card.child(
+                            div()
+                                .px(px(16.))
+                                .pt(px(8.))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(item.group.clone()),
+                        );
+                    }
+                    card = card.child(
+                        div()
+                            .id(("choice", i))
+                            .flex()
+                            .items_center()
+                            .gap(px(12.))
+                            .min_h(px(36.))
+                            .px(px(16.))
+                            .when(i == self.cursor, |d| d.bg(rgb(t.hover)))
+                            .cursor_pointer()
+                            .child(
+                                div()
+                                    .size(px(14.))
+                                    .border_1()
+                                    .border_color(rgb(t.strong))
+                                    .rounded(px(3.))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .when(self.checks[i], |d| {
+                                        d.bg(rgb(t.colors.cursor)).child(
+                                            svg()
+                                                .path("check.svg")
+                                                .size(px(10.))
+                                                .text_color(rgb(t.ink)),
+                                        )
+                                    }),
+                            )
+                            .child(div().flex_1().child(item.label.clone()))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_color(rgb(t.muted))
+                                    .text_size(px(t.small))
+                                    .child(item.detail.clone()),
+                            )
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                if let Some(v) = &mut this.task
+                                    && let Some(checked) = v.checks.get_mut(i)
+                                {
+                                    *checked = !*checked;
+                                    v.cursor = i;
+                                    cx.notify();
+                                }
+                            })),
+                    );
+                }
+            } else {
+                for (i, row) in s.rows.iter().enumerate() {
+                    if !self.editing
+                        && !self.expanded
+                        && (row.hidden || row.state == State::Skipped)
+                        && row.state != State::Failed
+                    {
+                        continue;
+                    }
+                    let asks = row.asks || self.review.contains(&i);
+                    let (label, color) = risk_label(row.risk, t);
+                    let (state, tone) = match row.state {
+                        State::Failed => ("stopped", t.hard),
+                        State::Passed => ("done", t.colors.cursor),
+                        State::Skipped => ("skipped", t.faint),
+                        State::Running => ("now", t.colors.cursor),
+                        State::Pending if asks => ("asks first", t.warning),
+                        _ => ("waiting", t.faint),
+                    };
+                    let glyph = if row.state == State::Passed {
+                        "check.svg"
+                    } else if asks {
+                        "hand.svg"
+                    } else {
+                        "right.svg"
+                    };
+                    card = card.child(
+                        div()
+                            .id(("step", i))
+                            .when(self.editing && self.cursor == i, |v| v.bg(rgb(t.hover)))
+                            .when(
+                                self.editing && !row.asks && row.state == State::Pending,
+                                |v| {
+                                    v.cursor_pointer().on_click(cx.listener(
+                                        move |this, _, _, cx| {
+                                            if let Some(view) = &mut this.task {
+                                                view.toggle_stop(i);
+                                                view.cursor = i;
+                                                cx.notify();
+                                            }
+                                        },
+                                    ))
+                                },
+                            )
+                            .px(px(16.))
+                            .min_h(px(36.))
+                            .py(px(6.))
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .child(svg().path(glyph).size(px(14.)).text_color(rgb(tone)))
+                            .child(div().flex_1().child(row.title.clone()))
+                            .when(wide || self.expanded, |d| {
+                                d.child(
+                                    div()
+                                        .flex_1()
+                                        .text_size(px(t.small))
+                                        .font_family("Lilex")
+                                        .text_color(rgb(t.muted))
+                                        .when(!self.expanded, |v| v.truncate())
+                                        .child(row.detail.clone()),
+                                )
+                            })
+                            .child(
+                                div()
+                                    .w(px(if wide { 158. } else { 96. }))
+                                    .text_size(px(t.small))
+                                    .text_color(rgb(color))
+                                    .flex()
+                                    .gap(px(5.))
+                                    .items_center()
+                                    .when(row.risk.level != Level::R || row.risk.network, |v| {
+                                        let icon = if row.risk.level >= Level::H {
+                                            "warning.svg"
+                                        } else if row.risk.network {
+                                            "network.svg"
+                                        } else {
+                                            "pencil.svg"
+                                        };
+                                        v.child(
+                                            svg().path(icon).size(px(12.)).text_color(rgb(color)),
+                                        )
+                                    })
+                                    .child(label),
+                            )
+                            .when(wide, |v| {
+                                v.child(
+                                    div()
+                                        .w(px(66.))
+                                        .text_right()
+                                        .text_size(px(t.small))
+                                        .text_color(rgb(t.faint))
+                                        .child(state),
+                                )
+                            }),
+                    );
+                }
+            }
+            if let Some(q) = q.filter(|q| !q.preview && !choose) {
+                let (label, color) = risk_label(q.risk, t);
+                card = card.child(
+                    div()
+                        .p(px(14.))
+                        .bg(rgb(t.tint))
+                        .child(div().text_color(rgb(color)).child(label))
+                        .child(
+                            div()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(q.text.clone()),
+                        )
+                        .child(
+                            div()
+                                .font_family("Lilex")
+                                .text_size(px(t.small))
+                                .child(q.target.clone()),
+                        ),
+                );
+            }
+            body = body.child(
+                card.child(
+                    div()
+                        .border_t_1()
+                        .border_color(rgb(t.soft))
+                        .p(px(12.))
+                        .child(actions),
+                ),
+            );
+            if self.active() && !s.goal.is_empty() {
+                let hint = if q.is_some_and(|q| q.risk.level == Level::H) {
+                    "Check the target above. Only Ctrl Enter confirms.".into()
+                } else if choose {
+                    "Use ↑ and ↓ to move. Space toggles a row.".into()
+                } else {
+                    format!("Finished when {}", s.goal)
+                };
+                body = body.child(
+                    div()
+                        .mt(px(8.))
+                        .text_size(px(t.small))
+                        .text_color(rgb(t.muted))
+                        .child(hint),
+                );
+            }
+        } else {
+            body = body.child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(8.))
+                    .items_center()
+                    .when(s.completed == Some(true), |d| {
+                        d.child(
+                            svg()
+                                .path("check.svg")
+                                .size(px(14.))
+                                .text_color(rgb(t.colors.cursor)),
+                        )
+                    })
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_color(rgb(if s.completed == Some(true) {
+                                t.colors.cursor
+                            } else {
+                                t.hard
+                            }))
+                            .child(s.message.clone()),
+                    )
+                    .child(actions),
+            );
+        }
+        if self.expanded && s.completed.is_some() {
+            body = body.child(s.message.clone());
+        }
+        if !s.output.is_empty() {
+            body = body.child(
+                div()
+                    .text_color(rgb(t.muted))
+                    .font_family("Lilex")
+                    .child(s.output.clone()),
+            );
+        }
+        body
+    }
+}

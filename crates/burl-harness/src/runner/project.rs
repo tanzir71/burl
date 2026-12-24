@@ -182,6 +182,11 @@ impl Worker {
             .collect::<Vec<_>>();
         let yes = |v: bool| if v { "yes" } else { "no" };
         let mut info = json!({"env":yes(env.is_file()),"env_example":yes(sample.is_file()),"env_missing":missing,"runtime_ok":"yes"});
+        let mut files = vec![string(route, "file")];
+        if sample.is_file() {
+            files.push(".env.example");
+        }
+        info["files"] = json!(files);
         let mut target = [
             (".nvmrc", "node"),
             (".node-version", "node"),

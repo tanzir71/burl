@@ -52,6 +52,10 @@ impl Shell {
         match event {
             InputEvent::Change => {
                 self.composer.changed();
+                if self.pending_delete.is_some() {
+                    self.composer.message =
+                        Some("Protected target. Type delete to continue or press Esc.".into());
+                }
                 self.blocks.selection = None;
                 if let Some((i, _)) = self.composer.filter {
                     self.blocks.entries[i].filter(&self.composer.input.read(cx).value());
@@ -65,12 +69,13 @@ impl Shell {
                     self.composer.message = Some("Wait for the program or use Ctrl .".into());
                 } else if !self.submitting {
                     let line = self.composer.input.read(cx).value();
+                    if self.handle_submit(&line, w, cx) {
+                        return;
+                    }
                     match self.composer.mode(&line) {
                         InputMode::Empty => {}
-                        InputMode::Slash | InputMode::Request => {
-                            self.composer.message = Some(
-                                "Requests are not available yet. Ctrl I runs as typed.".into(),
-                            );
+                        InputMode::Request | InputMode::Slash => {
+                            self.request(line.to_string(), None, w, cx)
                         }
                         _ => self.submit(line.to_string(), cx),
                     }
@@ -81,14 +86,30 @@ impl Shell {
         }
         cx.notify();
     }
-    fn submit(&mut self, cmd: String, cx: &mut Context<Self>) {
+    pub fn submit(&mut self, cmd: String, cx: &mut Context<Self>) {
         if self.starting {
             self.queued = Some(cmd);
             return;
         }
         if self.running.is_none() && self.hooked && !self.submitting && !cmd.trim().is_empty() {
             self.submitting = true;
-            self.session.submit(cmd);
+            let cwd = self.composer.folder.clone();
+            let job = cx.background_spawn(async move {
+                let warning = burl_harness::runner::typed_warning(&cmd, &cwd);
+                (cmd, warning)
+            });
+            cx.spawn(async move|this,cx|{
+                let (cmd,warning)=job.await;
+                let _=this.update(cx,|this,cx|{
+                    if warning{
+                        this.pending_delete=Some(cmd);
+                        this.submitting=false;
+                        this.composer.message=Some("Protected target. Replace the command with delete to continue or press Esc.".into());
+                    }else{this.session.submit(cmd);}
+                    cx.emit(super::PaneEvent::View);
+                    cx.notify();
+                });
+            }).detach();
             cx.notify();
         }
     }
@@ -116,6 +137,7 @@ impl Shell {
         self.blocks.current = Some(i);
         let entry = &self.blocks.entries[i];
         match action {
+            Action::Offer => self.accept_offer(i, w, cx),
             Action::Copy => {
                 let text = entry.copy();
                 cx.write_to_clipboard(ClipboardItem::new_string(if text.is_empty() {
@@ -199,6 +221,9 @@ impl Shell {
         let m = k.modifiers;
         let ctrl = m.control || cfg!(target_os = "macos") && m.platform;
         let key = k.key.as_str();
+        if self.task_key(k, w, cx) {
+            return true;
+        }
         if ctrl && key == "." && self.running.is_some() {
             self.direct = !self.direct;
             self.composer.message = None;
@@ -250,6 +275,7 @@ impl Shell {
             }
             if m.alt && !ctrl && !self.blocks.entries.is_empty() {
                 let action = match key {
+                    "a" => Action::Offer,
                     "c" => Action::Copy,
                     "r" => Action::Again,
                     "b" => Action::Bookmark,

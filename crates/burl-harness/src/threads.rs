@@ -301,6 +301,7 @@ impl Book {
         } else {
             t.archived = Some(now().max(last.saturating_add(1)));
             t.stopped = None;
+            t.question = None;
             for pane in &mut t.panes {
                 pane.running = None;
             }
