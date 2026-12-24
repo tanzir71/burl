@@ -139,6 +139,79 @@
     <nav class="featured ui-body" aria-label="Featured skills">@featured@</nav>
   </div>
 </div></section>
+<section class="feature habit"><div class="wrap">
+  <div><h2 class="site-headline">It learns how you work, and shows you why</h2>
+    <p class="desktop">Change npm to pnpm a few times and the <a href="docs/settings/">source build</a> starts with pnpm. A habit lists the edits that taught it and never skips a question.</p>
+  </div>
+  <div class="learning ui-body">
+    <div class="evidence">
+      <div><strong>Use pnpm for packages</strong><small class="desktop">plotlume</small><small class="phone">0.83</small></div>
+      <div><code>npm install</code><code>pnpm install</code><small class="desktop">18 Dec</small></div>
+      <div><code>npm i zod</code><code>pnpm add zod</code><small class="desktop">19 Dec</small></div>
+      <div class="desktop"><code>npm run dev</code><code>pnpm dev</code><small>19 Dec</small></div>
+      <div><code>npm test</code><code>pnpm test</code><small class="desktop">Today</small></div>
+      <small class="desktop">@icon:files@ .burl/taste/packages.md</small>
+    </div>
+    <div class="confidence desktop">
+      <div><strong>How sure it is</strong><small>0.83</small></div>
+      <svg viewBox="0 0 330 178" role="img" aria-label="After four successful edits the score reaches 0.83. Burl applies a preference after four votes and a score of at least 0.8.">
+        <path d="M32 18H330 M32 70H330 M32 96H330 M32 122H330" stroke="var(--line-soft)"/>
+        <path d="M32 44H330" stroke="var(--accent-glass)"/>
+        <g fill="var(--text-faint)" text-anchor="middle">
+          <text x="12" y="22">0.9</text><text x="12" y="48" fill="var(--accent-glass)">0.8</text>
+          <text x="12" y="74">0.7</text><text x="12" y="100">0.6</text><text x="12" y="126">0.5</text>
+          <text x="40" y="169">none</text><text x="106" y="169">1</text><text x="172" y="169">2</text><text x="238" y="169">3</text><text x="304" y="169">4</text>
+        </g>
+        <text x="36" y="37" fill="var(--accent-glass)">used from here</text>
+        <g stroke="currentColor" stroke-width="1.5" fill="var(--bg-raised)">
+          <path fill="none" d="M40 122L106 78.7 172 57 238 44 304 35.3"/>
+          <circle cx="40" cy="122" r="2.8"/><circle cx="106" cy="78.7" r="2.8"/><circle cx="172" cy="57" r="2.8"/><circle cx="238" cy="44" r="2.8"/>
+        </g>
+        <circle cx="304" cy="35.3" r="3.4" fill="var(--accent-glass)"/>
+      </svg>
+    </div>
+  </div>
+</div></section>
+<section class="feature habit"><div class="wrap">
+  <div><h2 class="site-headline">The same taste on every computer</h2>
+    <p>The <a href="docs/settings/">source build</a> can sync habits and skills through your private GitHub repo.<span class="desktop"> Review the files before the first push and whenever a file is new.</span></p>
+  </div>
+  <div class="sync-map ui-body">
+    <div class="devices desktop">
+      <div>@icon:terminal-window@<div><strong>Work PC</strong><small>2 to send</small></div></div>
+      <div>@icon:terminal-window@<div><strong>MacBook</strong><small>1 to fetch</small></div></div>
+      <div>@icon:terminal-window@<div><strong>Ubuntu on WSL</strong><small>Up to date</small></div></div>
+    </div>
+    <svg class="desktop links-map" aria-hidden="true" viewBox="0 0 188 270" preserveAspectRatio="none">
+      <g stroke="currentColor" fill="none" stroke-width="1.25">
+        <path d="M0 31C90 31 88 135 188 135M0 135H188"/>
+        <path d="M0 239C90 239 88 135 180 135" stroke="var(--line-strong)" stroke-dasharray="3 4"/>
+        <circle cx="0" cy="31" r="2.5" fill="var(--bg-raised)"/><circle cx="0" cy="135" r="2.5" fill="var(--bg-raised)"/>
+        <circle cx="0" cy="239" r="2.5" fill="var(--bg-raised)" stroke="var(--line-strong)"/>
+      </g>
+      <circle cx="180" cy="135" r="4" fill="currentColor"/>
+      <g fill="currentColor" stroke="var(--bg-window)" stroke-width="9" paint-order="stroke">
+        <text x="52" y="56">2 habits</text><text x="52" y="139">1 skill</text>
+      </g>
+    </svg>
+    <div class="repo">
+      <div>@icon:github-logo@ <code>you/burl-sync</code><small><span class="desktop">@icon:lock-simple@</span> Private</small></div>
+      <pre class="desktop">taste/
+  packages.md   9 lines
+  git.md        6 lines
+skills/
+  ship-ingle/
+    SKILL.md
+    steps.toml
+  morning/
+computers.md</pre>
+      <div class="desktop">Plain files. Other agents can read the skills too.</div>
+      <div class="phone">Work PC <small>2 to send</small></div>
+      <div class="phone">MacBook <small>1 to fetch</small></div>
+      <div class="phone">Ubuntu on WSL <small>Up to date</small></div>
+    </div>
+  </div>
+</div></section>
 <section class="feature machine"><div class="wrap">
   <div><h2 class="site-headline">Your machine first</h2>
     <p class="desktop">The <a href="docs/models/">source build</a> finds Ollama, LM Studio and llama.cpp on your computer. OpenRouter is for the odd step that needs more.</p>

@@ -131,3 +131,45 @@
   .guarantees > div + div { padding-bottom: 12px }
   .guarantees > div:last-child { padding-bottom: 0 }
 }
+.habit p a { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
+.learning { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 284px }
+.learning > div, .repo, .devices > div { background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-sheet) }
+.learning > div { padding: 20px }
+.learning > div > div, .repo > div, .devices > div { display: flex; align-items: center; gap: 10px }
+.learning small, .repo small { margin-left: auto }
+.learning .phone, .confidence small { color: var(--accent-glass) }
+.learning > div > div:first-child { min-height: 22px; margin-bottom: 16px }
+.evidence > div + div { border-top: 1px solid var(--line-soft); height: 35px }
+.evidence code, .repo code, .repo pre { font-size: 12px; line-height: 18px }
+.evidence code:first-child { flex-basis: 33%; color: var(--text-faint) }
+.evidence > small { display: flex; align-items: center; gap: 6px; margin-top: 14px; color: var(--text-muted) }
+.evidence svg, .repo small svg { width: 12px; height: 12px }
+.confidence svg, .links-map { display: block; width: 100%; font-size: 12px }
+.confidence svg { height: auto; margin-top: 28px }
+.sync-map { display: grid; grid-template-columns: 28.4% 24.8% 46.8%; align-items: center; min-height: 300px }
+.devices { height: 260px; display: flex; flex-direction: column; justify-content: space-between }
+.devices > div { height: 52px; padding: 0 14px; border-radius: var(--radius-control); border-color: var(--line-strong); font-size: 13px }
+.devices svg { color: var(--text-muted) }
+.devices small { display: block }
+.links-map { height: 270px; color: var(--accent-glass); overflow: visible }
+.repo { border-color: var(--line-strong) }
+.repo > div { height: 41px; padding: 0 16px }
+.repo > div.desktop { font-size: 12px; height: 37px; color: var(--text-muted) }
+.repo > * + * { border-top: 1px solid var(--line-soft) }
+.repo pre { padding: 14px 16px; color: var(--text-muted) }
+.repo small { display: flex; align-items: center; gap: 6px }
+@media (min-width: 900px) and (max-width: 1110px) {
+  .learning > div { padding: 14px }
+  .learning > div > div { gap: 6px }
+  .evidence code:first-child { flex-basis: 36% }
+  .devices > div { padding: 0 9px }
+}
+@media (max-width: 899px) {
+  .learning, .sync-map { display: block; min-height: 0 }
+  .learning > div { padding: 15px 16px }
+  .learning > div > div:first-child { margin-bottom: 13px }
+  .evidence code:first-child { flex-basis: 35% }
+  .repo { border-color: var(--line-soft) }
+  .repo > .phone { width: 100%; height: 39px }
+  .devices { display: none }
+}
