@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M5 passed the agreed installation check. Publication and the live download check are next.
+**Now:** M5 is complete. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) is available for Windows x64. Next is M6, local models.
 
 ## M0. Repo and landing page
 
@@ -92,13 +92,13 @@ Read: `03-interface.md`, screens 01, 03, 14 and 15, `08-site-and-releases.md`.
 - [x] Slash menu, palette, first run, settings, light mode, the Skills screen
 - [x] A request that needs a model says so, with one button
 - [x] Installer, checksums, `latest.json`, update notice
-- [ ] The site shows what works, and the Windows button downloads the file
+- [x] The site shows what works, and the Windows button downloads the file
 
 Check: install it on a computer that never had it. Publish 0.1.
 
 **2026-12-24** — The workspace, Clippy and 11 native render checks passed. The learning switches only save preferences. The homepage now shows threads and skills, with counts from the catalogue.
 The first per-user installation on this development PC passed checksum, registration, fresh profile, PowerShell launch, normal exit and uninstall checks. The user accepted this isolated test in place of a separate Windows machine. This PC had run development builds.
-The local download preview passed desktop and mobile checks. Publication, the live Windows download and the M5 push are pending.
+Published the unsigned per-user installer, SHA256SUMS and latest.json. All three public downloads matched the tested files. The hero, layers, threads and chains align with the desktop and phone Figma frames. Model, taste and sync sections await those features.
 
 ## M6. Local models
 

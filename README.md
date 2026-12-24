@@ -2,7 +2,7 @@
 
 A native terminal with threads, slash commands and a harness built for small models on your own machine. Type a command, or say what you want.
 
-**Status** — In development. [Preview the design](https://tanzir71.github.io/burl/) or follow [the roadmap](ROADMAP.md). There is no installer yet.
+[Download Burl for Windows x64](https://github.com/tanzir71/burl/releases/latest/download/burl-setup.exe). The installer is unsigned. [Check the SHA-256](https://tanzir71.github.io/burl/docs/signing/) before opening it. [Explore the terminal](https://tanzir71.github.io/burl/) or follow [the roadmap](ROADMAP.md).
 
 ## Build from source
 
