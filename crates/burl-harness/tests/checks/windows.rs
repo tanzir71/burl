@@ -397,3 +397,131 @@ fn projects() {
         temp.close().unwrap();
     }
 }
+
+/// Both Git transports stay local. Real Git builds and pushes two commits.
+/// The fixture answers gh's API calls and serves the checked commit on loopback.
+#[test]
+#[ignore = "simulates the Pages API, using a local git transport and HTTP server"]
+fn pages_round_trip() {
+    if std::env::var_os("BURL_TEST_PAGES").is_none() {
+        let root = tempfile::tempdir().unwrap();
+        let bin = root.path().join("bin");
+        fs::create_dir(&bin).unwrap();
+        let dir = root.path().join("site");
+        fs::create_dir(&dir).unwrap();
+        repo(&dir);
+        remote(&dir);
+        fs::write(
+            dir.join("transport"),
+            r#"case "$*" in
+  *git-upload-pack*) exec git upload-pack ../hub.git ;;
+  *git-receive-pack*) exec git receive-pack ../hub.git ;;
+  *) exit 2 ;;
+esac
+"#,
+        )
+        .unwrap();
+        fs::write(bin.join("gh.ps1"), r#"
+$endpoint = 'repos/burl-fixture/hub/pages'
+if ($args[0] -ne 'api') { throw 'Unexpected command' }
+if ($args[1] -eq "$endpoint/builds/latest") {
+    $sha = git --git-dir=../hub.git rev-parse gh-pages
+    @{status='built';commit=$sha} | ConvertTo-Json -Compress
+} elseif ($args -contains $endpoint) {
+    if ($args -contains 'POST') {
+        if ($args -notcontains 'source[branch]=gh-pages' -or $args -notcontains 'source[path]=/') { throw 'Unexpected Pages source' }
+        Set-Content -LiteralPath enabled -Value 1
+    }
+    if (!(Test-Path enabled)) { throw '404' }
+    @{html_url=$env:BURL_TEST_PAGES} | ConvertTo-Json -Compress
+} else { throw 'Unexpected API path' }
+"#).unwrap();
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/hub/", server.local_addr().unwrap());
+        let paths = std::env::var_os("PATH").unwrap();
+        let path = std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&paths)))
+            .unwrap();
+        let mut child = Process::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "windows::pages_round_trip",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("PATH", path)
+            .env("BURL_TEST_PAGES", &url)
+            .env("GIT_SSH_COMMAND", "sh ./transport")
+            .env("GIT_SSH_VARIANT", "simple")
+            .env("GIT_ALLOW_PROTOCOL", "ssh:file")
+            .env("GIT_CONFIG_GLOBAL", root.path().join("global.config"))
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GH_CONFIG_DIR", root.path().join("gh-config"))
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN")
+            .current_dir(&dir)
+            .spawn()
+            .unwrap();
+        server.set_nonblocking(true).unwrap();
+        let start = Instant::now();
+        let mut served = Vec::new();
+        while child.try_wait().unwrap().is_none() {
+            assert!(start.elapsed() < Duration::from_secs(120));
+            let Ok((mut socket, _)) = server.accept() else {
+                thread::sleep(Duration::from_millis(20));
+                continue;
+            };
+            let mut buf = [0; 4096];
+            let n = socket.read(&mut buf).unwrap();
+            assert!(buf[..n].starts_with(b"GET /hub/ "));
+            let body = git(
+                &root.path().join("hub.git"),
+                &["show", "gh-pages:index.html"],
+            );
+            write!(
+                socket,
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+            served.push(body);
+        }
+        assert!(child.wait().unwrap().success());
+        assert_eq!(served, ["one", "two"]);
+        root.close().unwrap();
+        return;
+    }
+    let dir = std::env::current_dir().unwrap();
+    assert!(dir.starts_with(std::env::temp_dir()));
+    assert_eq!(std::env::var("GIT_SSH_COMMAND").unwrap(), "sh ./transport");
+    let probe = Process::new("pwsh")
+        .args(["-NoProfile", "-Command", "(Get-Command gh).Source"])
+        .output()
+        .unwrap();
+    let gh = dir.parent().unwrap().join("bin/gh.ps1");
+    assert_eq!(Path::new(String::from_utf8_lossy(&probe.stdout).trim()), gh);
+    git(
+        &dir,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "git@github.com:burl-fixture/hub.git",
+        ],
+    );
+    fs::create_dir(dir.join("dist")).unwrap();
+    for version in ["one", "two"] {
+        fs::write(dir.join("dist/index.html"), version).unwrap();
+        let result = drive(
+            Request::new("publish this site to pages", &dir),
+            |_| true,
+            version == "two",
+        );
+        assert_eq!(result.completed, Some(true), "{result:?}");
+        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
+        assert_eq!(git(&dir, &["branch", "--show-current"]), "main");
+    }
+    assert_eq!(
+        git(&dir.join("../hub.git"), &["show", "gh-pages:index.html"]),
+        "one"
+    );
+}

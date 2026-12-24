@@ -126,6 +126,7 @@ impl Worker {
         ensure!(!choices.is_empty(), "{}", string(s, "if_none"));
         let picked = self
             .ask(Question {
+                input: false,
                 text: text(&s["title"]),
                 target: String::new(),
                 choices,
@@ -315,6 +316,7 @@ impl Worker {
             self.ready()?;
             if let Some(q) = c.data["ask"].as_str() {
                 let prompt = Question {
+                    input: false,
                     text: self.b.raw(q)?,
                     target: c.target.clone(),
                     risk: Risk::declared(s),

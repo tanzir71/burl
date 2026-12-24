@@ -34,6 +34,9 @@ impl RunView {
         let Some(q) = self.sheet.question.as_ref() else {
             return;
         };
+        if q.input {
+            return;
+        }
         let cmd = if q.preview {
             if self.review.is_empty() {
                 Command::Run
@@ -82,7 +85,10 @@ impl RunView {
     }
     fn rows(&self) -> impl Iterator<Item = &runner::Row> {
         self.sheet.rows.iter().filter(|r| {
-            self.expanded || !r.hidden && r.state != State::Skipped || r.state == State::Failed
+            self.expanded
+                || self.editing
+                || !r.hidden && r.state != State::Skipped
+                || r.state == State::Failed
         })
     }
     pub fn height(&self, h: f32) -> f32 {
@@ -225,6 +231,15 @@ impl Shell {
         .detach();
     }
     pub fn handle_submit(&mut self, line: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if let Some(v) = self.task.as_mut()
+            && v.sheet.question.as_ref().is_some_and(|q| q.input)
+        {
+            if !line.trim().is_empty() {
+                v.answer(Command::Fill(line.to_owned()));
+                self.composer.set(String::new(), w, cx);
+            }
+            return true;
+        }
         if let Some(cmd) = self.pending_delete.take() {
             self.composer.set(String::new(), w, cx);
             if line == "delete" {
@@ -276,6 +291,9 @@ impl Shell {
         };
         let empty = self.composer.input.read(cx).value().is_empty();
         let waiting = v.sheet.question.is_some();
+        if key == "enter" && v.sheet.question.as_ref().is_some_and(|q| q.input) {
+            return false;
+        }
         if !v.active() {
             if empty && m.alt && key == "u" && v.sheet.undo {
                 v.answer(Command::Undo);
@@ -409,7 +427,18 @@ impl RunView {
                         .text_color(rgb(if primary && !hard { t.ink } else { t.muted }))
                         .child(key),
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, w, cx| {
+                    if key == "Enter"
+                        && this
+                            .task
+                            .as_ref()
+                            .and_then(|v| v.sheet.question.as_ref())
+                            .is_some_and(|q| q.input)
+                    {
+                        let value = this.composer.input.read(cx).value();
+                        this.handle_submit(&value, w, cx);
+                        return;
+                    }
                     let Some(view) = &mut this.task else { return };
                     match key {
                         "Alt V" => view.expanded = !view.expanded,
@@ -440,7 +469,9 @@ impl RunView {
             actions = actions.child(button("Hand back", "Ctrl .", true, false));
         } else if let Some(q) = q {
             let hard = q.risk.level == Level::H;
-            let label = if q.preview {
+            let label = if q.input {
+                "Continue"
+            } else if q.preview {
                 "Run, stop where marked"
             } else if choose {
                 "Use selection"
@@ -549,6 +580,7 @@ impl RunView {
             );
         if self.active() || self.expanded {
             let count = self.rows().count();
+            let input = q.is_some_and(|q| q.input);
             let stops = self.rows().filter(|r| r.asks).count()
                 + self.review.iter().filter(|i| !s.rows[**i].asks).count();
             let space = s.free.filter(|_| choose);
@@ -582,7 +614,9 @@ impl RunView {
                         .h(px(44.))
                         .border_b_1()
                         .border_color(rgb(t.soft))
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if let Some(free) = space {
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if input {
+                            "One detail needed".into()
+                        } else if let Some(free) = space {
                             format!("{:.1} GB free now", free as f64 / 1e9)
                         } else if choose {
                             "Choose what to include".to_owned()
@@ -591,10 +625,13 @@ impl RunView {
                         } else {
                             format!("{count} steps")
                         }))
-                        .child(div().truncate().text_color(rgb(t.muted)).child(if let Some(estimate)=estimate {
+                        .child(div().truncate().text_color(rgb(t.muted)).child(if input {
+                            "Type your answer below".into()
+                        } else if let Some(estimate) = estimate {
                             estimate
                         } else if self.editing {
-                            "Click a step or press Space to add a stop. Required checks stay on.".into()
+                            "Click a step or press Space to add a stop. Required checks stay on."
+                                .into()
                         } else if choose {
                             "Space toggles a row".to_owned()
                         } else if stops == 0 {

@@ -104,6 +104,7 @@ impl Worker {
                     target = self.selected_targets();
                 }
                 let q = Question {
+                    input: false,
                     text,
                     target,
                     risk,

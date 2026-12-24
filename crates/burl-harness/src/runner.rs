@@ -53,6 +53,7 @@ impl Request {
 #[derive(Debug)]
 pub enum Command {
     Run,
+    Fill(String),
     Review(Vec<usize>),
     Single,
     Approve,
@@ -74,6 +75,7 @@ pub struct Choice {
 }
 #[derive(Clone, Debug)]
 pub struct Question {
+    pub input: bool,
     pub text: String,
     pub risk: Risk,
     pub target: String,
@@ -205,6 +207,35 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
     for (key, s) in recipe["slots"].as_object().into_iter().flatten() {
         if slots[key].is_null() && !s["default"].is_null() {
             slots[key] = s["default"].clone();
+        }
+        if slots[key].is_null()
+            && s["optional"] != true
+            && let Some(prompt) = s["ask"].as_str()
+        {
+            let question = Question {
+                input: true,
+                text: prompt.into(),
+                preview: false,
+                choices: vec![],
+                target: String::new(),
+                risk: Risk::default(),
+            };
+            events.try_send(Event::Sheet(Sheet {
+                title: text(&recipe["title"]),
+                line: req.line.clone(),
+                question: Some(question),
+                ..Sheet::default()
+            }))?;
+            loop {
+                match commands.recv_blocking()? {
+                    Command::Fill(value) if !value.trim().is_empty() => {
+                        slots[key] = value.trim().into();
+                        break;
+                    }
+                    Command::No | Command::Cancel => bail!("Stopped"),
+                    _ => {}
+                }
+            }
         }
         if s["type"] == "port" && !slots[key].is_null() {
             ensure!(
@@ -485,6 +516,7 @@ impl Worker {
             .goal()
             .unwrap_or_else(|| "Every command exits successfully".into());
         let preview = Question {
+            input: false,
             text: "Run, stop where marked".into(),
             risk: Risk::default(),
             target: String::new(),

@@ -157,13 +157,30 @@ fn undo_commit() {
     let no = drive(req.clone(), |q| q.preview, false);
     assert_eq!(no.completed, Some(false));
     assert_eq!(git(&dir, &["rev-parse", "HEAD"]), old);
-    let yes = drive(req, |_| true, false);
+    let yes = drive(req.clone(), |_| true, false);
     assert_eq!(yes.completed, Some(true), "{yes:?}");
     assert_eq!(git(&dir, &["rev-parse", "HEAD~1"]), old);
     assert_eq!(
         git(&dir, &["rev-parse", "HEAD"]),
         git(&dir, &["rev-parse", "origin/main"])
     );
+
+    // A declined optional push leaves the successful reversal local.
+    git(&dir, &["switch", "-c", "topic"]);
+    fs::write(dir.join("topic.txt"), "content").unwrap();
+    git(&dir, &["add", "topic.txt"]);
+    git(&dir, &["commit", "-qm", "topic"]);
+    git(&dir, &["switch", "main"]);
+    git(&dir, &["merge", "--no-ff", "-m", "merge topic", "topic"]);
+    git(&dir, &["push"]);
+    let merge = git(&dir, &["rev-parse", "HEAD"]);
+    let declined = drive(req.clone(), |q| !q.text.contains("is a merge"), false);
+    assert_eq!(declined.completed, Some(false));
+    assert_eq!(git(&dir, &["rev-parse", "HEAD"]), merge);
+    let reverted = drive(req, |q| !q.text.starts_with("Push the reversal"), false);
+    assert_eq!(reverted.completed, Some(true), "{reverted:?}");
+    assert!(!dir.join("topic.txt").exists());
+    assert_eq!(git(&dir, &["rev-parse", "origin/main"]), merge);
 }
 
 #[test]
@@ -218,6 +235,15 @@ fn tidy_branches() {
     git(&dir, &["branch", "finished", "HEAD~1"]);
     let sha = git(&dir, &["rev-parse", "finished"]);
     let req = Request::new("tidy branches", &dir);
+    for decline in ["fetch", "pick"] {
+        let no = drive(
+            req.clone(),
+            |q| q.preview || (decline == "pick" && q.choices.is_empty()),
+            false,
+        );
+        assert_eq!(no.completed, Some(false));
+        assert_eq!(git(&dir, &["rev-parse", "finished"]), sha);
+    }
     let no = drive(req.clone(), |q| !q.text.starts_with("Delete"), false);
     assert_eq!(no.completed, Some(false));
     assert_eq!(git(&dir, &["rev-parse", "finished"]), sha);
@@ -373,6 +399,37 @@ fn cleanup_disposable() {
                 assert_eq!(passed, allow);
                 break;
             }
+        }
+    }
+}
+
+#[test]
+fn missing_port_is_never_guessed() {
+    let dir = tempfile::tempdir().unwrap();
+    for input in ["65536", "3000; echo injected", "3000", ""] {
+        let mut req = Request::new("Free it and start again", dir.path());
+        req.error = Some(("EADDRINUSE".into(), 1, "npm run dev".into()));
+        let (send, events) = start(req);
+        let Event::Sheet(first) = events.recv_blocking().unwrap() else {
+            panic!()
+        };
+        assert!(first.question.unwrap().input);
+        send.try_send(if input.is_empty() {
+            Command::No
+        } else {
+            Command::Fill(input.into())
+        })
+        .unwrap();
+        let Event::Sheet(sheet) = events.recv_blocking().unwrap() else {
+            panic!()
+        };
+        if input == "3000" {
+            assert!(sheet.question.unwrap().preview);
+            assert!(sheet.rows[0].detail.contains("3000"));
+            send.try_send(Command::No).unwrap();
+        } else {
+            assert_eq!(sheet.completed, Some(false));
+            assert!(sheet.rows.is_empty());
         }
     }
 }
