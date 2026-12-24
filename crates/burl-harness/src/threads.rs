@@ -206,6 +206,8 @@ pub struct Book {
     pub list: Vec<Thread>,
     pub active: Id,
     pub hide_list: bool,
+    #[serde(default)]
+    pub zoom_steps: i8,
     pub running_open: bool,
     pub done_open: bool,
     next: Id,
@@ -289,11 +291,15 @@ impl Book {
     }
     pub fn away(&mut self, id: Id, until: Option<u64>) {
         let folder = self.thread(id).focused().folder.clone();
+        let last = self
+            .last_archived()
+            .and_then(|n| self.thread(n).archived)
+            .unwrap_or_default();
         let t = self.thread_mut(id);
         if let Some(until) = until {
             t.snooze = until;
         } else {
-            t.archived = Some(now());
+            t.archived = Some(now().max(last.saturating_add(1)));
             t.stopped = None;
             for pane in &mut t.panes {
                 pane.running = None;
@@ -356,6 +362,26 @@ mod tests {
         t.question = Some("allow?".into());
         assert_eq!(b.order("first"), [5]);
         assert!(b.order("").contains(&5));
+    }
+    #[test]
+    fn pinned_idle_threads_and_quick_archive() {
+        let mut b = Book::default();
+        for i in 0..5 {
+            let id = b.new_thread(format!("project-{i}"));
+            b.thread_mut(id).updated = now() - 8 * 86400;
+        }
+        b.thread_mut(2).pinned = true;
+        b.thread_mut(3).panes[0].running = Some("server".into());
+        b.thread_mut(4).stopped = Some("exit 1".into());
+        b.archive_idle();
+        assert_eq!(b.visible(), [4, 2, 5, 3]);
+        b.away(5, None);
+        b.away(2, None);
+        assert_eq!(b.last_archived(), Some(2));
+        assert_eq!(b.order("PROJECT-1"), [2]);
+        b.open(2);
+        assert!(b.current().pinned);
+        assert_eq!(b.last_archived(), Some(5));
     }
     #[test]
     fn navigate_nested_splits() {

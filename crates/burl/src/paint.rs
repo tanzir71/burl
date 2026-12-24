@@ -166,7 +166,10 @@ pub fn paint(frame: &Frame, l: Layout, t: Theme, window: &mut Window, cx: &mut A
         let y = (track - height) * (1. - frame.offset as f32 / frame.history as f32);
         window.paint_quad(fill(
             Bounds::new(
-                point(window.viewport_size().width - px(6.), l.top + y),
+                point(
+                    l.left + l.cell * f32::from(l.size.cols) + px(16.),
+                    l.top + y,
+                ),
                 size(px(3.), height),
             ),
             rgb(t.faint),

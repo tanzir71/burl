@@ -1,7 +1,7 @@
 use burl_term::Palette;
 use gpui::{
-    App, AssetSource, Bounds, FontWeight, SharedString, Window, WindowBounds, WindowControlArea,
-    div, point, prelude::*, px, rgb, size, svg,
+    App, AssetSource, Bounds, SharedString, Window, WindowBounds, WindowControlArea, div, point,
+    prelude::*, px, rgb, size, svg,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -29,8 +29,22 @@ pub struct Theme {
     pub control: f32,
     pub width: f32,
     pub height: f32,
+    pub sunken: u32,
+    pub pane_bg: u32,
+    pub warning: u32,
+    pub sidebar: f32,
+    pub row: f32,
+    pub shelf: f32,
 }
 impl Theme {
+    pub fn zoomed(steps: i8) -> Self {
+        let mut t = Self::load();
+        let scale = 1. + f32::from(steps.clamp(-2, 10)) * 0.1;
+        t.font *= scale;
+        t.small *= scale;
+        t.line *= scale;
+        t
+    }
     pub fn load() -> Self {
         let t: Value = serde_json::from_str(include_str!("../../../assets/tokens.json")).unwrap();
         let parse = |v: &Value| {
@@ -62,6 +76,12 @@ impl Theme {
             control: number(&t["size"]["window_button"]),
             width: number(&t["size"]["window"][0]),
             height: number(&t["size"]["window"][1]),
+            sunken: color("bg/sunken"),
+            pane_bg: color("bg/window"),
+            warning: color("risk/changes"),
+            sidebar: number(&t["size"]["thread_list"]),
+            row: number(&t["size"]["thread_row_width"]),
+            shelf: number(&t["size"]["shelf_row"]),
         }
     }
 }
@@ -71,6 +91,13 @@ impl AssetSource for Icons {
     fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
         let data: &[u8] = match path {
             "mark.svg" => include_bytes!("../../../assets/mark/mark.svg"),
+            "search.svg" => include_bytes!("../../../assets/icons/magnifying-glass.svg"),
+            "sidebar.svg" => include_bytes!("../../../assets/icons/sidebar-simple.svg"),
+            "plus.svg" => include_bytes!("../../../assets/icons/plus.svg"),
+            "columns.svg" => include_bytes!("../../../assets/icons/columns.svg"),
+            "more.svg" => include_bytes!("../../../assets/icons/dots-three.svg"),
+            "right.svg" => include_bytes!("../../../assets/icons/caret-right.svg"),
+            "down.svg" => include_bytes!("../../../assets/icons/caret-down.svg"),
             "minus.svg" => include_bytes!("../../../assets/icons/minus.svg"),
             "square.svg" => include_bytes!("../../../assets/icons/square.svg"),
             "x.svg" => include_bytes!("../../../assets/icons/x.svg"),
@@ -86,6 +113,8 @@ impl AssetSource for Icons {
     }
 }
 
+#[cfg(test)]
+#[allow(dead_code)]
 pub fn title_bar(t: Theme, title: String) -> impl IntoElement {
     let mut bar = div()
         .w_full()
@@ -110,10 +139,13 @@ pub fn title_bar(t: Theme, title: String) -> impl IntoElement {
                 .size(px(20.))
                 .text_color(rgb(t.colors.foreground)),
         )
-        .child(div().font_weight(FontWeight::SEMIBOLD).child("Burl"))
+        .child(div().font_weight(gpui::FontWeight::SEMIBOLD).child("Burl"))
         .child(div().text_color(rgb(t.faint)).child("/"))
         .child(div().text_color(rgb(t.muted)).child(title));
     bar = bar.child(label);
+    controls(bar, t)
+}
+pub fn controls(mut bar: gpui::Div, t: Theme) -> gpui::Div {
     if cfg!(windows) {
         // GPUI maps these hitboxes to HTMINBUTTON, HTMAXBUTTON and HTCLOSE.
         for (icon, area, hover) in [
@@ -211,7 +243,7 @@ impl Placements {
     }
 }
 
-fn storage() -> Option<PathBuf> {
+pub fn storage() -> Option<PathBuf> {
     let env = |key| std::env::var_os(key).map(PathBuf::from);
     let dir = if cfg!(windows) {
         env("LOCALAPPDATA")?.join("Burl")

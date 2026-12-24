@@ -5,6 +5,12 @@ mod editor;
 mod paint;
 mod timeline;
 mod window;
+mod workspace;
+
+use burl_harness::{
+    history::Store,
+    threads::{Area, Pane},
+};
 use burl_term::{
     Frame, Key, Modifiers as TerminalModifiers, Mouse, MouseReporter, Notice, Position, Session,
     Update,
@@ -16,8 +22,19 @@ use gpui::{
 };
 use gpui_platform::application;
 use paint::Layout;
-use std::{borrow::Cow, rc::Rc, sync::mpsc::Sender};
-use window::{Icons, Placement, Theme};
+use std::{borrow::Cow, rc::Rc};
+use std::{cell::Cell, sync::Arc};
+use window::{Icons, Theme};
+
+enum PaneEvent {
+    View,
+    State,
+    Closed,
+    Focus,
+    More,
+    Block(Arc<burl_term::Block>),
+}
+impl gpui::EventEmitter<PaneEvent> for Shell {}
 
 struct Shell {
     focus: FocusHandle,
@@ -29,7 +46,14 @@ struct Shell {
     height: f32,
     submitting: bool,
     revision: u64,
-    _shortcuts: gpui::Subscription,
+    area: Cell<Area>,
+    active: Cell<bool>,
+    visible: Cell<bool>,
+    before: usize,
+    loading: bool,
+    starting: bool,
+    failure: Option<String>,
+    queued: Option<String>,
     session: Session,
     theme: Theme,
     title: String,
@@ -46,44 +70,41 @@ impl Shell {
         window: &mut Window,
         cx: &mut Context<Self>,
         theme: Theme,
-        save: Sender<Placement>,
+        pane: &Pane,
+        programs: Arc<burl_core::Programs>,
     ) -> Self {
         let layout = Layout::new(window, theme);
-        let (session, dirty, notices) = Session::integrated(layout.size, theme.colors);
-        let composer = composer::Composer::new(theme, window, cx);
+        let (session, dirty, notices) =
+            Session::in_folder(layout.size, theme.colors, pane.folder.clone().into());
+        let mut composer = composer::Composer::new(theme, window, cx);
+        composer.programs = programs;
+        composer.folder = pane.folder.clone();
+        composer.repo = pane.branch.clone();
         cx.subscribe_in(&composer.input, window, |this, _, event, w, cx| {
-            this.input_event(event, w, cx)
-        })
-        .detach();
-        let weak = cx.weak_entity();
-        let shortcuts = cx.intercept_keystrokes(move |e, w, cx| {
-            let _ = weak.update(cx, |this, wcx| {
-                if this.focus.contains_focused(w, wcx) && this.shortcut(&e.keystroke, w, wcx) {
-                    w.prevent_default();
-                    wcx.stop_propagation();
-                    wcx.notify();
-                }
-            });
-        });
-        let work = cx.background_spawn(async { composer::installed() });
-        cx.spawn(async move |this, cx| {
-            let programs = work.await;
-            let _ = this.update(cx, |this, cx| {
-                this.composer.programs = programs.into();
-                cx.notify();
-            });
+            this.input_event(event, w, cx);
+            cx.emit(PaneEvent::View);
         })
         .detach();
         let focus = cx.focus_handle();
-        window.focus(&focus, cx);
-        cx.observe_window_bounds(window, move |_, window, cx| {
-            if let Some(state) = Placement::capture(window, cx) {
-                let _ = save.send(state);
-            }
+        cx.spawn_in(window, async move |this, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(5))
+                .await;
+            let _ = this.update_in(cx, |this, w, cx| {
+                if this.starting {
+                    this.starting = false;
+                    this.direct = true;
+                    if this.active.get() {
+                        w.focus(&this.focus, cx);
+                    }
+                    cx.emit(PaneEvent::View);
+                    cx.notify();
+                }
+            });
         })
         .detach();
         cx.observe_window_activation(window, |this, window, _| {
-            if this.frame.modes.focus {
+            if this.active.get() && this.frame.modes.focus {
                 this.session.write(if window.is_window_active() {
                     b"\x1b[I".to_vec()
                 } else {
@@ -94,7 +115,14 @@ impl Shell {
         .detach();
         cx.spawn(async move |this, cx| {
             while dirty.recv().await.is_ok() {
-                if this.update(cx, |_, cx| cx.notify()).is_err() {
+                if this
+                    .update(cx, |this, cx| {
+                        if this.visible.get() {
+                            cx.notify()
+                        }
+                    })
+                    .is_err()
+                {
                     break;
                 }
             }
@@ -106,14 +134,22 @@ impl Shell {
                     .update_in(cx, |this, window, cx| {
                         match notice {
                             Notice::Started(name) => {
-                                this.title = name.trim_end_matches(".exe").to_string()
+                                this.title = name.trim_end_matches(".exe").to_string();
+                                cx.emit(PaneEvent::State);
                             }
-                            Notice::Failed(error) => this.title = error,
+                            Notice::Failed(error) => {
+                                this.failure = Some(error);
+                                this.starting = false;
+                            }
                             Notice::Rejected(error) => {
                                 this.submitting = false;
                                 this.composer.message = Some(error);
                             }
-                            Notice::Prompt(folder) => this.prompt(folder, window, cx),
+                            Notice::Prompt(folder) => {
+                                this.starting = false;
+                                this.prompt(folder, window, cx);
+                                cx.emit(PaneEvent::State);
+                            }
                             Notice::Running(command) => {
                                 this.submitting = false;
                                 this.blocks.selection = None;
@@ -123,17 +159,23 @@ impl Shell {
                                     this.composer.set(String::new(), window, cx);
                                 }
                                 this.direct = this.composer.input.read(cx).value().is_empty();
-                                if this.direct {
+                                if this.direct && this.active.get() {
                                     window.focus(&this.focus, cx);
                                 }
                                 this.running = Some(command);
+                                cx.emit(PaneEvent::State);
                             }
-                            Notice::Finished(block) => this.blocks.push(block),
+                            Notice::Finished(block) => {
+                                this.blocks.push(block.clone());
+                                this.running = None;
+                                cx.emit(PaneEvent::Block(block));
+                            }
                             Notice::Clipboard(text) => {
                                 cx.write_to_clipboard(ClipboardItem::new_string(text))
                             }
-                            Notice::Closed => window.remove_window(),
+                            Notice::Closed => cx.emit(PaneEvent::Closed),
                         }
+                        cx.emit(PaneEvent::View);
                         cx.notify();
                     })
                     .is_err()
@@ -150,15 +192,22 @@ impl Shell {
             submitting: false,
             blocks: timeline::Timeline::default(),
             running: None,
-            direct: true,
+            direct: false,
             height: 0.,
             revision: 0,
-            _shortcuts: shortcuts,
+            area: Cell::default(),
+            active: Cell::new(false),
+            visible: Cell::new(false),
+            before: 0,
+            loading: false,
+            starting: true,
+            failure: None,
+            queued: None,
             session,
             theme,
             layout,
             frame: Rc::default(),
-            title: String::new(),
+            title: if cfg!(windows) { "PowerShell" } else { "Shell" }.into(),
             selecting: false,
             mouse: MouseReporter::default(),
             scroll: 0.,
@@ -173,7 +222,7 @@ impl Shell {
         }
     }
     fn key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        if !self.direct && !self.frame.modes.alternate {
+        if !self.active.get() || !self.direct && !self.frame.modes.alternate {
             return;
         }
         let k = &event.keystroke;
@@ -224,6 +273,7 @@ impl Shell {
     }
 
     fn down(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(PaneEvent::Focus);
         self.direct = true;
         window.focus(&self.focus, cx);
         let (pos, right) = self.layout.hit(e.position);
@@ -343,12 +393,14 @@ fn button(b: MouseButton) -> u8 {
 
 impl Shell {
     fn past_down(&mut self, e: &MouseDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        cx.emit(PaneEvent::Focus);
+        self.direct = false;
         self.composer.focus(w, cx);
         self.blocks.selection = None;
         self.selecting = false;
         if let Some((i, mut p)) = self.blocks.hit(
-            e.position.x.into(),
-            f32::from(e.position.y) - self.theme.bar,
+            f32::from(e.position.x) - self.area.get().x,
+            f32::from(e.position.y) - self.area.get().y,
             self.layout,
             self.height,
         ) {
@@ -379,8 +431,8 @@ impl Shell {
             && e.dragging()
             && let Some((i, a, _)) = self.blocks.selection
             && let Some((j, b)) = self.blocks.hit(
-                e.position.x.into(),
-                f32::from(e.position.y) - self.theme.bar,
+                f32::from(e.position.x) - self.area.get().x,
+                f32::from(e.position.y) - self.area.get().y,
                 self.layout,
                 self.height,
             )
@@ -393,12 +445,18 @@ impl Shell {
 }
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let t = self.theme;
+        let mut t = self.theme;
+        if !self.active.get() && self.visible.get() {
+            t.pane_bg = t.sunken;
+        }
         if let Some(next) = self.session.try_frame() {
             if !next.modes.mouse {
                 self.mouse = MouseReporter::default();
             }
-            if next.modes.alternate && !self.direct {
+            if self.frame.modes.alternate != next.modes.alternate {
+                cx.emit(PaneEvent::View);
+            }
+            if next.modes.alternate && self.active.get() && !self.direct {
                 self.direct = true;
                 window.focus(&self.focus, cx);
             }
@@ -408,22 +466,16 @@ impl Render for Shell {
         }
         let frame = self.frame.clone();
         let full = frame.modes.alternate;
-        let past = self.hooked && self.running.is_none() && !full;
+        let past = (self.hooked || self.starting) && self.running.is_none() && !full;
         let show = self.hooked && !full;
-        let footer = if show {
-            self.composer.height(t, cx)
-        } else {
-            0.
-        };
-        let top = if full { 0. } else { t.bar };
-        self.height = (f32::from(window.viewport_size().height) - top - footer).max(0.);
+        let r = self.area.get();
+        self.height = r.h;
         let mut layout = Layout::new(window, t);
-        let live_header = if show { 40. } else { 0. };
-        layout.top = px(top + live_header + if show { 0. } else { 8. });
-        layout.size.rows = ((window.viewport_size().height - layout.top - px(8. + footer))
-            / layout.line)
-            .floor()
-            .max(1.) as u16;
+        let live_header = if show { 40. } else { 8. };
+        layout.left = px(r.x + 24.);
+        layout.top = px(r.y + live_header);
+        layout.size.cols = ((px(r.w) - px(48.)) / layout.cell).floor().max(2.) as u16;
+        layout.size.rows = ((px(r.h - 8. - live_header)) / layout.line).floor().max(1.) as u16;
         if self.layout.size != layout.size {
             self.session.resize(layout.size);
         }
@@ -448,19 +500,17 @@ impl Render for Shell {
                 .on_mouse_up(button, cx.listener(Self::up))
                 .on_mouse_up_out(button, cx.listener(Self::up));
         }
-        let title = if self.pending_paste.is_some() {
-            "Paste may run commands. Ctrl Enter to paste, Esc to cancel".into()
-        } else {
-            self.title.clone()
-        };
         div()
             .size_full()
+            .overflow_hidden()
             .flex()
             .flex_col()
-            .bg(rgb(t.colors.background))
+            .bg(rgb(t.pane_bg))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
-            .when(!full, |d| d.child(window::title_bar(t, title)))
+            .when_some(self.failure.clone(), |d, error| {
+                d.child(div().px(px(24.)).text_color(rgb(t.hard)).child(error))
+            })
             .when(show && !past, |d| {
                 d.child(
                     div()
@@ -500,6 +550,7 @@ impl Render for Shell {
                                 ScrollDelta::Pixels(p) => p.y.into(),
                             };
                             this.blocks.scroll(dy, this.theme.line, this.height);
+                            this.more(cx);
                             cx.notify();
                         }))
                         .on_mouse_down(MouseButton::Left, cx.listener(Self::past_down))
@@ -508,23 +559,8 @@ impl Render for Shell {
                             MouseButton::Left,
                             cx.listener(|this, _, _, _| this.selecting = false),
                         )
-                        .child(self.blocks.view(
-                            t,
-                            layout,
-                            self.height,
-                            window.viewport_size().width.into(),
-                            handler,
-                        )),
+                        .child(self.blocks.view(t, layout, self.height, r.w, handler)),
                 )
-            })
-            .when(show, |d| {
-                d.child(self.composer.view(
-                    t,
-                    &self.title,
-                    self.running.as_deref().filter(|_| self.direct),
-                    window,
-                    cx,
-                ))
             })
     }
 }
@@ -532,8 +568,25 @@ impl Render for Shell {
 fn main() {
     let theme = Theme::load();
     let (positions, save) = window::persistence();
+    let storage = window::storage()
+        .ok_or_else(|| anyhow::anyhow!("No local storage directory"))
+        .and_then(|path| Store::start(&path.with_file_name("burl.db")));
+    let folder = std::env::current_dir()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
+        if let Ok((store, _, _)) = &storage {
+            let store = store.clone();
+            cx.on_app_quit(move |_| {
+                let done = store.flush();
+                async move {
+                    let _ = done.recv().await;
+                }
+            })
+            .detach();
+        }
         let fonts = [
             include_bytes!("../../../assets/fonts/Lilex.ttf").as_slice(),
             include_bytes!("../../../assets/fonts/SUSE.ttf"),
@@ -558,7 +611,7 @@ fn main() {
         })
         .detach();
         cx.open_window(options, move |window, cx| {
-            cx.new(|cx| Shell::new(window, cx, theme, save))
+            cx.new(|cx| workspace::Workspace::new(window, cx, theme, save, folder, storage))
         })
         .detach();
         cx.activate(true);

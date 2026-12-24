@@ -1,0 +1,351 @@
+use super::*;
+use burl_harness::threads::{Axis, Book, Group, Id, Thread, now};
+use gpui::{Entity, FontWeight, Keystroke, WindowControlArea, svg};
+use gpui_base::input::{Input, InputEditorStyle, InputEvent, InputState};
+use std::{collections::BTreeMap, sync::mpsc::Sender, time::Duration};
+
+#[path = "commands.rs"]
+mod commands;
+#[path = "sidebar.rs"]
+mod sidebar;
+use commands::{Action, Dialog};
+
+pub struct Workspace {
+    theme: Theme,
+    book: Book,
+    panes: BTreeMap<Id, Entity<Shell>>,
+    programs: Arc<burl_core::Programs>,
+    store: Option<Store>,
+    error: Option<String>,
+    input: Entity<InputState>,
+    dialog: Option<Dialog>,
+    choice: usize,
+    search_id: u64,
+    hits: Vec<(String, String, Action)>,
+    jump: Option<(Id, usize)>,
+    last_order: Vec<Id>,
+    moving: BTreeMap<Id, (std::time::Instant, f32)>,
+    overlay: bool,
+    order: Option<Vec<(Id, Group)>>,
+    hover: Option<Id>,
+    card: Option<(Id, f32)>,
+    hover_epoch: u64,
+    _keys: gpui::Subscription,
+}
+
+impl Workspace {
+    pub fn new(
+        w: &mut Window,
+        cx: &mut Context<Self>,
+        t: Theme,
+        save: Sender<window::Placement>,
+        folder: String,
+        storage: anyhow::Result<(Store, Book, async_channel::Receiver<String>)>,
+    ) -> Self {
+        cx.observe_window_bounds(w, move |_, w, cx| {
+            if let Some(state) = window::Placement::capture(w, cx) {
+                let _ = save.send(state);
+            }
+        })
+        .detach();
+        let (store, mut book, error) = match storage {
+            Ok((store, book, errors)) => {
+                cx.spawn(async move |this, cx| {
+                    while let Ok(error) = errors.recv().await {
+                        if this
+                            .update(cx, |this, cx| {
+                                this.error = Some(error);
+                                cx.notify();
+                            })
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                })
+                .detach();
+                (Some(store), book, None)
+            }
+            Err(e) => (
+                None,
+                Book::default(),
+                Some(format!("History unavailable · {e}")),
+            ),
+        };
+        if book.list.is_empty() {
+            book.new_thread(folder);
+        }
+        book.archive_idle();
+        let input = cx.new(|cx| {
+            let mut field = InputState::new(w, cx);
+            field.set_editor_style(InputEditorStyle {
+                foreground: rgb(t.colors.foreground).into(),
+                muted_foreground: rgb(t.faint).into(),
+                background: rgb(t.raised).into(),
+                border: rgb(t.soft).into(),
+                selection: rgb(t.strong).into(),
+                caret: rgb(t.colors.cursor).into(),
+                ..Default::default()
+            });
+            field
+        });
+        cx.subscribe(&input, |this, _, e: &InputEvent, cx| {
+            if matches!(e, InputEvent::Change) {
+                this.choice = 0;
+                this.find(cx);
+                cx.notify();
+            }
+        })
+        .detach();
+        let weak = cx.weak_entity();
+        let id = w.window_handle().window_id();
+        let keys = cx.intercept_keystrokes(move |e, w, cx| {
+            if w.window_handle().window_id() != id {
+                return;
+            }
+            let _ = weak.update(cx, |this, cx| {
+                if this.shortcut(&e.keystroke, w, cx) {
+                    w.prevent_default();
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            });
+        });
+        let programs = cx.background_spawn(async { composer::installed() });
+        cx.spawn(async move |this, cx| {
+            let programs = programs.await;
+            let _ = this.update(cx, |this, cx| {
+                this.programs = Arc::new(programs);
+                for entity in this.panes.values() {
+                    entity.update(cx, |s, _| s.composer.programs = this.programs.clone());
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_secs(60))
+                    .await;
+                if this
+                    .update(cx, |this, cx| {
+                        let count = this.book.visible().len();
+                        this.book.archive_idle();
+                        if this.book.visible().len() != count {
+                            this.release_archived();
+                            this.save();
+                        }
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+        let mut this = Self {
+            theme: Theme::zoomed(book.zoom_steps),
+            book,
+            store,
+            error,
+            panes: BTreeMap::new(),
+            programs: Arc::default(),
+            input,
+            dialog: None,
+            choice: 0,
+            search_id: 0,
+            hits: Vec::new(),
+            jump: None,
+            last_order: vec![],
+            moving: BTreeMap::new(),
+            overlay: false,
+            order: None,
+            hover: None,
+            card: None,
+            hover_epoch: 0,
+            _keys: keys,
+        };
+        this.activate(w, cx);
+        this
+    }
+
+    fn save(&self) {
+        if let Some(store) = &self.store {
+            store.save(&self.book, None);
+        }
+    }
+    fn release_archived(&mut self) {
+        for t in &self.book.list {
+            if t.archived.is_some() {
+                for p in &t.panes {
+                    self.panes.remove(&p.id);
+                }
+            }
+        }
+    }
+    fn active(&self) -> Entity<Shell> {
+        self.panes[&self.book.current().focus].clone()
+    }
+    fn activate(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.dialog = None;
+        self.card = None;
+        self.hover = None;
+        self.overlay = false;
+        let tid = self.book.active;
+        for p in self.book.current().panes.clone() {
+            let id = p.id;
+            if !self.panes.contains_key(&id) {
+                let entity = cx.new(|cx| Shell::new(w, cx, self.theme, &p, self.programs.clone()));
+                cx.subscribe_in(&entity, w, move |this, entity, event: &PaneEvent, w, cx| {
+                    if this.panes.get(&id) == Some(entity) {
+                        this.event(tid, id, event, w, cx);
+                    }
+                })
+                .detach();
+                self.panes.insert(id, entity);
+                self.load(p, None, cx);
+            }
+        }
+        let t = self.book.current();
+        for (id, entity) in &self.panes {
+            let s = entity.read(cx);
+            s.active.set(*id == t.focus);
+            s.visible.set(t.panes.iter().any(|p| p.id == *id));
+        }
+        self.active().update(cx, |s, cx| s.focus(w, cx));
+        self.save();
+        cx.notify();
+    }
+    fn load(&self, p: Pane, before: Option<usize>, cx: &mut Context<Self>) {
+        let Some(store) = &self.store else { return };
+        let entity = &self.panes[&p.id];
+        if entity.read(cx).loading {
+            return;
+        }
+        entity.update(cx, |s, _| s.loading = true);
+        let weak = entity.downgrade();
+        let rx = store.load(p.id, before);
+        cx.spawn(async move |this, cx| {
+            let result = rx.recv().await;
+            let _ = weak.update(cx, |s, cx| {
+                s.loading = false;
+                match result {
+                    Ok(Ok(page)) => {
+                        s.before = page.before;
+                        if let Some((i, _)) = &mut s.composer.filter {
+                            *i += page.blocks.len();
+                        }
+                        s.composer
+                            .history
+                            .prepend(page.blocks.iter().map(|b| b.command.clone()).collect());
+                        s.blocks.prepend(page, &p);
+                        cx.notify();
+                    }
+                    _ => {
+                        let _ = this.update(cx, |this, cx| {
+                            this.jump = None;
+                            this.error = Some("Could not read scrollback".into());
+                            cx.notify();
+                        });
+                    }
+                }
+            });
+            let _ = this.update(cx, |this, cx| {
+                this.reveal(cx);
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+    fn event(
+        &mut self,
+        tid: Id,
+        id: Id,
+        event: &PaneEvent,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let current = self.book.active == tid;
+        let t = self.book.thread_mut(tid);
+        match event {
+            PaneEvent::Focus => {
+                if !current {
+                    return;
+                }
+                t.focus = id;
+                self.activate(w, cx);
+            }
+            PaneEvent::Closed => {
+                self.panes.remove(&id);
+                if t.panes.len() > 1 {
+                    t.tree.remove(id);
+                    t.panes.retain(|p| p.id != id);
+                    if t.focus == id {
+                        t.focus = t.panes[0].id;
+                    }
+                } else if current && self.book.visible().len() == 1 {
+                    w.remove_window();
+                    return;
+                } else {
+                    self.book.away(tid, None);
+                }
+                if current {
+                    self.activate(w, cx);
+                } else {
+                    self.save();
+                }
+            }
+            PaneEvent::More => {
+                let p = t.panes.iter().find(|p| p.id == id).unwrap().clone();
+                self.load(p, Some(self.panes[&id].read(cx).before), cx);
+            }
+            PaneEvent::View => {
+                if !current {
+                    return;
+                }
+            }
+            PaneEvent::State | PaneEvent::Block(_) => {
+                let s = self.panes[&id].read(cx);
+                if let Some(cmd) = &s.running {
+                    t.name_from(cmd);
+                }
+                let p = t.panes.iter_mut().find(|p| p.id == id).unwrap();
+                p.folder.clone_from(&s.composer.folder);
+                p.branch.clone_from(&s.composer.repo);
+                p.running.clone_from(&s.running);
+                if !s.loading {
+                    p.bookmarks.retain(|n| *n < s.before);
+                    p.folded.retain(|n| *n < s.before);
+                    for (i, e) in s.blocks.entries.iter().enumerate() {
+                        if e.bookmark {
+                            p.bookmarks.push(s.before + i);
+                        }
+                        if e.folded {
+                            p.folded.push(s.before + i);
+                        }
+                    }
+                }
+                let addition = if let PaneEvent::Block(block) = event {
+                    p.last.clone_from(&block.command);
+                    p.exit = block.exit;
+                    t.updated = now();
+                    if !current && let Some(code) = block.exit.filter(|v| *v != 0) {
+                        t.stopped = Some(format!("{} · exit {code}", p.last));
+                    }
+                    Some((id, block.clone()))
+                } else {
+                    None
+                };
+                if let Some(store) = &self.store {
+                    store.save(&self.book, addition);
+                }
+            }
+        }
+        cx.notify();
+    }
+}
+#[cfg(all(test, feature = "render-check", windows))]
+#[path = "restart.rs"]
+mod restart;

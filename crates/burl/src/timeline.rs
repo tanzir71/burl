@@ -137,6 +137,36 @@ pub struct Timeline {
     pub selection: Option<(usize, Position, Position)>,
 }
 impl Timeline {
+    pub fn at_start(&self, line: f32, h: f32) -> bool {
+        self.top(line, h) >= -line
+    }
+    pub fn prepend(
+        &mut self,
+        page: burl_harness::history::Page,
+        pane: &burl_harness::threads::Pane,
+    ) {
+        let mut older = Vec::new();
+        for (i, block) in page.blocks.into_iter().enumerate() {
+            let seq = i + page.before;
+            older.push(Entry {
+                block,
+                bookmark: pane.bookmarks.contains(&seq),
+                folded: pane.folded.contains(&seq),
+                expanded: false,
+                query: String::new(),
+                matches: None,
+            });
+        }
+        let n = older.len();
+        if let Some(current) = self.current.as_mut() {
+            *current += n
+        }
+        if let Some((i, _, _)) = self.selection.as_mut() {
+            *i += n
+        }
+        older.append(&mut self.entries);
+        self.entries = older;
+    }
     pub fn push(&mut self, block: Arc<Block>) {
         self.entries.push(Entry {
             block,
@@ -284,11 +314,7 @@ impl Timeline {
             }
             let block = e.block.clone();
             let failed = block.exit != Some(0);
-            let bg = if failed {
-                t.danger
-            } else {
-                t.colors.background
-            };
+            let bg = if failed { t.danger } else { t.pane_bg };
             let group = format!("block-{index}");
             let head = (-y).clamp(0., height - HEADER);
             let button = |action: Action, label: &'static str, key: &'static str| {

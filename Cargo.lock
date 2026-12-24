@@ -720,6 +720,7 @@ name = "burl"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "burl-core",
  "burl-harness",
  "burl-term",
@@ -728,6 +729,7 @@ dependencies = [
  "gpui_platform",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

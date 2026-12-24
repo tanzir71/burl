@@ -68,11 +68,51 @@ pub fn repository(folder: &str) -> String {
         .find_map(|s| s.strip_prefix("# branch.head "))
         .unwrap_or_default();
     let changed = text.lines().filter(|l| !l.starts_with('#')).count();
-    if changed == 0 {
-        branch.to_owned()
-    } else {
-        format!("{branch}, {changed} changed")
+    let mut label = branch.to_owned();
+    if let Some(ahead) = text
+        .lines()
+        .find_map(|l| l.strip_prefix("# branch.ab +"))
+        .and_then(|v| v.split_whitespace().next())
+        .filter(|n| *n != "0")
+    {
+        label.push_str(&format!(", {ahead} ahead"));
     }
+    if changed > 0 {
+        label.push_str(&format!(", {changed} changed"));
+        let mut diff = Command::new("git");
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            diff.creation_flags(0x08000000);
+        }
+        if let Ok(out) = diff
+            .current_dir(folder)
+            .args([
+                "--no-optional-locks",
+                "-c",
+                "core.fsmonitor=false",
+                "diff",
+                "--no-ext-diff",
+                "--no-textconv",
+                "--numstat",
+                "HEAD",
+                "--",
+            ])
+            .output()
+            && out.status.success()
+        {
+            let mut sizes = [0_u64; 2];
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                for (size, n) in sizes.iter_mut().zip(line.split('\t')) {
+                    *size += n.parse::<u64>().unwrap_or_default();
+                }
+            }
+            if sizes != [0, 0] {
+                label.push_str(&format!(" +{} −{}", sizes[0], sizes[1]));
+            }
+        }
+    }
+    label
 }
 
 pub fn suggestions(programs: &Programs, folder: &str, prefix: &str) -> Vec<String> {
@@ -131,6 +171,13 @@ pub struct History {
     saved: String,
 }
 impl History {
+    pub fn prepend(&mut self, mut older: Vec<String>) {
+        if let Some(i) = self.index.as_mut() {
+            *i += older.len();
+        }
+        older.append(&mut self.entries);
+        self.entries = older;
+    }
     pub fn remember(&mut self, line: &str) {
         if !line.trim().is_empty() && self.entries.last().is_none_or(|s| s != line) {
             self.entries.push(line.into());
@@ -244,22 +291,21 @@ impl Composer {
     }
     pub fn height(&self, t: Theme, cx: &App) -> f32 {
         let lines = self.input.read(cx).value().split('\n').count().clamp(1, 8);
-        94. + (lines - 1) as f32 * t.line
+        94. + (lines as f32 * t.line - 21.) + (t.small - 12.)
     }
     pub fn view(
         &self,
         t: Theme,
         shell: &str,
         running: Option<&str>,
-        w: &Window,
+        width: f32,
         cx: &App,
-    ) -> impl IntoElement {
+    ) -> impl IntoElement + use<> {
         let input = self.input.read(cx);
         let value = input.value();
         let mode = self.mode(&value);
         let request = matches!(mode, InputMode::Request | InputMode::Slash);
         let lines = value.split('\n').count();
-        let width = f32::from(w.viewport_size().width);
         let (hint, key) = if let Some(msg) = &self.message {
             (msg.clone(), "")
         } else if self.filter.is_some() {
@@ -397,7 +443,7 @@ impl Composer {
                             .items_center()
                             .gap(px(7.))
                             .text_size(px(t.small))
-                            .line_height(px(16.))
+                            .line_height(px(t.small + 4.))
                             .text_color(rgb(t.muted))
                             .child(
                                 svg()

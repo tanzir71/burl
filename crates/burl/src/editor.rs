@@ -5,6 +5,18 @@ use gpui_base::input::InputEvent;
 use std::sync::Arc;
 
 impl Shell {
+    pub fn more(&self, cx: &mut Context<Self>) {
+        if self.before > 0 && !self.loading && self.blocks.at_start(self.theme.line, self.height) {
+            cx.emit(super::PaneEvent::More);
+        }
+    }
+    pub fn focus(&self, w: &mut Window, cx: &mut gpui::App) {
+        if self.direct || self.frame.modes.alternate {
+            w.focus(&self.focus, cx);
+        } else {
+            self.composer.focus(w, cx);
+        }
+    }
     pub fn prompt(&mut self, folder: String, w: &mut Window, cx: &mut Context<Self>) {
         self.hooked = true;
         self.direct = false;
@@ -12,7 +24,14 @@ impl Shell {
         self.submitting = false;
         self.pending_paste = None;
         self.composer.folder = folder.clone();
-        self.composer.focus(w, cx);
+        if self.active.get() {
+            self.composer.focus(w, cx);
+        }
+        if let Some(line) = self.queued.take()
+            && self.composer.input.read(cx).value().as_ref() == line
+        {
+            self.submit(line, cx);
+        }
         self.revision += 1;
         let revision = self.revision;
         let work = cx.background_spawn(async move { composer::repository(&folder) });
@@ -21,6 +40,7 @@ impl Shell {
             let _ = this.update(cx, |this, cx| {
                 if this.revision == revision {
                     this.composer.repo = status;
+                    cx.emit(super::PaneEvent::State);
                     cx.notify();
                 }
             });
@@ -62,6 +82,10 @@ impl Shell {
         cx.notify();
     }
     fn submit(&mut self, cmd: String, cx: &mut Context<Self>) {
+        if self.starting {
+            self.queued = Some(cmd);
+            return;
+        }
         if self.running.is_none() && self.hooked && !self.submitting && !cmd.trim().is_empty() {
             self.submitting = true;
             self.session.submit(cmd);
@@ -120,6 +144,7 @@ impl Shell {
             }
             _ => self.blocks.toggle(i, action, self.theme.line, self.height),
         }
+        cx.emit(super::PaneEvent::State);
         cx.notify();
     }
 
@@ -159,6 +184,7 @@ impl Shell {
                 } else {
                     c.message = Some("No completions".into());
                 }
+                cx.emit(super::PaneEvent::View);
                 cx.notify();
             });
         })
@@ -167,7 +193,7 @@ impl Shell {
 
     /// Intercept only Burl shortcuts before gpui-base dispatches editor bindings.
     pub fn shortcut(&mut self, k: &Keystroke, w: &mut Window, cx: &mut Context<Self>) -> bool {
-        if !self.hooked || self.frame.modes.alternate {
+        if (!self.hooked && !self.starting) || self.frame.modes.alternate {
             return false;
         }
         let m = k.modifiers;
@@ -219,6 +245,7 @@ impl Shell {
             if ctrl && matches!(key, "up" | "down") {
                 self.blocks
                     .step(key == "up", m.shift, self.theme.line, self.height);
+                self.more(cx);
                 return true;
             }
             if m.alt && !ctrl && !self.blocks.entries.is_empty() {
@@ -249,6 +276,7 @@ impl Shell {
                     self.theme.line,
                     self.height,
                 );
+                self.more(cx);
                 return true;
             }
         }

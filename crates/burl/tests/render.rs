@@ -102,7 +102,7 @@ impl Render for Preview {
                     w.viewport_size().width.into(),
                     std::rc::Rc::new(|_, _, _, _| {}),
                 )))
-                .child(c.view(t, "pwsh", None, w, cx))
+                .child(c.view(t, "pwsh", None, f32::from(w.viewport_size().width), cx))
                 .into_any_element();
         }
         let frame=Frame::transcript(layout.size,t.colors,concat!(
