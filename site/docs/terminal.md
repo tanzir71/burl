@@ -27,7 +27,8 @@ Up and Down recall commands from this pane when the caret is on the first or las
 Try `what have I changed` in a Git repository. The preview shows the steps, risk labels and completion check. Enter starts the run. Press S to approve each step separately. Press E to add individual stops with the arrow keys and Space. Required stops stay on.
 
 - Enter accepts a question and Esc declines it. Hard-to-undo steps require Ctrl Enter in the thread after you review the targets.
-- When a list appears, use the arrow keys and Space to choose items. Enter submits the selection for review.
+- In a branch list, use the arrow keys and Space to choose items. Enter submits the selection for review.
+- In disk cleanup, use the arrow keys and X to choose items. Space shows full paths. Ctrl Enter opens the target list for review. Press Ctrl Enter again to confirm. Volumes and the Recycle Bin require separate confirmations before any cleanup starts.
 - Ctrl C stops a running step. Typing pauses the run before the next step. Ctrl . hands control back.
 - Alt V shows details. Alt U or `/undo` offers to put a supported change back while its result is open.
 - Alt A opens an offered fix in the selected failed block. `/fix` opens the latest block’s offer.

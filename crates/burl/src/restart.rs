@@ -1,14 +1,106 @@
-//! Start the actual GPUI workspace twice on a throwaway store. No keystrokes
+//! Start the actual GPUI workspace on a throwaway store. No keystrokes
 //! or shell commands are injected. A fixed transcript makes the check repeatable.
 use super::*;
+use burl_harness::runner::{Choice, Question, Row, Sheet, State};
 use gpui::{Bounds, WindowBounds};
 
+// Exercise the layout without measuring, clearing, or publishing any user data.
+fn example_sheet(done: bool) -> Sheet {
+    if done {
+        return Sheet {
+            line: "get this project running".into(),
+            completed: Some(true),
+            message: "localhost:5173 answers".into(),
+            rows: [
+                "Read what the repo needs",
+                "Install packages",
+                "Copy .env.example to .env",
+                "Start the dev server",
+            ]
+            .into_iter()
+            .map(|title| Row {
+                title: title.into(),
+                detail: String::new(),
+                state: State::Passed,
+                risk: Default::default(),
+                asks: false,
+                hidden: false,
+            })
+            .collect(),
+            elapsed: Duration::from_secs(48),
+            undo: true,
+            ..Sheet::default()
+        };
+    }
+    let rows = [
+        (
+            "Packages in 9 old projects",
+            r"C:\code\example\node_modules",
+            118,
+            "Reinstall to bring back",
+        ),
+        (
+            "Docker build cache",
+            "docker builder prune -f",
+            37,
+            "Rebuilt on next build",
+        ),
+        (
+            "npm cache",
+            r"C:\Users\test\AppData\Local\npm-cache",
+            31,
+            "Downloads again",
+        ),
+        (
+            "Large downloads, 1 file",
+            r"C:\Users\test\Downloads\archive.zip",
+            92,
+            "Goes to the Recycle Bin",
+        ),
+        ("Recycle Bin", "312 items", 24, "Cannot be brought back"),
+        ("Docker volumes, 1", "brew_pg", 50, "Cannot be brought back"),
+    ];
+    let choices = rows
+        .into_iter()
+        .enumerate()
+        .map(|(i, (label, detail, size, after))| Choice {
+            label: label.into(),
+            detail: detail.into(),
+            group: if i < 3 {
+                "Rebuilds itself"
+            } else {
+                "Your files"
+            }
+            .into(),
+            checked: i < 3,
+            bytes: size * 100_000_000u64,
+            after: after.into(),
+            extra_confirmation: i >= 4,
+        })
+        .collect();
+    Sheet {
+        line: "I'm out of space, clean something up".into(),
+        title: "Clean up disk space".into(),
+        goal: "Free space went up".into(),
+        free: Some(6_100_000_000),
+        question: Some(Question {
+            input: false,
+            preview: false,
+            text: "Choose what to clear".into(),
+            risk: Default::default(),
+            choices,
+            target: String::new(),
+        }),
+        ..Sheet::default()
+    }
+}
+
 #[test]
-#[ignore = "opens three GPUI windows in succession"]
+#[ignore = "opens five GPUI windows in succession"]
 fn rendered_restart() {
     let Ok(dir) = std::env::var("BURL_RESTART_DIR") else {
         let dir = tempfile::tempdir().unwrap();
-        for phase in ["first", "restored", "sheet"] {
+        for phase in ["first", "restored", "cleanup", "done", "sheet"] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
@@ -59,12 +151,16 @@ fn rendered_restart() {
         }
     }
     assert_eq!(book.visible().len(), 8);
-    assert_eq!(book.current().panes.len(), 3);
-    assert_eq!(book.current().title, "Session 8");
+    let preview = matches!(stage.as_str(), "sheet" | "cleanup" | "done");
+    if !preview {
+        assert_eq!(book.current().panes.len(), 3);
+        assert_eq!(book.current().title, "Session 8");
+    }
     assert!(book.list.iter().all(|t| !t.busy()));
-    let preview = stage == "sheet";
     if preview {
         book.open(7);
+    }
+    if stage == "sheet" {
         std::fs::write(
             std::path::Path::new(&dir).join("package.json"),
             r#"{"name":"preview","scripts":{"dev":"vite"}}"#,
@@ -105,7 +201,20 @@ fn rendered_restart() {
             if preview {
                 let active = workspace.read(cx).active();
                 active.update(cx, |shell, cx| {
-                    shell.request("get this project running".into(), None, w, cx)
+                    if stage == "sheet" {
+                        shell.request("get this project running".into(), None, w, cx);
+                    } else {
+                        let (send, _) = async_channel::unbounded();
+                        if stage == "cleanup" {
+                            shell.composer.message = Some("Waiting for you above".into());
+                        }
+                        shell.task = Some(run_sheet::RunView::new(
+                            example_sheet(stage == "done"),
+                            send,
+                        ));
+                        cx.emit(PaneEvent::State);
+                        cx.notify();
+                    }
                 });
             }
             let check = workspace.clone();
@@ -115,8 +224,16 @@ fn rendered_restart() {
                     let view = check.read(cx);
                     if preview {
                         let task = view.active().read(cx).task.as_ref().unwrap();
-                        assert!(task.sheet.question.as_ref().unwrap().preview);
-                        assert!(task.sheet.rows.len() >= 5);
+                        match stage.as_str() {
+                            "done" => assert!(task.sheet.undo && !task.active()),
+                            "cleanup" => {
+                                assert_eq!(task.sheet.question.as_ref().unwrap().choices.len(), 6)
+                            }
+                            _ => {
+                                assert!(task.sheet.question.as_ref().unwrap().preview);
+                                assert!(task.sheet.rows.len() >= 5);
+                            }
+                        }
                     }
                     assert_eq!(view.panes.len(), if preview { 1 } else { 3 });
                     for (id, entity) in &view.panes {
@@ -148,10 +265,11 @@ fn rendered_restart() {
                             std::thread::spawn(move || {
                                 image
                                     .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-                                        if preview {
-                                            "../../target/burl-run-sheet.png"
-                                        } else {
-                                            "../../target/burl-threads.png"
+                                        match stage.as_str() {
+                                            "cleanup" => "../../target/burl-cleanup.png",
+                                            "done" => "../../target/burl-done.png",
+                                            "sheet" => "../../target/burl-run-sheet.png",
+                                            _ => "../../target/burl-threads.png",
                                         },
                                     ))
                                     .unwrap();

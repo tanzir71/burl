@@ -100,12 +100,9 @@ impl Worker {
                         group: text(&group["title"]),
                         label: c.label.clone(),
                         bytes: c.bytes,
-                        detail: format!(
-                            "{} · {} · {}",
-                            size(c.bytes),
-                            c.target,
-                            self.b.raw(string(&c.data, "after"))?
-                        ),
+                        detail: c.target.clone(),
+                        after: self.b.raw(string(&c.data, "after"))?,
+                        extra_confirmation: c.data["ask"].is_string(),
                         checked,
                     });
                     keys.push((name, i.to_string()));
@@ -117,6 +114,8 @@ impl Worker {
                         label: item.clone(),
                         bytes: 0,
                         detail: String::new(),
+                        after: String::new(),
+                        extra_confirmation: false,
                         checked,
                     });
                     keys.push((name, item));

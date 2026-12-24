@@ -14,6 +14,38 @@ pub struct RunView {
     cursor: usize,
 }
 impl RunView {
+    pub(super) fn new(sheet: Sheet, send: async_channel::Sender<Command>) -> Self {
+        let mut view = Self {
+            id: Arc::new(()),
+            sheet: Sheet::default(),
+            send,
+            expanded: false,
+            editing: false,
+            review: vec![],
+            checks: vec![],
+            cursor: 0,
+        };
+        view.receive(sheet);
+        view
+    }
+    fn choosing_space(&self) -> bool {
+        self.sheet.free.is_some()
+            && self
+                .sheet
+                .question
+                .as_ref()
+                .is_some_and(|q| !q.choices.is_empty())
+    }
+    fn selected_bytes(&self) -> u64 {
+        self.sheet
+            .question
+            .iter()
+            .flat_map(|q| &q.choices)
+            .zip(&self.checks)
+            .filter(|(_, checked)| **checked)
+            .map(|(item, _)| item.bytes)
+            .sum()
+    }
     pub fn active(&self) -> bool {
         self.sheet.completed.is_none()
     }
@@ -35,7 +67,7 @@ impl RunView {
         let Some(q) = self.sheet.question.as_ref() else {
             return;
         };
-        if q.input {
+        if q.input || self.choosing_space() && (!ctrl || !self.checks.contains(&true)) {
             return;
         }
         let cmd = if q.preview {
@@ -62,6 +94,7 @@ impl RunView {
             Command::Approve
         };
         self.editing = false;
+        self.expanded = false;
         self.answer(cmd);
     }
     fn toggle_stop(&mut self, i: usize) {
@@ -182,20 +215,15 @@ impl Shell {
             self.composer.set(String::new(), w, cx);
         }
         let (send, events) = runner::start(req);
-        let id = Arc::new(());
-        self.task = Some(RunView {
-            id: id.clone(),
-            sheet: Sheet {
+        let view = RunView::new(
+            Sheet {
                 line,
                 ..Sheet::default()
             },
             send,
-            expanded: false,
-            editing: false,
-            review: vec![],
-            checks: vec![],
-            cursor: 0,
-        });
+        );
+        let id = view.id.clone();
+        self.task = Some(view);
         cx.emit(PaneEvent::State);
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -352,7 +380,12 @@ impl Shell {
             && v.sheet.question.as_ref().is_some_and(|q| q.preview)
         {
             v.answer(Command::Single);
-        } else if empty && waiting && !v.checks.is_empty() && matches!(key, "space" | "up" | "down")
+        } else if empty && v.choosing_space() && key == "space" {
+            v.expanded = !v.expanded;
+        } else if empty
+            && waiting
+            && !v.checks.is_empty()
+            && (matches!(key, "space" | "up" | "down") || key == "x" && !ctrl && !m.alt)
         {
             match key {
                 "up" => v.cursor = v.cursor.saturating_sub(1),
@@ -370,6 +403,13 @@ impl Shell {
         cx.emit(PaneEvent::State);
         cx.notify();
         true
+    }
+}
+fn space_label(bytes: u64) -> String {
+    if bytes >= 1_000_000_000 {
+        format!("{:.1} GB", bytes as f64 / 1e9)
+    } else {
+        format!("{:.1} MB", bytes as f64 / 1e6)
     }
 }
 fn risk_label(r: Risk, t: Theme) -> (String, u32) {
@@ -401,12 +441,13 @@ impl RunView {
         cx: &Context<Shell>,
     ) -> impl IntoElement + use<> {
         let s = &self.sheet;
-        let wide = width >= 720.;
+        let wide = width >= if self.choosing_space() { 880. } else { 720. };
         let q = s.question.as_ref();
         let choose = q.is_some_and(|q| !q.choices.is_empty());
-        let button = |label: &'static str, key: &'static str, primary: bool, hard: bool| {
+        let disk = self.choosing_space();
+        let button = |label: &str, key: &'static str, primary: bool, hard: bool| {
             div()
-                .id(label)
+                .id(key)
                 .role(gpui::Role::Button)
                 .aria_label(format!("{label} {key}"))
                 .h(px(28.))
@@ -428,7 +469,11 @@ impl RunView {
                 })
                 .when(hard, |v| v.text_color(rgb(t.hard)))
                 .cursor_pointer()
-                .child(div().font_weight(FontWeight::SEMIBOLD).child(label))
+                .child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(label.to_owned()),
+                )
                 .child(
                     div()
                         .font_family("Lilex")
@@ -450,7 +495,7 @@ impl RunView {
                     }
                     let Some(view) = &mut this.task else { return };
                     match key {
-                        "Alt V" => view.expanded = !view.expanded,
+                        "Alt V" | "Space" => view.expanded = !view.expanded,
                         "Alt U" => view.answer(Command::Undo),
                         "S" => {
                             view.editing = false;
@@ -476,6 +521,24 @@ impl RunView {
         let mut actions = div().flex().flex_wrap().items_center().gap(px(8.));
         if s.paused {
             actions = actions.child(button("Hand back", "Ctrl .", true, false));
+        } else if disk {
+            actions = actions
+                .child(button(
+                    &format!("Review {}", space_label(self.selected_bytes())),
+                    "Ctrl Enter",
+                    false,
+                    true,
+                ))
+                .child(button(
+                    if self.expanded {
+                        "Collapse paths"
+                    } else {
+                        "Show every path"
+                    },
+                    "Space",
+                    false,
+                    false,
+                ));
         } else if let Some(q) = q {
             let hard = q.risk.level == Level::H;
             let label = if q.input {
@@ -510,12 +573,12 @@ impl RunView {
                     ));
             }
         }
-        if !q.is_some_and(|v| v.preview) {
+        if !disk && !q.is_some_and(|v| v.preview) {
             actions = actions.child(button(
                 if self.expanded {
                     "Hide details"
                 } else {
-                    "Show every step"
+                    "Show steps"
                 },
                 "Alt V",
                 false,
@@ -592,16 +655,9 @@ impl RunView {
             let input = q.is_some_and(|q| q.input);
             let stops = self.rows().filter(|r| r.asks).count()
                 + self.review.iter().filter(|i| !s.rows[**i].asks).count();
-            let space = s.free.filter(|_| choose);
+            let space = s.free.filter(|_| disk);
             let estimate = space.map(|free| {
-                let selected: u64 = q
-                    .unwrap()
-                    .choices
-                    .iter()
-                    .zip(&self.checks)
-                    .filter(|(_, c)| **c)
-                    .map(|(v, _)| v.bytes)
-                    .sum();
+                let selected = self.selected_bytes();
                 format!(
                     "About {:.1} GB free after this",
                     free.saturating_add(selected) as f64 / 1e9
@@ -656,12 +712,51 @@ impl RunView {
                 for (i, item) in q.choices.iter().enumerate() {
                     if last != item.group {
                         last = &item.group;
+                        let selected = q
+                            .choices
+                            .iter()
+                            .zip(&self.checks)
+                            .skip(i)
+                            .take_while(|(v, _)| v.group == item.group)
+                            .filter(|(_, picked)| **picked)
+                            .count();
+                        let note = if selected == 0 {
+                            "Nothing picked. Look before you choose".into()
+                        } else if item.checked
+                            && q.choices
+                                .iter()
+                                .zip(&self.checks)
+                                .filter(|(v, _)| v.group == item.group)
+                                .all(|(v, c)| v.checked == *c)
+                        {
+                            "Picked for you".into()
+                        } else {
+                            format!("{selected} selected")
+                        };
                         card = card.child(
                             div()
                                 .px(px(16.))
-                                .pt(px(8.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(item.group.clone()),
+                                .pt(px(12.))
+                                .pb(px(6.))
+                                .when(i > 0, |d| {
+                                    d.mt(px(6.)).border_t_1().border_color(rgb(t.soft))
+                                })
+                                .flex()
+                                .items_center()
+                                .gap(px(10.))
+                                .child(
+                                    div()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(item.group.clone()),
+                                )
+                                .when(disk, |d| {
+                                    d.child(
+                                        div()
+                                            .text_color(rgb(t.muted))
+                                            .text_size(px(t.small))
+                                            .child(note),
+                                    )
+                                }),
                         );
                     }
                     card = card.child(
@@ -692,13 +787,46 @@ impl RunView {
                                         )
                                     }),
                             )
-                            .child(div().flex_1().child(item.label.clone()))
                             .child(
                                 div()
                                     .flex_1()
-                                    .text_color(rgb(t.muted))
-                                    .text_size(px(t.small))
-                                    .child(item.detail.clone()),
+                                    .min_w_0()
+                                    .flex()
+                                    .gap(px(12.))
+                                    .when(!wide, |d| d.flex_col().gap(px(2.)).py(px(6.)))
+                                    .child(
+                                        div()
+                                            .when(wide && disk, |d| d.w(px(257.)))
+                                            .child(item.label.clone()),
+                                    )
+                                    .when(disk, |d| {
+                                        d.child(
+                                            div()
+                                                .font_family("Lilex")
+                                                .text_color(rgb(t.muted))
+                                                .text_size(px(t.small))
+                                                .when(wide, |v| v.flex_1().min_w_0())
+                                                .when(!self.expanded, |v| v.truncate())
+                                                .child(item.detail.clone()),
+                                        )
+                                        .child(
+                                            div()
+                                                .when(wide, |v| v.w(px(84.)).text_right())
+                                                .font_family("Lilex")
+                                                .child(space_label(item.bytes)),
+                                        )
+                                        .child(
+                                            div()
+                                                .when(wide, |v| v.w(px(182.)).text_right())
+                                                .text_color(rgb(if item.extra_confirmation {
+                                                    t.hard
+                                                } else {
+                                                    t.faint
+                                                }))
+                                                .text_size(px(t.small))
+                                                .child(item.after.clone()),
+                                        )
+                                    }),
                             )
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if let Some(v) = &mut this.task
@@ -762,7 +890,12 @@ impl RunView {
                             .items_center()
                             .gap(px(10.))
                             .child(svg().path(glyph).size(px(14.)).text_color(rgb(tone)))
-                            .child(div().flex_1().child(row.title.clone()))
+                            .child(
+                                div()
+                                    .when(wide, |d| d.w(px(258.)))
+                                    .when(!wide, |d| d.flex_1())
+                                    .child(row.title.clone()),
+                            )
                             .when(wide || self.expanded, |d| {
                                 d.child(
                                     div()
@@ -839,7 +972,11 @@ impl RunView {
                 ),
             );
             if self.active() && !s.goal.is_empty() {
-                let hint = if q.is_some_and(|q| q.risk.level == Level::H) {
+                let hint = if disk && !self.checks.contains(&true) {
+                    "Use ↑ and ↓ to move. Press X to select something to review.".into()
+                } else if disk {
+                    "↑ and ↓ move. X toggles a row. Ctrl Enter reviews the targets. Plain Enter does nothing.".into()
+                } else if q.is_some_and(|q| q.risk.level == Level::H) {
                     "Check the target above. Only Ctrl Enter confirms.".into()
                 } else if choose {
                     "Use ↑ and ↓ to move. Space toggles a row.".into()
@@ -895,4 +1032,50 @@ impl RunView {
         }
         body
     }
+}
+
+#[test]
+fn cleanup_requires_review_before_confirmation() {
+    let (send, replies) = async_channel::unbounded();
+    let mut question = runner::Question {
+        input: false,
+        preview: false,
+        risk: Risk::default(),
+        target: String::new(),
+        text: "Choose what to clear".into(),
+        choices: vec![runner::Choice {
+            group: "Your files".into(),
+            label: "Recycle Bin".into(),
+            bytes: 2_400_000_000,
+            checked: false,
+            detail: "3 items".into(),
+            after: "Cannot be brought back".into(),
+            extra_confirmation: true,
+        }],
+    };
+    let sheet = Sheet {
+        free: Some(42),
+        question: Some(question.clone()),
+        ..Sheet::default()
+    };
+    let mut view = RunView::new(sheet, send);
+    view.accept(true);
+    assert!(replies.is_empty());
+    view.checks[0] = true;
+    assert_eq!(space_label(view.selected_bytes()), "2.4 GB");
+    view.accept(false);
+    assert!(replies.is_empty());
+    view.accept(true);
+    assert!(matches!(replies.try_recv(), Ok(Command::Pick(items)) if items == [0]));
+    assert!(replies.is_empty());
+    question.choices.clear();
+    question.risk.level = Level::H;
+    view.receive(Sheet {
+        question: Some(question),
+        ..Sheet::default()
+    });
+    view.accept(false);
+    assert!(replies.is_empty());
+    view.accept(true);
+    assert!(matches!(replies.try_recv(), Ok(Command::ConfirmHard)));
 }

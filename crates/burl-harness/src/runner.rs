@@ -72,6 +72,8 @@ pub struct Choice {
     pub group: String,
     pub label: String,
     pub detail: String,
+    pub after: String,
+    pub extra_confirmation: bool,
     pub checked: bool,
     pub bytes: u64,
 }

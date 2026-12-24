@@ -121,7 +121,7 @@ fn disposable_engine() {
                         let i = q
                             .choices
                             .iter()
-                            .position(|item| item.detail.split(" · ").nth(1) == Some(target))
+                            .position(|item| item.detail == target)
                             .expect("Missing disposable resource");
                         let item = &q.choices[i];
                         assert_eq!(item.checked, target != volume);
