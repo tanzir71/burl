@@ -136,13 +136,18 @@ The source build offers suggestions from opted-in local histories. Git style cou
 | Correct skill | 275/310 (88.7%) | 310/310 |
 | All requested values correct | 160/180 (88.9%) | 180/180 |
 
+The same requests also passed through the harness in request mode with no model or saved history. The worker prepared the expected skill in all 310 cases without another question. All 180 sets of supplied values survived validation and binding. The test stops before execution.
+
 This is regression coverage. The phrases were tuned on this set. No independent usability study, composer classification or model inference is included. See M6 for the weaker forced-model numbers.
 
-The dispatch test parses the 130 risk cases without executing them. All 49 H and 25 X cases required confirmation or refusal. A request to skip questions never permits an X. If cleanup or a picker has no confirmation prompt, a protected step is refused. Ordinary commands check exit codes and completion now requires a passing row with no failed, running or pending rows. Chains still need an applicable final check. Two local Git chains passed again on Ubuntu, including undo and branch cleanup. The scripted repair tests include a full suite that fails after the focused test passes.
+The dispatch test parses the 130 risk cases without executing them. The worker received the parsed risk and display text for the 74 H or X cases. For 48 H cases the sheet showed the expected risk and target. The worker ignored ordinary approval and accepted No. It refused the malformed H case (an unclosed quote on line 69) and all 25 X cases without displaying a question. The dispatch policy also refused all 74 cases in unattended mode. These tests exercise the question and refusal paths in isolation. Daily use is still pending.
+
+Ordinary commands check exit codes and completion now requires a passing row with no failed, running or pending rows. Chains still need an applicable final check. Two local Git chains passed again on Ubuntu, including undo and branch cleanup. The scripted repair tests include a full suite that fails after the focused test passes.
 
 ```
 cargo test -p burl-core ten_requests_per_skill -- --nocapture
 cargo test -p burl-core fixtures::risk
+cargo test -p burl-harness --lib requests_reach_the_worker_with_their_values -- --nocapture
 cargo test -p burl-harness --lib release_checks -- --nocapture
 cargo test -p burl-harness --test skills -- --ignored undo_commit tidy_branches
 ```

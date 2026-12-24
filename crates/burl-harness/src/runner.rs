@@ -985,6 +985,37 @@ impl Worker {
 #[cfg(test)]
 mod picker_tests {
     use super::*;
+
+    // Exercise the same request path the composer uses after entering request
+    // mode. Stop before execute() so no fixture can touch real files or ports.
+    #[test]
+    fn requests_reach_the_worker_with_their_values() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut count, mut filled) = (0, 0);
+        for row in include_str!("../../../fixtures/requests.jsonl").lines() {
+            let case: V = serde_json::from_str(row).unwrap();
+            let line = case["say"].as_str().unwrap();
+            let expected = &case["expect"];
+            let (events, output) = async_channel::unbounded();
+            let (answers, commands) = async_channel::unbounded();
+            // Fail immediately if preparation asks for a supplied value again.
+            drop(answers);
+            let worker = prepare(Request::new(line, dir.path()), commands, events)
+                .unwrap_or_else(|err| panic!("{line:?}: {err}"));
+            assert!(output.is_empty(), "unexpected prompt for {line:?}");
+            assert_eq!(worker.recipe["id"], expected["skill"], "{line:?}");
+            let slots = expected["slots"].as_object().unwrap();
+            for (key, value) in slots {
+                assert_eq!(worker.b.get(key), *value, "{line:?} lost {key}");
+            }
+            count += 1;
+            filled += usize::from(!slots.is_empty());
+        }
+        assert_eq!(count, catalog::SKILLS.len() * 10);
+        assert!(filled > 0);
+        println!("{count} requests prepared, {filled} with supplied values");
+    }
+
     #[test]
     fn direct_pick_asks_for_required_fields_and_stops_on_no() {
         let dir = tempfile::tempdir().unwrap();

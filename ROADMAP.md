@@ -155,7 +155,7 @@ Two isolated Linux accounts learned offline and synchronized in both orders thro
 - [ ] macOS and Linux builds. Screen readers. 200% text
 - [ ] Apply to SignPath
 
-**2026-12-25** — The tuned set passed 310/310 requests and 180/180 exact value sets. All 74 H/X fixtures require confirmation or refusal. Windows and Linux builds and tests, 21 native render stages, 200% text and [Orca speech checks](handover/09-proof.md#screen-reader-on-linux) passed.
+**2026-12-25** — The harness prepared 310/310 tuned requests and preserved 180/180 value sets. [Confirmation tests](handover/09-proof.md#requests-and-stop-conditions) declined 48 H prompts. The harness refused one malformed H and all 25 X cases outright. Windows and Linux builds and tests, 21 native render stages, 200% text and [Orca speech checks](handover/09-proof.md#screen-reader-on-linux) passed.
 [Tests](handover/09-proof.md#windows-speed-sample) include 100 MB in 7.77 s and nine fresh starts within the 400 ms allowance after the shell startup change. A week of daily use, the M1 manual hour, physical 120 Hz latency and a native Mac build remain open. Apple Silicon was type-checked only.
 The [SignPath form](https://signpath.org/apply) requires a CI service excluded by AGENTS.md. No application was submitted. Keep 0.2 unpublished.
 

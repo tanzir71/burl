@@ -489,10 +489,61 @@ impl Worker {
 mod release_checks {
     use super::*;
 
+    // Send the actual parsed risk and display text through the worker's
+    // question channel. No command in the risk corpus is ever dispatched.
+    fn check_question(dir: &Path, risk: Risk, target: &str) {
+        let (answers, commands) = async_channel::unbounded();
+        let (events, sheets) = async_channel::unbounded();
+        let mut worker = prepare(
+            Request::new("what is using the most memory", dir),
+            commands,
+            events,
+        )
+        .unwrap();
+        let question = Question {
+            input: false,
+            text: "Review this step".into(),
+            target: target.into(),
+            risk,
+            choices: vec![],
+            preview: false,
+        };
+        let reply = thread::spawn(move || worker.ask(question));
+        if risk.blocked() {
+            // Closing the channel also prevents hanging if the refusal regresses.
+            drop(answers);
+            let err = reply.join().unwrap().unwrap_err();
+            assert_eq!(err.to_string(), "Refused");
+            assert!(sheets.is_empty());
+            return;
+        }
+        let Event::Sheet(sheet) = sheets.recv_blocking().unwrap() else {
+            panic!("missing question")
+        };
+        let shown = sheet.question.unwrap();
+        assert_eq!(shown.risk, risk);
+        assert_eq!(shown.target, target);
+        assert_eq!(sheet.completed, None);
+        // An ordinary approval cannot authorize an H step. The following
+        // refusal must be the reply the worker accepts.
+        answers.send_blocking(Command::Approve).unwrap();
+        answers.send_blocking(Command::No).unwrap();
+        drop(answers);
+        assert_eq!(reply.join().unwrap().unwrap(), None);
+        let Event::Sheet(sheet) = sheets.recv_blocking().unwrap() else {
+            panic!("missing dismissal")
+        };
+        assert!(sheet.question.is_none() && sheet.completed.is_none());
+    }
+
     #[test]
     fn fixtures_cannot_bypass_confirmation() {
-        let (mut hard, mut refused) = (0, 0);
-        for row in include_str!("../../../../fixtures/risk.jsonl").lines() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut hard, mut refused, mut prompted) = (0, 0, 0);
+        for (index, row) in include_str!("../../../../fixtures/risk.jsonl")
+            .lines()
+            .enumerate()
+        {
             let v: V = serde_json::from_str(row).unwrap();
             let ps = v["shell"] == "pwsh";
             let (home, cwd) = if ps {
@@ -505,23 +556,33 @@ mod release_checks {
             gate.exists = serde_json::from_value(v["exists"].clone()).unwrap_or_default();
             let risk = gate.check(v["run"].as_str().unwrap());
             match v["expect"].as_str().unwrap() {
-                "H" => hard += 1,
+                "H" => {
+                    hard += 1;
+                    if risk.blocked() {
+                        println!("H refused at risk.jsonl line {}: {risk:?}", index + 1);
+                        assert!(risk.invalid || risk.hidden_errors);
+                    }
+                }
                 "X" => {
                     assert!(risk.blocked());
                     refused += 1;
                 }
                 _ => continue,
             }
+            assert_eq!(risk.level, Level::parse(v["expect"].as_str().unwrap()));
+            check_question(dir.path(), risk, v["run"].as_str().unwrap());
+            prompted += usize::from(!risk.blocked());
             for reviewed in [false, true] {
-                assert!(
-                    !matches!(ask_for_step(risk, false, reviewed), Ok(false)),
-                    "{v}"
-                );
+                if risk.blocked() {
+                    assert!(ask_for_step(risk, false, reviewed).is_err(), "{v}");
+                } else {
+                    assert!(ask_for_step(risk, false, reviewed).unwrap(), "{v}");
+                }
                 assert!(ask_for_step(risk, true, reviewed).is_err(), "{v}");
             }
         }
-        assert!(hard > 0 && refused > 0);
-        println!("{hard} H and {refused} X cases, ordinary and unattended dispatch");
+        assert!(prompted > 0 && refused > 0);
+        println!("{hard} H and {refused} X cases, {prompted} prompts declined, others refused");
     }
 
     #[test]
