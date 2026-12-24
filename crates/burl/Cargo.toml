@@ -21,6 +21,7 @@ serde_json.workspace = true
 
 [features]
 render-check = ["gpui_platform/test-support"]
+field-check = ["burl-harness/field-check"]
 
 [[test]]
 name = "render"

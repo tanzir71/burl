@@ -110,9 +110,14 @@ fn run(args: &[String]) -> Result<()> {
 }
 pub(super) fn handle() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
-    if !args
-        .first()
-        .is_some_and(|s| matches!(s.as_str(), "sync" | "export" | "--help" | "-h"))
+    #[cfg(feature = "field-check")]
+    let field = matches!(args.as_slice(), [arg] if matches!(arg.as_str(), "--field-check" | "--field-report"));
+    #[cfg(not(feature = "field-check"))]
+    let field = false;
+    if !field
+        && !args
+            .first()
+            .is_some_and(|s| matches!(s.as_str(), "sync" | "export" | "--help" | "-h"))
     {
         return;
     }
@@ -127,6 +132,29 @@ pub(super) fn handle() {
         unsafe {
             AttachConsole(u32::MAX);
         }
+    }
+    #[cfg(feature = "field-check")]
+    if field {
+        use burl_harness::field_check;
+        let result = window::storage()
+            .context("No local storage directory")
+            .and_then(|path| {
+                let path = path.with_file_name("field-check.db");
+                if args[0] == "--field-check" {
+                    field_check::start(&path)?;
+                    println!("Local test counts enabled in {}", path.display());
+                } else {
+                    let report = field_check::report(&path)?;
+                    print!("{report}");
+                    std::process::exit(0);
+                }
+                Ok(())
+            });
+        if let Err(err) = result {
+            eprintln!("Burl · {err}");
+            std::process::exit(1)
+        }
+        return;
     }
     if let Err(err) = run(&args) {
         eprintln!("Burl · {err}");

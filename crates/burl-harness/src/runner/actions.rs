@@ -84,6 +84,8 @@ impl Worker {
                 ensure!(!cmd.trim().is_empty(), "The command is missing");
                 risk.raise(self.risk(cmd));
             }
+            #[cfg(feature = "field-check")]
+            self.trial.begin(risk)?;
             ensure!(
                 !risk.blocked(),
                 "Refused · {}",
@@ -94,6 +96,8 @@ impl Worker {
             if !backed_up {
                 self.undo_disabled = true;
                 risk.level = Level::H;
+                #[cfg(feature = "field-check")]
+                self.trial.begin(risk)?;
                 ensure!(!risk.blocked(), "Refused a step with hidden errors");
             }
             let row = &mut self.sheet.rows[i];
@@ -110,7 +114,12 @@ impl Worker {
                 || self.review.contains(&i)
                 || self.undoing
                 || ask.is_some();
-            if ask_for_step(risk, self.cleaning || s["do"] == "pick", requested)? {
+            let decision = ask_for_step(risk, self.cleaning || s["do"] == "pick", requested);
+            #[cfg(feature = "field-check")]
+            if decision.is_err() {
+                field_check::note(risk, Count::Refused)?;
+            }
+            if decision? {
                 let mut text = if let Some(prompt) = ask {
                     self.b.raw(prompt)?
                 } else {
@@ -213,6 +222,8 @@ impl Worker {
                     "Output changed · {name}"
                 );
             }
+            #[cfg(feature = "field-check")]
+            self.trial.dispatch(risk)?;
             let value = match self.one(s, line.as_deref(), item) {
                 Ok(v) => v,
                 Err(e) => {

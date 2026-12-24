@@ -1,5 +1,7 @@
 //! A worker owns all process, file and network I/O for a request. The UI can
 //! answer only the current question. A decline never authorizes another step.
+#[cfg(feature = "field-check")]
+use crate::field_check::{self, Event as Count, Trial};
 use crate::process::{self, Env};
 use anyhow::{Context, Result, bail, ensure};
 use async_channel::{Receiver, Sender};
@@ -375,6 +377,8 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     }
     sheet.title = text(&recipe["title"]);
     Ok(Worker {
+        #[cfg(feature = "field-check")]
+        trial: Trial::default(),
         directory: req.directory,
         offered: req.offered,
         observer: req.library.filter(|_| req.learning),
@@ -445,7 +449,7 @@ fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     if let Some(recall) = &worker.recall {
         recall.record(result.is_ok(), &worker.sheet)
     }
-    worker.finish(result);
+    worker.finish(result)?;
     if worker.sheet.undo {
         while let Ok(c) = worker.commands.recv_blocking() {
             if matches!(c, Command::Undo) {
@@ -458,7 +462,7 @@ fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
                 }
                 worker.start = Instant::now();
                 let result = worker.undo();
-                worker.finish(result);
+                worker.finish(result)?;
                 break;
             }
             if matches!(c, Command::Cancel) {
@@ -470,6 +474,8 @@ fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
 }
 
 struct Worker {
+    #[cfg(feature = "field-check")]
+    trial: Trial,
     directory: Option<std::sync::Arc<crate::learning::Directory>>,
     offered: Vec<String>,
     observer: Option<crate::learning::Library>,
@@ -512,7 +518,9 @@ impl Worker {
             .events
             .try_send(Event::Sheet(Box::new(self.sheet.clone())));
     }
-    fn finish(&mut self, result: Result<String>) {
+    fn finish(&mut self, result: Result<String>) -> Result<()> {
+        #[cfg(feature = "field-check")]
+        self.trial.finish(result.is_ok())?;
         self.sheet.question = None;
         self.sheet.paused = false;
         self.sheet.completed = Some(result.is_ok());
@@ -522,6 +530,7 @@ impl Worker {
             && self.undo_spec().is_some_and(|u| u["do"] != "none");
         self.sheet.message = result.unwrap_or_else(|e| e.to_string());
         self.notify();
+        Ok(())
     }
     fn poll(&mut self) -> Result<()> {
         if self.cleaning {
@@ -569,8 +578,16 @@ impl Worker {
         self.ready()?;
         self.sheet.question = Some(q.clone());
         self.notify();
+        #[cfg(feature = "field-check")]
+        if !q.preview {
+            field_check::note(q.risk, Count::Asked)?;
+        }
         let result = loop {
             let c = self.commands.recv_blocking()?;
+            #[cfg(feature = "field-check")]
+            if !q.preview && matches!(c, Command::No | Command::Cancel) {
+                field_check::note(q.risk, Count::Declined)?;
+            }
             match c {
                 Command::No => break None,
                 Command::Cancel => bail!("Stopped"),
@@ -593,6 +610,8 @@ impl Worker {
                     break Some(items);
                 }
                 Command::ConfirmHard if !q.preview && q.risk.level == Level::H => {
+                    #[cfg(feature = "field-check")]
+                    self.trial.confirm(q.risk)?;
                     break Some(vec![]);
                 }
                 Command::Approve
@@ -766,11 +785,15 @@ impl Worker {
                 actions::checked_steps(self.sheet.rows.iter().map(|r| r.state)),
                 "No successful command check"
             );
+            #[cfg(feature = "field-check")]
+            self.trial.passed();
             return Ok("Command finished".into());
         }
         for check in recipe["done"].as_array().into_iter().flatten() {
             if self.b.condition(string(check, "if"))? {
                 self.verify(check)?;
+                #[cfg(feature = "field-check")]
+                self.trial.passed();
                 return self.b.raw(string(check, "text"));
             }
         }
@@ -815,6 +838,12 @@ impl Worker {
             asks: true,
         });
         self.step(i, &s)?;
+        ensure!(
+            self.sheet.rows[i].state == State::Passed,
+            "Undo was skipped"
+        );
+        #[cfg(feature = "field-check")]
+        self.trial.passed();
         Ok("Put back".into())
     }
     fn risk(&self, line: &str) -> Risk {

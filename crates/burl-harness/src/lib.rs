@@ -1,4 +1,6 @@
 //! Background execution of checked steps.
+#[cfg(feature = "field-check")]
+pub mod field_check;
 pub mod history;
 pub mod learning;
 pub mod models;

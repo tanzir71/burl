@@ -10,6 +10,8 @@ mod patch;
 mod suite;
 
 struct Fix<'a> {
+    #[cfg(feature = "field-check")]
+    trial: Trial,
     req: &'a Request,
     commands: &'a Receiver<Command>,
     events: &'a Sender<Event>,
@@ -24,6 +26,8 @@ pub(super) fn run(
     explain: bool,
 ) -> Result<()> {
     let mut f = Fix {
+        #[cfg(feature = "field-check")]
+        trial: Trial::default(),
         req,
         commands,
         events,
@@ -41,6 +45,10 @@ pub(super) fn run(
         undo: None,
     };
     let result = if explain { f.explain() } else { f.execute() };
+    #[cfg(feature = "field-check")]
+    if !explain {
+        f.trial.finish(result.is_ok())?;
+    }
     f.sheet.needs_model = result.as_ref().is_err_and(|e| e.is::<NeedsModel>());
     f.finish(result)?;
     if let Some((source, change)) = f.undo.take() {
@@ -50,6 +58,13 @@ pub(super) fn run(
                     let restored = source
                         .restore(&change)
                         .map(|_| format!("Put back {} from the restore point", source.file));
+                    #[cfg(feature = "field-check")]
+                    {
+                        if restored.is_ok() {
+                            f.trial.passed();
+                        }
+                        f.trial.finish(restored.is_ok())?;
+                    }
                     f.finish(restored)?;
                     break;
                 }
@@ -145,8 +160,14 @@ impl Fix<'_> {
             choices: vec![],
         });
         self.notify()?;
+        #[cfg(feature = "field-check")]
+        field_check::note(risk, Count::Asked)?;
         let answer = loop {
             let c = self.commands.recv_blocking()?;
+            #[cfg(feature = "field-check")]
+            if matches!(c, Command::Cancel | Command::No) {
+                field_check::note(risk, Count::Declined)?;
+            }
             match c {
                 Command::Cancel | Command::No => bail!("Stopped"),
                 Command::Approve if risk.level < Level::H => break c,
@@ -155,6 +176,10 @@ impl Fix<'_> {
                 _ => {}
             }
         };
+        #[cfg(feature = "field-check")]
+        if matches!(answer, Command::ConfirmHard) {
+            self.trial.confirm(risk)?;
+        }
         self.sheet.question = None;
         self.sheet.patch = false;
         self.notify()?;
@@ -226,6 +251,8 @@ impl Fix<'_> {
             &self.req.context.home,
         )
         .check(&cmd);
+        #[cfg(feature = "field-check")]
+        self.trial.begin(risk)?;
         ensure!(!risk.blocked(), "Test command refused");
         risk.level = risk.level.max(Level::C);
         let title = if one.is_some() {
@@ -251,6 +278,8 @@ impl Fix<'_> {
         self.notify()?;
         let mut env = Env::new();
         env.insert("PYTHONDONTWRITEBYTECODE".into(), "1".into());
+        #[cfg(feature = "field-check")]
+        self.trial.dispatch(risk)?;
         let out = process::run(
             &self.req.cwd,
             &env,
@@ -281,6 +310,8 @@ impl Fix<'_> {
         )?;
         let (code, report) = self.tests(&suite, None)?;
         if code == 0 && report.failed == 0 {
+            #[cfg(feature = "field-check")]
+            self.trial.passed();
             return Ok(format!(
                 "All {} tests passed. Nothing to fix.",
                 report.count
@@ -421,6 +452,8 @@ impl Fix<'_> {
                 Ok(true)
             })();
             if matches!(checked, Ok(true)) {
+                #[cfg(feature = "field-check")]
+                self.trial.passed();
                 self.undo = Some((source, change));
                 return Ok(format!(
                     "All {} tests passed. Restore point {reference}",
