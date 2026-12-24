@@ -118,3 +118,39 @@ fn swaps() {
         });
     }
 }
+
+#[test]
+fn ten_requests_per_skill() {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut groups = BTreeMap::new();
+    let mut seen = BTreeSet::new();
+    let (mut picked, mut filled, mut with_blanks) = (0, 0, 0);
+    for row in include_str!("../../../fixtures/requests.jsonl").lines() {
+        let row: V = serde_json::from_str(row).unwrap();
+        let text = row["say"].as_str().unwrap();
+        assert!(seen.insert(text.to_lowercase()), "duplicate request {text}");
+        let want = &row["expect"];
+        let id = want["skill"].as_str().unwrap();
+        assert!(skill(id).is_some(), "{id}");
+        *groups.entry(id.to_owned()).or_insert(0) += 1;
+        let got = match_request(text).unwrap_or_default();
+        picked += usize::from(got["skill"] == want["skill"]);
+        // Don't inflate accuracy with requests that have no values to fill.
+        // A missed request or one wrong value fails the entire slot set.
+        if want["slots"] != json!({}) {
+            with_blanks += 1;
+            filled += usize::from(&got == want);
+        }
+        if &got != want {
+            println!("miss {text:?} -> {got}");
+        }
+    }
+    for skill in SKILLS.iter() {
+        let id = skill["id"].as_str().unwrap();
+        assert_eq!(groups.get(id), Some(&10), "{id}");
+    }
+    let total = seen.len();
+    println!("picked {picked}/{total}, exact values {filled}/{with_blanks}");
+    assert!(picked * 100 >= total * 95);
+    assert!(with_blanks > 0 && filled * 100 >= with_blanks * 90);
+}

@@ -5,7 +5,10 @@
 id = "find-file"
 title = "Find a file by name"
 group = "Files"
-phrases = ["(find|where is|locate) [the] file [called|named] {name}", "find [me] {name}"]
+phrases = [
+  "(find|look for|where is|locate) [the|a] file [called|named] {name}",
+  "find [me] {name}",
+]
 slots = { name = { type = "text" } }
 let = { pattern = "*{name}*" }
 risk = "R"
@@ -17,7 +20,12 @@ ran = ["sh", "pwsh", "windows"]
 id = "big-folders"
 title = "Biggest folders here"
 group = "Files"
-phrases = ["what is (taking up|using) [all|all the|the most] (space|disk space) [here]", "[show] (biggest|largest) folders [here]", "how big (are these folders|is this folder)"]
+phrases = [
+  "what is (taking up|using) [all|all the|the most] (space|disk space) [here]",
+  "[show] [the] (biggest|largest) (folders|directories) [here]",
+  "how big (are these folders|is this folder)",
+  "which (directories|folders) take up the most space",
+]
 risk = "R"
 sh = "du -k -d 1 . 2>/dev/null | sort -rn | head -20"
 pwsh = "Get-ChildItem -Directory -Force | ForEach-Object { [pscustomobject]@{ Folder = $_.Name; MB = [math]::Round((Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1048576) } } | Sort-Object MB -Descending | Select-Object -First 20"
@@ -40,7 +48,14 @@ ran = ["sh", "pwsh", "windows"]
 id = "what-changed"
 title = "What changed"
 group = "Git"
-phrases = ["what (have i|did i) (changed|change)", "(show|what are) my changes", "what's changed"]
+phrases = [
+  "what (have i|did i) (changed|change)",
+  "(show|show me|what are) [the|my|uncommitted] changes",
+  "what's changed",
+  "what changed [here]",
+  "which files did i change",
+  "show [the] git diff [summary]",
+]
 risk = "R"
 both = "git status -sb"
 then = "git diff --stat"
@@ -50,7 +65,10 @@ ran = ["sh", "pwsh", "windows"]
 id = "unstage"
 title = "Unstage a file"
 group = "Git"
-phrases = ["unstage {path}", "(remove|take) {path} (from|out of) [the] (staging|stage|staged)"]
+phrases = [
+  "unstage [the file] {path}",
+  "(remove|take) {path} (from|out of) [the] (staging|stage|staged|index|staging area)",
+]
 slots = { path = { type = "path" } }
 risk = "C"
 both = "git restore --staged -- {path}"
@@ -75,7 +93,10 @@ ran = ["sh", "pwsh", "windows"]
 id = "switch-branch"
 title = "Switch to a branch"
 group = "Git"
-phrases = ["(switch|change|go) to [the] [branch] {branch} [branch]", "checkout {branch}"]
+phrases = [
+  "(switch|change|go) to [the] [branch] {branch} [branch]",
+  "(checkout|check out) {branch}",
+]
 slots = { branch = { type = "branch" } }
 risk = "C"
 both = "git switch {branch}"
@@ -99,7 +120,9 @@ ran = ["sh", "pwsh", "windows"]
 id = "cancel-merge"
 title = "Cancel a merge"
 group = "Git"
-phrases = ["(cancel|abort|stop) [the|this] merge"]
+phrases = [
+  "(cancel|abort|stop) [the|this] [current] merge",
+]
 risk = "C"
 both = "git merge --abort"
 ran = ["sh", "pwsh", "windows"]
@@ -108,7 +131,10 @@ ran = ["sh", "pwsh", "windows"]
 id = "port-owner"
 title = "What is on this port"
 group = "Processes"
-phrases = ["(what is|what's|who is|who's) (using|on|running on|listening on) [port] {port}", "what (process|program|app) is (using|on) [port] {port}"]
+phrases = [
+  "(what is|what's|who is|who's) (using|on|running on|listening on) [port] {port}",
+  "(what|which) (process|program|app) (is using|is on|owns) [port] {port}",
+]
 slots = { port = { type = "port" } }
 risk = "R"
 sh = "lsof -nP -iTCP:{port} -sTCP:LISTEN"
@@ -120,7 +146,11 @@ ran = ["sh", "windows"]
 id = "top-memory"
 title = "What is using the most memory"
 group = "Processes"
-phrases = ["what is (using|eating|taking) [up] [all] [the|my] [most] (memory|ram)", "(show|list) memory use"]
+phrases = [
+  "(what is|what's) (using|eating|taking) [up] [all] [the|my] [most] (memory|ram)",
+  "(show|list) (memory|ram) (use|usage)",
+  "which processes use the most (ram|memory)",
+]
 risk = "R"
 sh = "ps -Ao pid,pmem,rss,comm | sort -k3 -nr | head -10"
 pwsh = "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Id, ProcessName, @{n='MB';e={[int]($_.WorkingSet64/1048576)}}"
@@ -130,7 +160,11 @@ ran = ["sh", "windows"]
 id = "top-cpu"
 title = "What is using the CPU"
 group = "Processes"
-phrases = ["what is (using|eating|taking) [up] [all] [the|my] [most] (cpu|processor)", "why is my (computer|laptop|pc|mac) [so] slow"]
+phrases = [
+  "(what is|what's) (using|eating|taking) [up] [all] [the|my] [most] (cpu|processor)",
+  "why is my (computer|laptop|pc|mac) [so] slow",
+  "(show|list) cpu (use|usage)",
+]
 risk = "R"
 sh = "ps -Ao pid,pcpu,comm | sort -k2 -nr | head -10"
 pwsh = "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Id, ProcessName, CPU"
@@ -141,7 +175,10 @@ ran = ["sh", "pwsh", "windows"]
 id = "is-it-up"
 title = "Is this address up"
 group = "Network"
-phrases = ["is {url} (up|down|working|online)", "(check|ping) {url}"]
+phrases = [
+  "is {url} (up|down|working|online|reachable)",
+  "(check|ping) {url}",
+]
 slots = { url = { type = "url" } }
 risk = "R"
 flags = ["N"]
@@ -153,7 +190,9 @@ ran = ["sh", "windows"]
 id = "install-packages"
 title = "Install this project's packages"
 group = "Packages"
-phrases = ["install [the|my] (packages|dependencies|deps)"]
+phrases = [
+  "install [the|my] [project] (packages|dependencies|deps)",
+]
 slots = { install_cmd = { type = "command", from = ["project"] } }
 risk = "C"
 flags = ["N"]
@@ -177,7 +216,10 @@ ran = ["windows"]
 id = "follow-log"
 title = "Follow a log"
 group = "Logs"
-phrases = ["(follow|tail|watch) [the] [log] [file] {file}"]
+phrases = [
+  "(follow|tail|watch) [the] [log] [file] {file}",
+  "show new lines in {file}",
+]
 slots = { file = { type = "path" } }
 risk = "R"
 streams = true
@@ -189,7 +231,9 @@ ran = ["sh", "windows"]
 id = "log-errors"
 title = "Last errors in a log"
 group = "Logs"
-phrases = ["(show|find|get) [the] [last|latest|recent] errors in {file}"]
+phrases = [
+  "(show|find|get|list) [the] [last|latest|recent] errors in {file}",
+]
 slots = { file = { type = "path" } }
 risk = "R"
 sh = "grep -inE 'error|fatal|exception' {file} | tail -n 20"
@@ -201,7 +245,11 @@ ran = ["sh", "pwsh", "windows"]
 id = "video-mp4"
 title = "Make a web-ready MP4"
 group = "Media"
-phrases = ["(convert|turn) {in} (to|into) [an|a] mp4", "make {in} [an|a] mp4"]
+phrases = [
+  "(convert|turn) {in} (to|into) [an|a] mp4",
+  "make {in} [an|a] mp4",
+  "make [an|a] mp4 (from|of) {in}",
+]
 slots = { in = { type = "path" } }
 let = { out = "{in.stem}.mp4" }
 risk = "C"
@@ -214,7 +262,11 @@ ran = ["sh", "pwsh", "windows"]
 id = "video-gif"
 title = "Turn a video into a GIF"
 group = "Media"
-phrases = ["(convert|turn|make) {in} (to|into) [a] gif", "make [a] gif (from|of) {in}"]
+phrases = [
+  "(convert|turn|make) {in} (to|into) [a] gif",
+  "make [a] gif (from|of) {in}",
+  "make {in} [a] gif",
+]
 slots = { in = { type = "path" } }
 let = { out = "{in.stem}.gif" }
 risk = "C"
@@ -227,7 +279,10 @@ ran = ["sh", "pwsh", "windows"]
 id = "resize-image"
 title = "Resize an image"
 group = "Media"
-phrases = ["(resize|shrink|scale) {in} to {width} [px|pixels|wide]"]
+phrases = [
+  "(resize|shrink|scale) {in} to {width} [px|pixels|wide]",
+  "(resize|shrink|scale) {in} to {width}px",
+]
 slots = { in = { type = "path" }, width = { type = "int" } }
 let = { out = "{in.stem}-{width}.{in.ext}", size = "{width}x" }
 risk = "C"
@@ -241,7 +296,11 @@ ran = ["windows"]
 id = "zip-folder"
 title = "Zip a folder"
 group = "Archives"
-phrases = ["(zip|compress|zip up) [the] [folder] {folder}", "(zip|compress|zip up) [the] {folder} folder"]
+phrases = [
+  "(zip|compress|zip up) [the] [folder] {folder}",
+  "(zip|compress|zip up) [the] {folder} folder",
+  "(make|create) a zip of {folder}",
+]
 slots = { folder = { type = "path" } }
 let = { out = "{folder.name}.zip" }
 risk = "C"
@@ -255,7 +314,9 @@ ran = ["sh", "pwsh", "windows"]
 id = "unpack"
 title = "Unpack an archive"
 group = "Archives"
-phrases = ["(unzip|extract|unpack) {file}"]
+phrases = [
+  "(unzip|extract|unpack) [the file|the archive] {file} [here]",
+]
 slots = { file = { type = "path" } }
 let = { dest = "{file.stem}" }
 risk = "C"
@@ -269,7 +330,11 @@ ran = ["sh", "pwsh", "windows"]
 id = "free-space"
 title = "Free disk space"
 group = "System"
-phrases = ["how much (space|disk space|storage) [do i have|is|have i got] [left|free]"]
+phrases = [
+  "how much (space|disk space|storage) [do i have|is|have i got] [left|free]",
+  "how much free (space|disk space|storage) is there",
+  "show free (space|disk space|storage)",
+]
 risk = "R"
 sh = "df -h"
 pwsh = "Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1073741824,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1073741824,1)}}"
@@ -279,7 +344,12 @@ ran = ["sh", "pwsh", "windows"]
 id = "which-version"
 title = "Which version, and from where"
 group = "System"
-phrases = ["(which|what) version of {tool} [do i have|is this|is installed]", "where is {tool} installed", "is {tool} installed"]
+phrases = [
+  "(which|what) version of {tool} [do i have|is this|is installed]",
+  "where is {tool} installed",
+  "is {tool} installed",
+  "(show|check) [the] version of {tool}",
+]
 slots = { tool = { type = "program" } }
 risk = "R"
 sh = "type -a {tool}"

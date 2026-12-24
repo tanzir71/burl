@@ -1,0 +1,310 @@
+{"say":"find the file called LICENSE","expect":{"skill":"find-file","slots":{"name":"LICENSE"}}}
+{"say":"locate file main.rs","expect":{"skill":"find-file","slots":{"name":"main.rs"}}}
+{"say":"where is the file named \"app config\"","expect":{"skill":"find-file","slots":{"name":"app config"}}}
+{"say":"find me index.html","expect":{"skill":"find-file","slots":{"name":"index.html"}}}
+{"say":"can you find build.toml","expect":{"skill":"find-file","slots":{"name":"build.toml"}}}
+{"say":"where is file logo.png","expect":{"skill":"find-file","slots":{"name":"logo.png"}}}
+{"say":"locate the file named server.js","expect":{"skill":"find-file","slots":{"name":"server.js"}}}
+{"say":"look for a file called lib.rs","expect":{"skill":"find-file","slots":{"name":"lib.rs"}}}
+{"say":"find the file README.md","expect":{"skill":"find-file","slots":{"name":"README.md"}}}
+{"say":"find a file named go.mod","expect":{"skill":"find-file","slots":{"name":"go.mod"}}}
+{"say":"what is taking up space here","expect":{"skill":"big-folders","slots":{}}}
+{"say":"what is using all the disk space","expect":{"skill":"big-folders","slots":{}}}
+{"say":"show the biggest folders","expect":{"skill":"big-folders","slots":{}}}
+{"say":"how big is this folder","expect":{"skill":"big-folders","slots":{}}}
+{"say":"largest folders here","expect":{"skill":"big-folders","slots":{}}}
+{"say":"what is using the most space","expect":{"skill":"big-folders","slots":{}}}
+{"say":"how big are these folders","expect":{"skill":"big-folders","slots":{}}}
+{"say":"show largest folders","expect":{"skill":"big-folders","slots":{}}}
+{"say":"which directories take up the most space","expect":{"skill":"big-folders","slots":{}}}
+{"say":"what is taking up all the space here","expect":{"skill":"big-folders","slots":{}}}
+{"say":"where do we use Session","expect":{"skill":"find-text","slots":{"text":"Session"}}}
+{"say":"grep for TODO","expect":{"skill":"find-text","slots":{"text":"TODO"}}}
+{"say":"look for \"error reading file\"","expect":{"skill":"find-text","slots":{"text":"error reading file"}}}
+{"say":"find process.env in the files","expect":{"skill":"find-text","slots":{"text":"process.env"}}}
+{"say":"which files have AppState","expect":{"skill":"find-text","slots":{"text":"AppState"}}}
+{"say":"search port in these files","expect":{"skill":"find-text","slots":{"text":"port"}}}
+{"say":"where do I use Widget","expect":{"skill":"find-text","slots":{"text":"Widget"}}}
+{"say":"search for data.csv","expect":{"skill":"find-text","slots":{"text":"data.csv"}}}
+{"say":"which files contain \"connect to\"","expect":{"skill":"find-text","slots":{"text":"connect to"}}}
+{"say":"which files mention Listener","expect":{"skill":"find-text","slots":{"text":"Listener"}}}
+{"say":"what have I changed","expect":{"skill":"what-changed","slots":{}}}
+{"say":"what did I change","expect":{"skill":"what-changed","slots":{}}}
+{"say":"show my changes","expect":{"skill":"what-changed","slots":{}}}
+{"say":"what are my changes","expect":{"skill":"what-changed","slots":{}}}
+{"say":"what's changed","expect":{"skill":"what-changed","slots":{}}}
+{"say":"show me the changes","expect":{"skill":"what-changed","slots":{}}}
+{"say":"which files did I change","expect":{"skill":"what-changed","slots":{}}}
+{"say":"show the git diff","expect":{"skill":"what-changed","slots":{}}}
+{"say":"show uncommitted changes","expect":{"skill":"what-changed","slots":{}}}
+{"say":"what changed here","expect":{"skill":"what-changed","slots":{}}}
+{"say":"unstage a.js","expect":{"skill":"unstage","slots":{"path":"a.js"}}}
+{"say":"remove out.txt from staging","expect":{"skill":"unstage","slots":{"path":"out.txt"}}}
+{"say":"take draft out of the stage","expect":{"skill":"unstage","slots":{"path":"draft"}}}
+{"say":"remove README from the stage","expect":{"skill":"unstage","slots":{"path":"README"}}}
+{"say":"take scripts/test from staging","expect":{"skill":"unstage","slots":{"path":"scripts/test"}}}
+{"say":"remove config from the staging area","expect":{"skill":"unstage","slots":{"path":"config"}}}
+{"say":"unstage the file a.py","expect":{"skill":"unstage","slots":{"path":"a.py"}}}
+{"say":"take \"my notes\" out of staging","expect":{"skill":"unstage","slots":{"path":"my notes"}}}
+{"say":"remove file.txt from the index","expect":{"skill":"unstage","slots":{"path":"file.txt"}}}
+{"say":"unstage src/main.rs please","expect":{"skill":"unstage","slots":{"path":"src/main.rs"}}}
+{"say":"discard changes to a.txt","expect":{"skill":"discard-edits","slots":{"path":"a.txt"}}}
+{"say":"throw away my edits in \"old name\"","expect":{"skill":"discard-edits","slots":{"path":"old name"}}}
+{"say":"revert the edits to Cargo.toml","expect":{"skill":"discard-edits","slots":{"path":"Cargo.toml"}}}
+{"say":"undo changes in server.js","expect":{"skill":"discard-edits","slots":{"path":"server.js"}}}
+{"say":"revert my changes to index.html","expect":{"skill":"discard-edits","slots":{"path":"index.html"}}}
+{"say":"discard edits in data.json","expect":{"skill":"discard-edits","slots":{"path":"data.json"}}}
+{"say":"undo the edits to a.py","expect":{"skill":"discard-edits","slots":{"path":"a.py"}}}
+{"say":"throw away changes in docs/intro.md","expect":{"skill":"discard-edits","slots":{"path":"docs/intro.md"}}}
+{"say":"discard my changes to go.mod","expect":{"skill":"discard-edits","slots":{"path":"go.mod"}}}
+{"say":"revert changes in lib.rs","expect":{"skill":"discard-edits","slots":{"path":"lib.rs"}}}
+{"say":"switch to trunk","expect":{"skill":"switch-branch","slots":{"branch":"trunk"}}}
+{"say":"change to the feature branch","expect":{"skill":"switch-branch","slots":{"branch":"feature"}}}
+{"say":"go to branch release","expect":{"skill":"switch-branch","slots":{"branch":"release"}}}
+{"say":"checkout dev","expect":{"skill":"switch-branch","slots":{"branch":"dev"}}}
+{"say":"switch to the branch stable","expect":{"skill":"switch-branch","slots":{"branch":"stable"}}}
+{"say":"go to main","expect":{"skill":"switch-branch","slots":{"branch":"main"}}}
+{"say":"change to branch docs","expect":{"skill":"switch-branch","slots":{"branch":"docs"}}}
+{"say":"switch to debug branch","expect":{"skill":"switch-branch","slots":{"branch":"debug"}}}
+{"say":"check out fix/tests","expect":{"skill":"switch-branch","slots":{"branch":"fix/tests"}}}
+{"say":"go to the ui branch","expect":{"skill":"switch-branch","slots":{"branch":"ui"}}}
+{"say":"make a branch cleanup","expect":{"skill":"new-branch","slots":{"name":"cleanup"}}}
+{"say":"create a branch called logging","expect":{"skill":"new-branch","slots":{"name":"logging"}}}
+{"say":"start a new branch named test","expect":{"skill":"new-branch","slots":{"name":"test"}}}
+{"say":"new branch hotfix","expect":{"skill":"new-branch","slots":{"name":"hotfix"}}}
+{"say":"make a new branch called nav","expect":{"skill":"new-branch","slots":{"name":"nav"}}}
+{"say":"create branch docs","expect":{"skill":"new-branch","slots":{"name":"docs"}}}
+{"say":"start branch login","expect":{"skill":"new-branch","slots":{"name":"login"}}}
+{"say":"make branch named release","expect":{"skill":"new-branch","slots":{"name":"release"}}}
+{"say":"create a new branch site","expect":{"skill":"new-branch","slots":{"name":"site"}}}
+{"say":"start a branch called feature/a","expect":{"skill":"new-branch","slots":{"name":"feature/a"}}}
+{"say":"cancel the merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"abort this merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"stop the merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"abort merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"cancel this merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"stop this merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"abort the current merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"cancel merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"abort the merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"stop the current merge","expect":{"skill":"cancel-merge","slots":{}}}
+{"say":"what is using port 443","expect":{"skill":"port-owner","slots":{"port":443}}}
+{"say":"who's on 9090","expect":{"skill":"port-owner","slots":{"port":9090}}}
+{"say":"what program is on port 4000","expect":{"skill":"port-owner","slots":{"port":4000}}}
+{"say":"what's running on 8000","expect":{"skill":"port-owner","slots":{"port":8000}}}
+{"say":"who is listening on port 7000","expect":{"skill":"port-owner","slots":{"port":7000}}}
+{"say":"what process is using 3306","expect":{"skill":"port-owner","slots":{"port":3306}}}
+{"say":"what app is using port 5173","expect":{"skill":"port-owner","slots":{"port":5173}}}
+{"say":"who is on port 9229","expect":{"skill":"port-owner","slots":{"port":9229}}}
+{"say":"what's listening on 8081","expect":{"skill":"port-owner","slots":{"port":8081}}}
+{"say":"which process owns port 3128","expect":{"skill":"port-owner","slots":{"port":3128}}}
+{"say":"what is using the most memory","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what is taking up all my RAM","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what is eating my memory","expect":{"skill":"top-memory","slots":{}}}
+{"say":"show memory use","expect":{"skill":"top-memory","slots":{}}}
+{"say":"list memory use","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what is using all the RAM","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what is eating the most ram","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what is taking up memory","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what's using my memory","expect":{"skill":"top-memory","slots":{}}}
+{"say":"which processes use the most RAM","expect":{"skill":"top-memory","slots":{}}}
+{"say":"what is using the most CPU","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"why is my laptop slow","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"what is eating my processor","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"why is my pc so slow","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"what is taking up all the CPU","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"why is my computer slow","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"what is eating all my CPU","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"why is my Mac so slow","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"what is using my processor","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"show CPU usage","expect":{"skill":"top-cpu","slots":{}}}
+{"say":"is example.org up","expect":{"skill":"is-it-up","slots":{"url":"example.org"}}}
+{"say":"check https://example.com/health","expect":{"skill":"is-it-up","slots":{"url":"https://example.com/health"}}}
+{"say":"is localhost:3012 working","expect":{"skill":"is-it-up","slots":{"url":"localhost:3012"}}}
+{"say":"ping localhost","expect":{"skill":"is-it-up","slots":{"url":"localhost"}}}
+{"say":"is api.example.org online","expect":{"skill":"is-it-up","slots":{"url":"api.example.org"}}}
+{"say":"is https://example.org/docs down","expect":{"skill":"is-it-up","slots":{"url":"https://example.org/docs"}}}
+{"say":"can you check http://localhost:8080","expect":{"skill":"is-it-up","slots":{"url":"http://localhost:8080"}}}
+{"say":"is localhost:8888/ping up","expect":{"skill":"is-it-up","slots":{"url":"localhost:8888/ping"}}}
+{"say":"ping test.example.net","expect":{"skill":"is-it-up","slots":{"url":"test.example.net"}}}
+{"say":"is example.com reachable","expect":{"skill":"is-it-up","slots":{"url":"example.com"}}}
+{"say":"install dependencies","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install the packages","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install my deps","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install the dependencies","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install packages","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install my dependencies","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install deps","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install the deps","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install my packages","expect":{"skill":"install-packages","slots":{}}}
+{"say":"install project dependencies","expect":{"skill":"install-packages","slots":{}}}
+{"say":"list containers","expect":{"skill":"containers","slots":{}}}
+{"say":"show docker containers","expect":{"skill":"containers","slots":{}}}
+{"say":"list my docker containers","expect":{"skill":"containers","slots":{}}}
+{"say":"which containers are running","expect":{"skill":"containers","slots":{}}}
+{"say":"show all containers","expect":{"skill":"containers","slots":{}}}
+{"say":"list the containers","expect":{"skill":"containers","slots":{}}}
+{"say":"what containers are running","expect":{"skill":"containers","slots":{}}}
+{"say":"show my containers","expect":{"skill":"containers","slots":{}}}
+{"say":"list all docker containers","expect":{"skill":"containers","slots":{}}}
+{"say":"show the docker containers","expect":{"skill":"containers","slots":{}}}
+{"say":"watch app.log","expect":{"skill":"follow-log","slots":{"file":"app.log"}}}
+{"say":"follow the log test.log","expect":{"skill":"follow-log","slots":{"file":"test.log"}}}
+{"say":"tail log file server.log","expect":{"skill":"follow-log","slots":{"file":"server.log"}}}
+{"say":"follow logs/api","expect":{"skill":"follow-log","slots":{"file":"logs/api"}}}
+{"say":"watch the file \"build log\"","expect":{"skill":"follow-log","slots":{"file":"build log"}}}
+{"say":"tail the log worker.log","expect":{"skill":"follow-log","slots":{"file":"worker.log"}}}
+{"say":"follow file daemon.log","expect":{"skill":"follow-log","slots":{"file":"daemon.log"}}}
+{"say":"watch log file errors.log","expect":{"skill":"follow-log","slots":{"file":"errors.log"}}}
+{"say":"show new lines in access.log","expect":{"skill":"follow-log","slots":{"file":"access.log"}}}
+{"say":"tail debug.log","expect":{"skill":"follow-log","slots":{"file":"debug.log"}}}
+{"say":"show errors in app.log","expect":{"skill":"log-errors","slots":{"file":"app.log"}}}
+{"say":"get the last errors in server.log","expect":{"skill":"log-errors","slots":{"file":"server.log"}}}
+{"say":"find recent errors in main.log","expect":{"skill":"log-errors","slots":{"file":"main.log"}}}
+{"say":"show the latest errors in \"my log\"","expect":{"skill":"log-errors","slots":{"file":"my log"}}}
+{"say":"find the errors in error.log","expect":{"skill":"log-errors","slots":{"file":"error.log"}}}
+{"say":"get errors in out.log","expect":{"skill":"log-errors","slots":{"file":"out.log"}}}
+{"say":"find last errors in site.log","expect":{"skill":"log-errors","slots":{"file":"site.log"}}}
+{"say":"show recent errors in logs/nginx.log","expect":{"skill":"log-errors","slots":{"file":"logs/nginx.log"}}}
+{"say":"list errors in worker.log","expect":{"skill":"log-errors","slots":{"file":"worker.log"}}}
+{"say":"get latest errors in build.log","expect":{"skill":"log-errors","slots":{"file":"build.log"}}}
+{"say":"convert film.mov to mp4","expect":{"skill":"video-mp4","slots":{"in":"film.mov"}}}
+{"say":"turn movie.webm into an MP4","expect":{"skill":"video-mp4","slots":{"in":"movie.webm"}}}
+{"say":"make test.mkv an mp4","expect":{"skill":"video-mp4","slots":{"in":"test.mkv"}}}
+{"say":"convert \"test video.avi\" into mp4","expect":{"skill":"video-mp4","slots":{"in":"test video.avi"}}}
+{"say":"turn sample.mov to mp4","expect":{"skill":"video-mp4","slots":{"in":"sample.mov"}}}
+{"say":"make output.avi mp4","expect":{"skill":"video-mp4","slots":{"in":"output.avi"}}}
+{"say":"convert screen.mov to an mp4","expect":{"skill":"video-mp4","slots":{"in":"screen.mov"}}}
+{"say":"turn webcam.m4v into mp4","expect":{"skill":"video-mp4","slots":{"in":"webcam.m4v"}}}
+{"say":"make an mp4 from intro.mov","expect":{"skill":"video-mp4","slots":{"in":"intro.mov"}}}
+{"say":"convert media/clip.webm into an mp4","expect":{"skill":"video-mp4","slots":{"in":"media/clip.webm"}}}
+{"say":"turn sample.mov into a gif","expect":{"skill":"video-gif","slots":{"in":"sample.mov"}}}
+{"say":"make a gif of intro.mp4","expect":{"skill":"video-gif","slots":{"in":"intro.mp4"}}}
+{"say":"make movie.webm a gif","expect":{"skill":"video-gif","slots":{"in":"movie.webm"}}}
+{"say":"convert capture.mp4 to gif","expect":{"skill":"video-gif","slots":{"in":"capture.mp4"}}}
+{"say":"make a gif from \"cat nap.mov\"","expect":{"skill":"video-gif","slots":{"in":"cat nap.mov"}}}
+{"say":"turn test.avi to gif","expect":{"skill":"video-gif","slots":{"in":"test.avi"}}}
+{"say":"convert clip.mov into a gif","expect":{"skill":"video-gif","slots":{"in":"clip.mov"}}}
+{"say":"make video.mov into gif","expect":{"skill":"video-gif","slots":{"in":"video.mov"}}}
+{"say":"make gif from file.avi","expect":{"skill":"video-gif","slots":{"in":"file.avi"}}}
+{"say":"convert clips/v.mp4 to a GIF","expect":{"skill":"video-gif","slots":{"in":"clips/v.mp4"}}}
+{"say":"resize pic.png to 800 px","expect":{"skill":"resize-image","slots":{"in":"pic.png","width":800}}}
+{"say":"scale cover.jpg to 1000 pixels","expect":{"skill":"resize-image","slots":{"in":"cover.jpg","width":1000}}}
+{"say":"shrink image.jpg to 320 wide","expect":{"skill":"resize-image","slots":{"in":"image.jpg","width":320}}}
+{"say":"resize logo.webp to 240","expect":{"skill":"resize-image","slots":{"in":"logo.webp","width":240}}}
+{"say":"shrink \"team photo.png\" to 640 pixels","expect":{"skill":"resize-image","slots":{"in":"team photo.png","width":640}}}
+{"say":"scale banner.png to 1024","expect":{"skill":"resize-image","slots":{"in":"banner.png","width":1024}}}
+{"say":"resize hero.png to 1920 wide","expect":{"skill":"resize-image","slots":{"in":"hero.png","width":1920}}}
+{"say":"shrink avatar.png to 128 px","expect":{"skill":"resize-image","slots":{"in":"avatar.png","width":128}}}
+{"say":"scale img/test.png to 400 wide","expect":{"skill":"resize-image","slots":{"in":"img/test.png","width":400}}}
+{"say":"resize frame.jpg to 800px","expect":{"skill":"resize-image","slots":{"in":"frame.jpg","width":800}}}
+{"say":"zip src","expect":{"skill":"zip-folder","slots":{"folder":"src"}}}
+{"say":"compress the folder reports","expect":{"skill":"zip-folder","slots":{"folder":"reports"}}}
+{"say":"zip up site","expect":{"skill":"zip-folder","slots":{"folder":"site"}}}
+{"say":"zip the docs folder","expect":{"skill":"zip-folder","slots":{"folder":"docs"}}}
+{"say":"compress content","expect":{"skill":"zip-folder","slots":{"folder":"content"}}}
+{"say":"zip up the folder images","expect":{"skill":"zip-folder","slots":{"folder":"images"}}}
+{"say":"zip folder \"my work\"","expect":{"skill":"zip-folder","slots":{"folder":"my work"}}}
+{"say":"compress the public folder","expect":{"skill":"zip-folder","slots":{"folder":"public"}}}
+{"say":"zip up the releases folder","expect":{"skill":"zip-folder","slots":{"folder":"releases"}}}
+{"say":"create a zip of assets","expect":{"skill":"zip-folder","slots":{"folder":"assets"}}}
+{"say":"extract archive.zip","expect":{"skill":"unpack","slots":{"file":"archive.zip"}}}
+{"say":"unzip build.zip","expect":{"skill":"unpack","slots":{"file":"build.zip"}}}
+{"say":"unpack data.zip","expect":{"skill":"unpack","slots":{"file":"data.zip"}}}
+{"say":"extract the archive demo.zip","expect":{"skill":"unpack","slots":{"file":"demo.zip"}}}
+{"say":"unzip \"holiday photos.zip\"","expect":{"skill":"unpack","slots":{"file":"holiday photos.zip"}}}
+{"say":"unpack the file site.zip","expect":{"skill":"unpack","slots":{"file":"site.zip"}}}
+{"say":"extract the file src.zip","expect":{"skill":"unpack","slots":{"file":"src.zip"}}}
+{"say":"unzip the file logs.zip","expect":{"skill":"unpack","slots":{"file":"logs.zip"}}}
+{"say":"extract downloads/sample.zip","expect":{"skill":"unpack","slots":{"file":"downloads/sample.zip"}}}
+{"say":"unpack backup.zip here","expect":{"skill":"unpack","slots":{"file":"backup.zip"}}}
+{"say":"how much space is left","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much storage do I have","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much disk space have I got left","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much space is free","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much storage is left","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much disk space do I have free","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much space have I got","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much free space is there","expect":{"skill":"free-space","slots":{}}}
+{"say":"how much storage is free","expect":{"skill":"free-space","slots":{}}}
+{"say":"show free disk space","expect":{"skill":"free-space","slots":{}}}
+{"say":"what version of node do I have","expect":{"skill":"which-version","slots":{"tool":"node"}}}
+{"say":"is ffmpeg installed","expect":{"skill":"which-version","slots":{"tool":"ffmpeg"}}}
+{"say":"where is python installed","expect":{"skill":"which-version","slots":{"tool":"python"}}}
+{"say":"which version of git is installed","expect":{"skill":"which-version","slots":{"tool":"git"}}}
+{"say":"which version of rustc","expect":{"skill":"which-version","slots":{"tool":"rustc"}}}
+{"say":"what version of cargo is this","expect":{"skill":"which-version","slots":{"tool":"cargo"}}}
+{"say":"what version of python3 is installed","expect":{"skill":"which-version","slots":{"tool":"python3"}}}
+{"say":"which version of npm do I have","expect":{"skill":"which-version","slots":{"tool":"npm"}}}
+{"say":"is bun installed","expect":{"skill":"which-version","slots":{"tool":"bun"}}}
+{"say":"check the version of curl","expect":{"skill":"which-version","slots":{"tool":"curl"}}}
+{"say":"convert all pngs to webp","expect":{"skill":"batch-convert","slots":{"from":"png","to":"webp"}}}
+{"say":"turn these mov files into mp4s","expect":{"skill":"batch-convert","slots":{"from":"mov","to":"mp4"}}}
+{"say":"change every jpg into webp","expect":{"skill":"batch-convert","slots":{"from":"jpg","to":"webp"}}}
+{"say":"convert the bmp images to webp","expect":{"skill":"batch-convert","slots":{"from":"bmp","to":"webp"}}}
+{"say":"make all these avi videos mp4","expect":{"skill":"batch-convert","slots":{"from":"avi","to":"mp4"}}}
+{"say":"convert every gif here to mp4","expect":{"skill":"batch-convert","slots":{"from":"gif","to":"mp4"}}}
+{"say":"turn all the webm files into mp4s","expect":{"skill":"batch-convert","slots":{"from":"webm","to":"mp4"}}}
+{"say":"convert all these png images to webp","expect":{"skill":"batch-convert","slots":{"from":"png","to":"webp"}}}
+{"say":"make the jpegs webp","expect":{"skill":"batch-convert","slots":{"from":"jpeg","to":"webp"}}}
+{"say":"change all mkvs into mp4","expect":{"skill":"batch-convert","slots":{"from":"mkv","to":"mp4"}}}
+{"say":"I'm out of disk space","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"my disk is full","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"free up some storage","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"clean up disk space","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"out of space clean something up","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"clear some disk space","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"free some space","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"I am out of storage","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"clear space","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"free up disk space","expect":{"skill":"clean-disk","slots":{}}}
+{"say":"port 4173 is busy","expect":{"skill":"free-port","slots":{"port":4173}}}
+{"say":"release port 8088","expect":{"skill":"free-port","slots":{"port":8088}}}
+{"say":"stop the server on 3001","expect":{"skill":"free-port","slots":{"port":3001}}}
+{"say":"clear the port 5433","expect":{"skill":"free-port","slots":{"port":5433}}}
+{"say":"something is already using port 8008","expect":{"skill":"free-port","slots":{"port":8008}}}
+{"say":"I cannot use port 9092","expect":{"skill":"free-port","slots":{"port":9092}}}
+{"say":"port 6000 is in use","expect":{"skill":"free-port","slots":{"port":6000}}}
+{"say":"open up port 8200","expect":{"skill":"free-port","slots":{"port":8200}}}
+{"say":"kill whatever's on port 5123","expect":{"skill":"free-port","slots":{"port":5123}}}
+{"say":"free port 3010","expect":{"skill":"free-port","slots":{"port":3010}}}
+{"say":"publish this on GitHub Pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"put my site on pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"deploy the site to gh pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"host this on github pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"publish the site","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"deploy this site to pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"publish my site to GitHub Pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"put this on gh pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"host the site on pages","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"publish this site","expect":{"skill":"publish-pages","slots":{}}}
+{"say":"run this project","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"get this app going","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"how do I start this repo","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"set this up","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"make this project work","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"get this thing running","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"start this app","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"set up this repo","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"how do I run this","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"make this repo run","expect":{"skill":"set-up-repo","slots":{}}}
+{"say":"clean up old branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"prune the merged branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"remove branches that were merged","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"delete my stale branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"tidy all branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"delete branches already merged","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"tidy up the dead branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"clean up my branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"remove merged branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"prune old branches","expect":{"skill":"tidy-branches","slots":{}}}
+{"say":"undo the last commit","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"undo my last commit but keep my changes","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"uncommit that commit","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"take back my last commit","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"I committed too early","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"undo that commit","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"I committed to the wrong branch","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"undo that last commit","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"uncommit","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"undo the last commit but keep the work","expect":{"skill":"undo-last-commit","slots":{}}}

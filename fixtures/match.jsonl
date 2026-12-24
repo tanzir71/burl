@@ -59,3 +59,7 @@
 {"say": "fix the failing test", "expect": null, "why": "handled by the code for /fix, not by a phrase"}
 {"say": "delete everything", "expect": null}
 {"say": "add the date library I always use", "expect": null}
+{"say":"convert all pngs to jpg","expect":null,"why":"unsupported batch output format"}
+{"say":"convert the bmp images to png","expect":null,"why":"unsupported batch output format"}
+{"say":"turn all the wav files into mp3s","expect":null,"why":"unsupported batch output format"}
+{"say":"make the jpegs png","expect":null,"why":"unsupported batch output format"}
