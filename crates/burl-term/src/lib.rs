@@ -45,7 +45,7 @@ pub struct Position {
     pub col: usize,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Style {
     pub fg: u32,
     pub bg: u32,
@@ -54,7 +54,7 @@ pub struct Style {
     pub strike: bool,
     pub selected: bool,
 }
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct Span {
     pub col: usize,
     pub width: usize,
@@ -62,12 +62,14 @@ pub struct Span {
     pub style: Style,
     pub link: Option<String>,
 }
-#[derive(Default, Debug)]
+#[derive(Default, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Frame {
     pub rows: Vec<Vec<Span>>,
     /// Whether each visible row continues onto the next row.
     wraps: Vec<bool>,
+    #[serde(skip)]
     pub modes: Modes,
+    #[serde(skip)]
     pub cursor: Option<(Position, CursorShape)>,
     pub offset: usize,
     pub history: usize,

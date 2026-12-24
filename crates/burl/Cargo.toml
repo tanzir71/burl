@@ -13,6 +13,7 @@ burl-term.workspace = true
 gpui.workspace = true
 gpui-base.workspace = true
 burl-core.workspace = true
+burl-harness.workspace = true
 gpui_platform.workspace = true
 serde_json.workspace = true
 

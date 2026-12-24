@@ -48,15 +48,23 @@ pub struct Session {
 
 impl Session {
     pub fn launch(size: Size, palette: Palette) -> (Self, Receiver<()>, Receiver<Notice>) {
-        Self::start(size, palette, false)
+        Self::start(size, palette, false, None)
     }
     pub fn integrated(size: Size, palette: Palette) -> (Self, Receiver<()>, Receiver<Notice>) {
-        Self::start(size, palette, true)
+        Self::start(size, palette, true, None)
+    }
+    pub fn in_folder(
+        size: Size,
+        palette: Palette,
+        folder: PathBuf,
+    ) -> (Self, Receiver<()>, Receiver<Notice>) {
+        Self::start(size, palette, true, Some(folder))
     }
     fn start(
         size: Size,
         palette: Palette,
         integrated: bool,
+        folder: Option<PathBuf>,
     ) -> (Self, Receiver<()>, Receiver<Notice>) {
         let (writer, bytes) = mpsc::channel();
         let (control, commands) = mpsc::channel();
@@ -105,7 +113,9 @@ impl Session {
                     command.env("TERM", "xterm-256color");
                     command.env("COLORTERM", "truecolor");
                     command.env("TERM_PROGRAM", "burl");
-                    if let Ok(cwd) = std::env::current_dir() {
+                    if let Some(cwd) = folder.as_ref().filter(|dir| dir.is_dir()) {
+                        command.cwd(cwd);
+                    } else if let Ok(cwd) = std::env::current_dir() {
                         command.cwd(cwd);
                     }
                     match pty.slave.spawn_command(command) {
