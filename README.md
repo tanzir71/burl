@@ -8,7 +8,7 @@ A native terminal with threads, slash commands and a harness built for small mod
 
 Use the latest stable Rust and the Visual Studio C++ build tools on Windows. Run `cargo build --locked` to build the workspace and `cargo run -p burl` to start the terminal.
 
-The current build opens a single shell with a multiline composer and command blocks. See the [terminal controls](site/docs/terminal.md) for history, completion, filtering, bookmarks and keyboard shortcuts. The design below also shows planned features.
+The current build supports threads, split panes, a multiline composer and saved command blocks. See the [terminal controls](site/docs/terminal.md) for history, completion, filtering, bookmarks and keyboard shortcuts. The design below also shows planned features.
 
 Run `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the shared assets or the skill files and regenerate before committing.
 

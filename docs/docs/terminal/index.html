@@ -29,11 +29,21 @@
   </nav>
 </div></header>
 <main><article class="prose"><h1>Terminal controls</h1>
-<p>On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Exit the shell to close the window.</p>
+<p>On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Exit a shell to close its pane. Exiting the last shell in the last open thread closes the window.</p>
+<h2>Threads and panes</h2>
+<p>Ctrl Shift T opens a thread in the current folder. The first command other than <code>cd</code> or <code>ls</code> names it. Double-click the title to rename it. Search the list by title, folder, branch or last command. Hover over a row for details, pinning and a one-hour snooze.</p>
+<ul>
+<li>Ctrl 1 through Ctrl 8 select a thread. Ctrl Page Up and Ctrl Page Down cycle through open threads.</li>
+<li>Ctrl Shift D splits to the right. Ctrl Shift E splits down. Ctrl Alt and an arrow key move between panes. The composer follows the selected pane and keeps each draft separate.</li>
+<li>Ctrl Shift W puts a thread away. Burl asks before stopping a running program. Ctrl Alt T brings back the last thread you put away. Open Done to find older threads.</li>
+<li>Ctrl B toggles the list. Ctrl F finds commands and output in the current thread. Full-screen programs receive these two shortcuts directly.</li>
+<li>Ctrl Shift P opens the command palette. Ctrl plus and Ctrl minus change text size.</li>
+</ul>
+<p>Burl saves thread titles, folders, layout, completed command blocks and bookmarks locally in <code>%LOCALAPPDATA%\Burl\burl.db</code> on Windows. Commands and output can contain sensitive text. Putting a thread away keeps its history. Reopening a thread starts a fresh shell without rerunning its commands.</p>
 <h2>Write a command</h2>
 <p>Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves the text there for review, including line breaks. The folder, Git branch and active shell appear below your text.</p>
 <p>Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Request handling is still in development. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.</p>
-<p>Up and Down recall commands from this session when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.</p>
+<p>Up and Down recall commands from this pane when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.</p>
 <h2>Work with blocks</h2>
 <p>Each command has a header with its elapsed time. A failed command also shows the exit code. Use Ctrl Up or Ctrl Down to choose a block. Hover over a block for its controls. Keyboard shortcuts act on the selected block or the newest block if none is selected.</p>
 <ul>

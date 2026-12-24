@@ -1,6 +1,18 @@
 # Terminal controls
 
-On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Exit the shell to close the window.
+On Windows, Burl starts PowerShell 7 and falls back to Windows PowerShell if it cannot start PowerShell 7. Exit a shell to close its pane. Exiting the last shell in the last open thread closes the window.
+
+## Threads and panes
+
+Ctrl Shift T opens a thread in the current folder. The first command other than `cd` or `ls` names it. Double-click the title to rename it. Search the list by title, folder, branch or last command. Hover over a row for details, pinning and a one-hour snooze.
+
+- Ctrl 1 through Ctrl 8 select a thread. Ctrl Page Up and Ctrl Page Down cycle through open threads.
+- Ctrl Shift D splits to the right. Ctrl Shift E splits down. Ctrl Alt and an arrow key move between panes. The composer follows the selected pane and keeps each draft separate.
+- Ctrl Shift W puts a thread away. Burl asks before stopping a running program. Ctrl Alt T brings back the last thread you put away. Open Done to find older threads.
+- Ctrl B toggles the list. Ctrl F finds commands and output in the current thread. Full-screen programs receive these two shortcuts directly.
+- Ctrl Shift P opens the command palette. Ctrl plus and Ctrl minus change text size.
+
+Burl saves thread titles, folders, layout, completed command blocks and bookmarks locally in `%LOCALAPPDATA%\Burl\burl.db` on Windows. Commands and output can contain sensitive text. Putting a thread away keeps its history. Reopening a thread starts a fresh shell without rerunning its commands.
 
 ## Write a command
 
@@ -8,7 +20,7 @@ Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves 
 
 Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Request handling is still in development. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.
 
-Up and Down recall commands from this session when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.
+Up and Down recall commands from this pane when the caret is on the first or last line. Right accepts a history suggestion at the end of the line. Tab completes a program or path. Press Tab again to cycle through matches.
 
 ## Work with blocks
 
