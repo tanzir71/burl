@@ -72,7 +72,8 @@ impl Shell {
                             Notice::Started(name) => {
                                 this.title = name.trim_end_matches(".exe").to_string()
                             }
-                            Notice::Failed(error) => this.title = error,
+                            Notice::Failed(error) | Notice::Rejected(error) => this.title = error,
+                            Notice::Prompt(_) | Notice::Running(_) | Notice::Finished(_) => {}
                             Notice::Clipboard(text) => {
                                 cx.write_to_clipboard(ClipboardItem::new_string(text))
                             }

@@ -1,0 +1,11 @@
+# Restore the user's startup directory before loading their interactive setup.
+typeset __burl_script=$ZDOTDIR/burl.zsh
+if [[ -n $BURL_ZDOTDIR ]]; then
+    export ZDOTDIR=$BURL_ZDOTDIR
+else
+    unset ZDOTDIR
+fi
+unset BURL_ZDOTDIR
+[[ -r ${ZDOTDIR:-$HOME}/.zshrc ]] && source "${ZDOTDIR:-$HOME}/.zshrc"
+source "$__burl_script"
+unset __burl_script

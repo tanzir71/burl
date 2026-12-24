@@ -1,4 +1,6 @@
-use super::{Engine, Frame, Palette, Size, Update, engine::Grid};
+use super::{
+    Block, Engine, Frame, Palette, Size, Update, blocks::Recorder, engine::Grid, scripts::Scripts,
+};
 use anyhow::{Context, Result};
 use async_channel::Receiver;
 use parking_lot::Mutex;
@@ -21,11 +23,16 @@ enum Control {
     Resize(Size),
     Update(Update),
     Copy(bool),
+    Submit(String),
     Stop,
     Exited,
 }
 pub enum Notice {
     Started(String),
+    Prompt(String),
+    Running(String),
+    Finished(Arc<Block>),
+    Rejected(String),
     Clipboard(String),
     Failed(String),
     Closed,
@@ -41,6 +48,16 @@ pub struct Session {
 
 impl Session {
     pub fn launch(size: Size, palette: Palette) -> (Self, Receiver<()>, Receiver<Notice>) {
+        Self::start(size, palette, false)
+    }
+    pub fn integrated(size: Size, palette: Palette) -> (Self, Receiver<()>, Receiver<Notice>) {
+        Self::start(size, palette, true)
+    }
+    fn start(
+        size: Size,
+        palette: Palette,
+        integrated: bool,
+    ) -> (Self, Receiver<()>, Receiver<Notice>) {
         let (writer, bytes) = mpsc::channel();
         let (control, commands) = mpsc::channel();
         let (events, notices) = async_channel::unbounded();
@@ -67,6 +84,7 @@ impl Session {
                 let mut sink = pty.master.take_writer()?;
                 let mut launched = None;
                 let mut failure = None;
+                let mut scripts = integrated.then(Scripts::new).transpose()?;
                 for (name, args) in shells() {
                     let Some(executable) = shell_path(name) else {
                         continue;
@@ -77,7 +95,13 @@ impl Session {
                     if let Some(path) = std::env::var_os("PATH") {
                         command.env("PATH", path);
                     }
-                    command.args(args);
+                    let hooked = match scripts.as_mut() {
+                        Some(hooks) => hooks.configure(name, &mut command)?,
+                        None => false,
+                    };
+                    if !hooked {
+                        command.args(args);
+                    }
                     command.env("TERM", "xterm-256color");
                     command.env("COLORTERM", "truecolor");
                     command.env("TERM_PROGRAM", "burl");
@@ -86,6 +110,9 @@ impl Session {
                     }
                     match pty.slave.spawn_command(command) {
                         Ok(child) => {
+                            if !hooked {
+                                scripts = None;
+                            }
                             launched = Some((name, child));
                             break;
                         }
@@ -100,6 +127,10 @@ impl Session {
                 let _ = events.try_send(Notice::Started(name.to_string()));
                 let feed = screen.clone();
                 let changed = wake.clone();
+                let ready = Arc::new(AtomicBool::new(false));
+                let mut recorder = scripts
+                    .as_ref()
+                    .map(|hooks| Recorder::new(hooks.nonce.clone(), ready.clone(), events.clone()));
                 // Neither a blocked pipe nor a ConPTY resize may stall its reader.
                 thread::spawn(move || {
                     let mut buffer = [0u8; 32768];
@@ -107,7 +138,14 @@ impl Session {
                         match reader.read(&mut buffer) {
                             Ok(0) => break,
                             Ok(count) => {
-                                feed.lock().advance(&buffer[..count]);
+                                let bytes = &buffer[..count];
+                                let mut grid = feed.lock();
+                                if let Some(recorder) = &mut recorder {
+                                    recorder.feed(&mut **grid, bytes);
+                                } else {
+                                    grid.advance(bytes);
+                                }
+                                drop(grid);
                                 let _ = changed.try_send(());
                             }
                             Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {
@@ -138,6 +176,24 @@ impl Session {
                             return Ok(());
                         }
                         Control::Stop => break,
+                        Control::Submit(line) => {
+                            if let Some(hooks) = &scripts
+                                && ready.swap(false, Ordering::AcqRel)
+                            {
+                                match hooks.submit(&line) {
+                                    Ok(bytes) => {
+                                        let _ = writer.send(bytes);
+                                    }
+                                    Err(e) => {
+                                        ready.store(true, Ordering::Release);
+                                        let _ = events.try_send(Notice::Rejected(e.to_string()));
+                                    }
+                                }
+                            } else {
+                                let _ =
+                                    events.try_send(Notice::Rejected("The shell is busy".into()));
+                            }
+                        }
                         Control::Snapshot => {
                             let _ = publish.try_send(screen.lock().frame());
                         }
@@ -191,6 +247,9 @@ impl Session {
     pub fn copy(&self, interrupt: bool) {
         let _ = self.control.send(Control::Copy(interrupt));
     }
+    pub fn submit(&self, command: String) {
+        let _ = self.control.send(Control::Submit(command));
+    }
     pub fn write(&self, bytes: Vec<u8>) {
         if !bytes.is_empty() {
             let _ = self.writer.send(bytes);
@@ -239,6 +298,14 @@ fn shells() -> Vec<(&'static str, Vec<&'static str>)> {
     } else if cfg!(target_os = "macos") {
         vec![("/bin/zsh", vec!["-i"]), ("/bin/bash", vec!["-i"])]
     } else {
-        vec![("/bin/bash", vec!["-i"]), ("/bin/sh", vec!["-i"])]
+        let mut options = vec![("/bin/bash", vec!["-i"]), ("/bin/sh", vec!["-i"])];
+        if let Ok(shell) = std::env::var("SHELL")
+            && let Some(name) = ["/bin/zsh", "/bin/fish", "/usr/bin/fish"]
+                .into_iter()
+                .find(|s| *s == shell)
+        {
+            options.insert(0, (name, vec!["-i"]));
+        }
+        options
     }
 }

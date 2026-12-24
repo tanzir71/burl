@@ -1,9 +1,13 @@
 //! A process-backed terminal. The view gets only visible, cell-aligned spans.
+mod blocks;
 mod engine;
 mod input;
+mod marks;
+mod scripts;
 mod session;
 #[cfg(test)]
 mod tests;
+pub use blocks::Block;
 pub use engine::CursorShape;
 pub use input::{Key, Modifiers, Mouse, MouseReporter};
 pub use session::{Notice, Session};
@@ -69,6 +73,32 @@ pub struct Frame {
     pub history: usize,
 }
 impl Frame {
+    pub fn line(&self, index: usize) -> String {
+        let mut s = String::new();
+        for span in &self.rows[index] {
+            s.push_str(&span.text);
+        }
+        s.truncate(s.trim_end().len());
+        s
+    }
+
+    /// Copy logical lines, joining soft wraps but retaining explicit newlines.
+    pub fn text(&self) -> String {
+        let mut text = String::new();
+        for i in 0..self.rows.len() {
+            if i > 0 && !self.wraps[i - 1] {
+                text.push('\n');
+            }
+            if self.wraps[i] {
+                for span in &self.rows[i] {
+                    text.push_str(&span.text);
+                }
+            } else {
+                text.push_str(&self.line(i));
+            }
+        }
+        text
+    }
     /// Render a fixed terminal transcript without starting a shell.
     pub fn transcript(size: Size, palette: Palette, bytes: &[u8]) -> Self {
         let mut grid = engine::Grid::new(size, palette, std::sync::mpsc::channel().0);
@@ -157,6 +187,7 @@ trait Engine: Send {
     fn advance(&mut self, data: &[u8]);
     fn resize(&mut self, size: Size);
     fn frame(&self) -> Frame;
+    fn freeze(&mut self) -> Frame;
     fn update(&mut self, update: Update);
     fn copy(&self) -> Option<String>;
 }

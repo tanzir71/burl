@@ -12,3 +12,5 @@ anyhow.workspace = true
 async-channel.workspace = true
 parking_lot.workspace = true
 portable-pty.workspace = true
+getrandom = "0.4"
+tempfile = "3"

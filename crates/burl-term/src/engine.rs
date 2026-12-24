@@ -187,6 +187,54 @@ impl Engine for Grid {
     fn copy(&self) -> Option<String> {
         self.term.selection_to_string().filter(|s| !s.is_empty())
     }
+    fn freeze(&mut self) -> Frame {
+        // Walk the saved rows exactly once on the reader thread. No grid or
+        // shaped glyphs survive the command.
+        self.term.selection = None;
+        self.term.scroll_display(Scroll::Top);
+        let mut output = Frame::default();
+        loop {
+            let page = self.frame();
+            let count = if page.offset == 0 {
+                page.rows.len()
+            } else {
+                page.offset.min(page.rows.len())
+            };
+            output.wraps.extend_from_slice(&page.wraps[..count]);
+            output.rows.extend(page.rows.into_iter().take(count));
+            if page.offset == 0 {
+                break;
+            }
+            self.term.scroll_display(Scroll::Delta(-(count as i32)));
+        }
+        for (row, wrap) in output.rows.iter_mut().zip(&output.wraps) {
+            if *wrap {
+                continue;
+            }
+            while let Some(last) = row.last_mut() {
+                if last.style.bg != self.palette.background
+                    || last.style.underline.is_some()
+                    || last.style.strike
+                    || last.link.is_some()
+                {
+                    break;
+                }
+                let n = last.text.trim_end_matches(' ').len();
+                if n != 0 {
+                    last.width -= last.text.len() - n;
+                    last.text.truncate(n);
+                    last.text.shrink_to_fit();
+                    break;
+                }
+                row.pop();
+            }
+        }
+        while output.rows.last().is_some_and(Vec::is_empty) {
+            output.rows.pop();
+            output.wraps.pop();
+        }
+        output
+    }
     fn frame(&self) -> Frame {
         let content = self.term.renderable_content();
         let mut rows: Vec<Vec<Span>> = (0..self.term.grid().screen_lines())
