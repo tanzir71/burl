@@ -1,4 +1,7 @@
 //! End-to-end checks touch only disposable repositories and our own listener.
+#[cfg(windows)]
+#[path = "checks/windows.rs"]
+mod windows;
 use burl_core::risk::Level;
 use burl_harness::runner::*;
 use std::{

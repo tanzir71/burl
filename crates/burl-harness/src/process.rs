@@ -9,6 +9,7 @@ use std::{
     io::Read,
     path::Path,
     process::Stdio,
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -20,7 +21,11 @@ pub struct Output {
 }
 pub type Env = BTreeMap<OsString, OsString>;
 
-fn read(mut stream: impl Read + Send + 'static) -> thread::JoinHandle<Result<String>> {
+type Tail = Arc<Mutex<Vec<u8>>>;
+fn read(
+    mut stream: impl Read + Send + 'static,
+    tail: Option<Tail>,
+) -> thread::JoinHandle<Result<String>> {
     thread::spawn(move || {
         let mut out = Vec::new();
         let mut buf = [0; 16384];
@@ -29,6 +34,13 @@ fn read(mut stream: impl Read + Send + 'static) -> thread::JoinHandle<Result<Str
             let n = stream.read(&mut buf)?;
             if n == 0 {
                 break;
+            }
+            if let Some(tail) = &tail {
+                let mut pending = tail.lock().unwrap();
+                pending.extend_from_slice(&buf[..n]);
+                let excess = pending.len().saturating_sub(65536);
+                pending.drain(..excess);
+                continue;
             }
             if out.len() + n > 16 * 1024 * 1024 {
                 overflow = true;
@@ -47,7 +59,8 @@ pub fn run(
     env: &Env,
     line: &str,
     timeout: Duration,
-    mut poll: impl FnMut() -> Result<()>,
+    stream: bool,
+    mut poll: impl FnMut(&[u8]) -> Result<()>,
 ) -> Result<Output> {
     let mut command = CommandWrap::with_new(if cfg!(windows) { "pwsh" } else { "bash" }, |c| {
         if cfg!(windows) {
@@ -79,26 +92,33 @@ pub fn run(
     #[cfg(unix)]
     command.wrap(ProcessGroup::leader());
     command.wrap(KillOnDrop);
-    poll()?;
+    poll(&[])?;
     let mut child = command.spawn().context("Could not start the step")?;
-    let out = read(child.stdout().take().unwrap());
-    let err = read(child.stderr().take().unwrap());
+    let tail = stream.then(Tail::default);
+    let out = read(child.stdout().take().unwrap(), tail.clone());
+    let err = read(child.stderr().take().unwrap(), None);
     let start = Instant::now();
     let status = loop {
         if let Some(status) = child.try_wait()? {
             break status;
         }
-        if let Err(e) = poll() {
+        let chunk = tail
+            .as_ref()
+            .map(|tail| std::mem::take(&mut *tail.lock().unwrap()))
+            .unwrap_or_default();
+        if let Err(e) = poll(&chunk) {
             let _ = child.kill();
+            let _ = child.wait();
             return Err(e);
         }
         if start.elapsed() > timeout {
             let _ = child.kill();
+            let _ = child.wait();
             bail!("The step timed out")
         }
         thread::sleep(Duration::from_millis(20));
     };
-    Ok(Output {
+    let output = Output {
         code: status.code().unwrap_or(-1),
         out: out
             .join()
@@ -106,7 +126,11 @@ pub fn run(
         err: err
             .join()
             .map_err(|_| anyhow::anyhow!("Reading errors failed"))??,
-    })
+    };
+    if let Some(tail) = tail {
+        poll(&tail.lock().unwrap())?;
+    }
+    Ok(output)
 }
 
 #[cfg(test)]
@@ -121,7 +145,8 @@ mod tests {
                 &Env::new(),
                 line,
                 Duration::from_secs(10),
-                || Ok(()),
+                false,
+                |_| Ok(()),
             )
         };
         let out = test(if cfg!(windows) {

@@ -124,9 +124,12 @@ fn tests(skill: &Skill) -> String {
         let date = string(&skill.tested[key]);
         if !date.is_empty() {
             ran.push(format!("{name}, {}", escape(date)));
-        } else if key == "linux" && !list(&skill.ran).is_empty() {
+        } else if key == "windows" && list(&skill.ran).iter().any(|v| v == "windows") {
+            ran.push("Windows (PowerShell)".into());
+        } else if key == "linux" && list(&skill.ran).iter().any(|v| v == "sh" || v == "pwsh") {
             let shells = list(&skill.ran)
                 .iter()
+                .filter(|v| *v == "sh" || *v == "pwsh")
                 .map(|v| if v == "sh" { "bash" } else { "PowerShell" })
                 .collect::<Vec<_>>();
             ran.push(format!("Linux ({})", shells.join(", ")));

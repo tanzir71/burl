@@ -1,5 +1,5 @@
 # Single commands. Same placeholders and rules as steps.toml. One entry is one step with no chain.
-# `ran` lists where the exact line was run: sh = bash on Linux, pwsh = PowerShell 7.5 on Linux. Nothing here has run on Windows or macOS.
+# `ran` records the exact line. sh and pwsh are Linux runs. windows is PowerShell on Windows.
 
 [[command]]
 id = "find-file"
@@ -11,7 +11,7 @@ let = { pattern = "*{name}*" }
 risk = "R"
 sh = "find . -type f -iname {pattern} -not -path '*/node_modules/*'"
 pwsh = "Get-ChildItem -Recurse -File -Filter {pattern} | Where-Object FullName -notmatch '[\\\\/]node_modules[\\\\/]' | Select-Object -ExpandProperty FullName"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "big-folders"
@@ -20,8 +20,8 @@ group = "Files"
 phrases = ["what is (taking up|using) [all|all the|the most] (space|disk space) [here]", "[show] (biggest|largest) folders [here]", "how big (are these folders|is this folder)"]
 risk = "R"
 sh = "du -k -d 1 . 2>/dev/null | sort -rn | head -20"
-pwsh = "Get-ChildItem -Directory -Force | ForEach-Object { [pscustomobject]@{ Folder = $_.Name; MB = [math]::Round((Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB) } } | Sort-Object MB -Descending | Select-Object -First 20"
-ran = ["sh", "pwsh"]
+pwsh = "Get-ChildItem -Directory -Force | ForEach-Object { [pscustomobject]@{ Folder = $_.Name; MB = [math]::Round((Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1048576) } } | Sort-Object MB -Descending | Select-Object -First 20"
+ran = ["sh", "windows"]
 
 [[command]]
 id = "find-text"
@@ -34,7 +34,7 @@ prefer = { program = "rg", both = "rg -nF -g '!node_modules' -- {text} ." }
 sh = "grep -rnIF --exclude-dir=node_modules --exclude-dir=.git -- {text} ."
 pwsh = "Get-ChildItem -Recurse -File | Where-Object FullName -notmatch '[\\\\/](node_modules|\\.git)[\\\\/]' | Select-String -SimpleMatch -Pattern {text}"
 ok_exits = [0, 1]
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "what-changed"
@@ -44,7 +44,7 @@ phrases = ["what (have i|did i) (changed|change)", "(show|what are) my changes",
 risk = "R"
 both = "git status -sb"
 then = "git diff --stat"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "unstage"
@@ -55,7 +55,7 @@ slots = { path = { type = "path" } }
 risk = "C"
 both = "git restore --staged -- {path}"
 undo = "git add -- {path}"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "discard-edits"
@@ -67,7 +67,7 @@ risk = "C"
 both = "git stash push -m 'set aside by Burl' -- {path}"
 undo = "git stash pop"
 note = "Kept in the stash, so it can come back. Plain `git restore` would be hard to undo."
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "switch-branch"
@@ -78,7 +78,7 @@ slots = { branch = { type = "branch" } }
 risk = "C"
 both = "git switch {branch}"
 undo = "git switch -"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "new-branch"
@@ -89,7 +89,7 @@ slots = { name = { type = "new_branch" } }
 risk = "C"
 both = "git switch -c {name}"
 undo = "git switch -"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "cancel-merge"
@@ -98,7 +98,7 @@ group = "Git"
 phrases = ["(cancel|abort|stop) [the|this] merge"]
 risk = "C"
 both = "git merge --abort"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "port-owner"
@@ -110,7 +110,7 @@ risk = "R"
 sh = "lsof -nP -iTCP:{port} -sTCP:LISTEN"
 pwsh = "Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ }"
 ok_exits = [0, 1]
-ran = ["sh"]
+ran = ["sh", "windows"]
 
 [[command]]
 id = "top-memory"
@@ -119,8 +119,8 @@ group = "Processes"
 phrases = ["what is (using|eating|taking) [up] [all] [the|my] [most] (memory|ram)", "(show|list) memory use"]
 risk = "R"
 sh = "ps -Ao pid,pmem,rss,comm | sort -k3 -nr | head -10"
-pwsh = "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Id, ProcessName, @{n='MB';e={[int]($_.WorkingSet64/1MB)}}"
-ran = ["sh", "pwsh"]
+pwsh = "Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 10 Id, ProcessName, @{n='MB';e={[int]($_.WorkingSet64/1048576)}}"
+ran = ["sh", "windows"]
 
 [[command]]
 id = "top-cpu"
@@ -131,7 +131,7 @@ risk = "R"
 sh = "ps -Ao pid,pcpu,comm | sort -k2 -nr | head -10"
 pwsh = "Get-Process | Sort-Object CPU -Descending | Select-Object -First 10 Id, ProcessName, CPU"
 note = "On PowerShell the CPU column is total seconds, not a percentage. Say so in the header."
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "is-it-up"
@@ -143,7 +143,7 @@ risk = "R"
 flags = ["N"]
 sh = "curl -sS -o /dev/null -w '%{http_code} %{time_total}s\\n' {url}"
 pwsh = "curl.exe -sS -o NUL -w '%{http_code} %{time_total}s\\n' {url}"
-ran = ["sh"]
+ran = ["sh", "windows"]
 
 [[command]]
 id = "install-packages"
@@ -155,7 +155,7 @@ risk = "C"
 flags = ["N"]
 do = "command"
 command = "{install_cmd}"
-ran = []
+ran = ["windows"]
 
 [[command]]
 id = "containers"
@@ -165,7 +165,8 @@ phrases = ["(list|show) [my|all|the] [docker] containers", "(what|which) contain
 risk = "R"
 both = "docker ps -a --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'"
 needs = "docker"
-ran = []
+note = "The Windows check used the Docker CLI with a local test API."
+ran = ["windows"]
 
 [[command]]
 id = "follow-log"
@@ -177,7 +178,7 @@ risk = "R"
 streams = true
 sh = "tail -n 100 -F {file}"
 pwsh = "Get-Content -LiteralPath {file} -Tail 100 -Wait"
-ran = ["sh"]
+ran = ["sh", "windows"]
 
 [[command]]
 id = "log-errors"
@@ -189,7 +190,7 @@ risk = "R"
 sh = "grep -inE 'error|fatal|exception' {file} | tail -n 20"
 pwsh = "Select-String -LiteralPath {file} -Pattern 'error|fatal|exception' | Select-Object -Last 20"
 ok_exits = [0, 1]
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "video-mp4"
@@ -202,7 +203,7 @@ risk = "C"
 both = "ffmpeg -nostdin -n -v error -i {in} -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -movflags +faststart {out}"
 makes = "{out}"
 needs = "ffmpeg"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "video-gif"
@@ -215,7 +216,7 @@ risk = "C"
 both = "ffmpeg -nostdin -n -v error -i {in} -vf \"fps=12,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse\" {out}"
 makes = "{out}"
 needs = "ffmpeg"
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "resize-image"
@@ -229,7 +230,7 @@ both = "magick {in} -resize {size} {out}"
 makes = "{out}"
 needs = "magick"
 note = "Always call magick. On Windows `convert` is a disk tool."
-ran = []
+ran = ["windows"]
 
 [[command]]
 id = "zip-folder"
@@ -243,7 +244,7 @@ sh = "zip -rq {out} {folder}"
 pwsh = "Compress-Archive -Path {folder} -DestinationPath {out}"
 makes = "{out}"
 note = "Compress-Archive leaves out hidden files. If there are any, say so."
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "unpack"
@@ -257,7 +258,7 @@ sh = "unzip -q {file} -d {dest}"
 pwsh = "Expand-Archive -LiteralPath {file} -DestinationPath {dest}"
 makes = "{dest}"
 note = "For .tar.gz use `tar -xzf {file} -C {dest}` in both shells, after making the folder."
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "free-space"
@@ -266,8 +267,8 @@ group = "System"
 phrases = ["how much (space|disk space|storage) [do i have|is|have i got] [left|free]"]
 risk = "R"
 sh = "df -h"
-pwsh = "Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1GB,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1GB,1)}}"
-ran = ["sh", "pwsh"]
+pwsh = "Get-PSDrive -PSProvider FileSystem | Select-Object Name, @{n='FreeGB';e={[math]::Round($_.Free/1073741824,1)}}, @{n='UsedGB';e={[math]::Round($_.Used/1073741824,1)}}"
+ran = ["sh", "pwsh", "windows"]
 
 [[command]]
 id = "which-version"
@@ -280,4 +281,4 @@ sh = "type -a {tool}"
 pwsh = "Get-Command {tool} -All | Select-Object Source, Version"
 then = "{tool} --version"
 ok_exits = [0, 1]
-ran = ["sh", "pwsh"]
+ran = ["sh", "pwsh", "windows"]

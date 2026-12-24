@@ -21,6 +21,17 @@ mod actions;
 mod cleanup;
 mod project;
 
+/// A line typed directly belongs to the shell. Only a protected target
+/// requires the extra typed acknowledgment. Harness steps never use it.
+pub fn typed_warning(line: &str, cwd: &str) -> bool {
+    let home = std::env::home_dir().unwrap_or_default();
+    let mut gate = Gate::new(cfg!(windows), cwd, home.to_str().unwrap_or_default());
+    gate.env = std::env::vars_os()
+        .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)))
+        .collect();
+    gate.check(line).level == Level::X
+}
+
 #[derive(Clone, Debug)]
 pub struct Request {
     pub line: String,
@@ -367,11 +378,33 @@ impl Worker {
         Ok(result)
     }
     fn execute(&mut self) -> Result<String> {
-        let recipe = self.recipe.clone();
-        let plan = steps(&recipe);
         self.prepare_project()?;
+        let mut recipe = self.recipe.clone();
+        // A virtual environment and its pip invocation need separate processes.
+        if let Some(line) = self.b.vars["after_install"].as_str() {
+            let mut plan = steps(&recipe).to_vec();
+            if let Some(i) = plan.iter().position(|s| s["command"] == "{install_cmd}") {
+                let mut next = plan[i].clone();
+                next["command"] = line.into();
+                next["title"] = "Install requirements in the new environment".into();
+                plan.insert(i + 1, next);
+                recipe["steps"] = plan.into();
+            }
+        }
+        let plan = steps(&recipe);
         for step in plan {
-            self.b.prepare(&json!({}), None)?;
+            // Conditions depending on previous output are still pending.
+            let condition = string(step, "if");
+            let fixed = condition.split(" and ").all(|part| {
+                let name = part.split([' ', '.']).next().unwrap_or("");
+                self.b.vars.get(name).is_some() || recipe["slots"].get(name).is_some()
+            });
+            let skip = fixed && !self.b.condition(condition)?;
+            if step["each"].is_null() {
+                self.b.prepare(step, None)?;
+            } else {
+                self.b.prepare(&json!({}), None)?;
+            }
             let line = self.command(step).ok().flatten().unwrap_or_default();
             let mut risk = Risk::declared(step);
             if !line.is_empty() {
@@ -380,12 +413,12 @@ impl Worker {
             let title = self
                 .b
                 .raw(string(step, "title"))
-                .unwrap_or_else(|_| text(&step["title"]));
+                .unwrap_or_else(|_| "No runtime change needed".into());
             self.sheet.rows.push(Row {
                 title,
                 detail: line,
                 risk,
-                state: State::Pending,
+                state: if skip { State::Skipped } else { State::Pending },
                 hidden: step["hidden"] == true,
                 asks: !step["ask"].is_null()
                     || risk.level >= Level::H
@@ -393,6 +426,7 @@ impl Worker {
                     || risk.admin,
             });
         }
+        self.b.prepare(&json!({}), None)?;
         let preview = Question {
             text: "Run, stop where marked".into(),
             risk: Risk::default(),
@@ -499,8 +533,23 @@ impl Worker {
             "Refused an unsafe or invalid command"
         );
         let (cwd, env) = (self.cwd.clone(), self.env.clone());
-        let out = process::run(&cwd, &env, line, seconds(s, "timeout_s", 60), || {
-            self.poll()
+        let stream = s["streams"] == true;
+        let timeout = if stream {
+            Duration::MAX
+        } else {
+            seconds(s, "timeout_s", 60)
+        };
+        let mut tail = Vec::new();
+        let out = process::run(&cwd, &env, line, timeout, stream, |chunk| {
+            self.poll()?;
+            if !chunk.is_empty() {
+                tail.extend_from_slice(chunk);
+                let excess = tail.len().saturating_sub(65536);
+                tail.drain(..excess);
+                self.sheet.output = String::from_utf8_lossy(&tail).into_owned();
+                self.notify();
+            }
+            Ok(())
         })?;
         let ok = s["ok_exits"]
             .as_array()
@@ -512,7 +561,11 @@ impl Worker {
             out.code,
             if out.err.is_empty() { out.out } else { out.err }
         );
-        Ok(out.out)
+        Ok(if stream {
+            self.sheet.output.clone()
+        } else {
+            out.out
+        })
     }
     fn step(&mut self, i: usize, s: &V) -> Result<()> {
         self.ready()?;

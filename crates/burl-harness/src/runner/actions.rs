@@ -114,12 +114,15 @@ impl Worker {
                     "The process changed. Check the port again."
                 );
             }
-            let output = self
-                .b
-                .local
-                .get("out")
-                .and_then(V::as_str)
-                .map(|out| self.cwd.join(out));
+            let output = match s["makes"].as_str() {
+                Some(pattern) => Some(self.cwd.join(self.b.raw(pattern)?)),
+                None => self
+                    .b
+                    .local
+                    .get("out")
+                    .and_then(V::as_str)
+                    .map(|out| self.cwd.join(out)),
+            };
             if let Some(path) = &output {
                 ensure!(
                     !path.try_exists()? && !path.is_symlink(),
@@ -144,8 +147,13 @@ impl Worker {
                 }
             };
             if let Some(path) = output {
-                let bytes = fs::metadata(&path)?.len();
-                ensure!(bytes > 0, "Empty output");
+                let meta = fs::symlink_metadata(&path)?;
+                let bytes = meta.len();
+                ensure!(
+                    (meta.is_file() && bytes > 0)
+                        || (meta.is_dir() && fs::read_dir(&path)?.next().transpose()?.is_some()),
+                    "Missing or empty output"
+                );
                 if n == 0 && each.is_some() {
                     let before = fs::metadata(self.cwd.join(item))?.len();
                     self.b.vars["first"] = json!({"before":format!("{:.0} KB",before as f64/1000.),"after":format!("{:.0} KB",bytes as f64/1000.)});

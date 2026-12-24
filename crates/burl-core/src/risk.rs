@@ -130,14 +130,18 @@ impl<'a> Gate<'a> {
         } else {
             Risk::default()
         };
+        let mut in_pipeline = BTreeMap::new();
         let mut found = false;
         let mut visit = vec![root];
         while let Some(node) = visit.pop() {
             match node.kind() {
                 "command" => {
                     found = true;
-                    let words = arguments(node, line, self.pwsh);
-                    result.raise(self.simple(&words, depth));
+                    result.raise(
+                        in_pipeline.remove(&node.id()).unwrap_or_else(|| {
+                            self.simple(&arguments(node, line, self.pwsh), depth)
+                        }),
+                    );
                 }
                 "file_redirect" | "redirection" => {
                     let text = &line[node.byte_range()];
@@ -167,6 +171,7 @@ impl<'a> Gate<'a> {
                         }
                         let words = arguments(child, line, self.pwsh);
                         let risk = self.simple(&words, depth);
+                        in_pipeline.insert(child.id(), risk);
                         if net
                             && words
                                 .first()
@@ -571,4 +576,35 @@ fn unquote(raw: &str, pwsh: bool) -> String {
         }
     }
     result
+}
+
+#[test]
+fn everyday_commands_parse_in_their_target_shell() {
+    use crate::{catalog, template::Bindings};
+    use serde_json::json;
+    let mut failures = Vec::new();
+    for s in catalog::SKILLS.iter().filter(|s| s["steps"].is_null()) {
+        let mut b = Bindings::new(json!({}));
+        for key in s["slots"].as_object().into_iter().flatten().map(|(k, _)| k) {
+            b.vars[key] = json!("123");
+        }
+        b.prepare(s, None).unwrap();
+        for pwsh in [true, false] {
+            let key = if pwsh { "pwsh" } else { "sh" };
+            let mode = if pwsh {
+                crate::template::Mode::PowerShell
+            } else {
+                crate::template::Mode::Bash
+            };
+            let Some(raw) = s["both"].as_str().or_else(|| s[key].as_str()) else {
+                continue;
+            };
+            let line = b.fill(raw, mode).unwrap();
+            let risk = Gate::new(pwsh, "/tmp/demo", "/home/demo").check(&line);
+            if risk.blocked() {
+                failures.push(format!("{key} {} · {risk:?}", s["id"]));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
