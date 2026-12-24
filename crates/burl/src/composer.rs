@@ -4,7 +4,25 @@ use gpui::{App, Context, Entity, FontFeatures, FontWeight, Window, div, prelude:
 use gpui_base::input::{InputAccessibility, Textarea, TextareaState};
 use std::{env, fs, path::Path, process::Command, sync::Arc};
 
-pub fn installed() -> Programs {
+// Start before the first frame. PowerShell discovery can take several
+// seconds, so publish the PATH snapshot as soon as it is ready.
+pub fn index_programs() -> async_channel::Receiver<Arc<Programs>> {
+    let (send, updates) = async_channel::bounded(2);
+    std::thread::spawn(move || {
+        let mut programs = Arc::new(installed());
+        if send.try_send(programs.clone()).is_err() {
+            return;
+        }
+        std::sync::LazyLock::force(&burl_core::catalog::SKILLS);
+        if cfg!(windows) {
+            burl_harness::models::shell_inventory(Arc::make_mut(&mut programs));
+            let _ = send.try_send(programs);
+        }
+    });
+    updates
+}
+
+fn installed() -> Programs {
     Programs::prepare();
     let mut result = Programs::new();
     for dir in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
@@ -34,7 +52,6 @@ pub fn installed() -> Programs {
             }
         }
     }
-    burl_harness::models::shell_inventory(&mut result);
     result
 }
 

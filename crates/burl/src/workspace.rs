@@ -59,6 +59,7 @@ pub struct Startup {
     book: Book,
     pub(super) history: anyhow::Result<(Store, async_channel::Receiver<String>)>,
     session: PaneSession,
+    programs: async_channel::Receiver<Arc<burl_core::Programs>>,
 }
 
 impl Startup {
@@ -88,6 +89,7 @@ impl Startup {
             book,
             history,
             session,
+            programs: composer::index_programs(),
         }
     }
 }
@@ -110,6 +112,7 @@ impl Workspace {
             book,
             history,
             session,
+            programs,
         } = startup;
         let (store, error) = match history {
             Ok((store, errors)) => {
@@ -158,19 +161,24 @@ impl Workspace {
                 }
             });
         });
-        let programs = cx.background_spawn(async {
-            std::sync::LazyLock::force(&burl_core::catalog::SKILLS);
-            composer::installed()
-        });
+        let initial_programs = programs
+            .try_recv()
+            .unwrap_or_else(|_| Arc::new(burl_core::Programs::new()));
         cx.spawn(async move |this, cx| {
-            let programs = programs.await;
-            let _ = this.update(cx, |this, cx| {
-                this.programs = Arc::new(programs);
-                for entity in this.panes.values() {
-                    entity.update(cx, |s, _| s.composer.programs = this.programs.clone());
+            while let Ok(index) = programs.recv().await {
+                if this
+                    .update(cx, |this, cx| {
+                        this.programs = index;
+                        for entity in this.panes.values() {
+                            entity.update(cx, |s, _| s.composer.programs = this.programs.clone());
+                        }
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    break;
                 }
-                cx.notify();
-            });
+            }
         })
         .detach();
         cx.spawn(async move |this, cx| {
@@ -215,7 +223,7 @@ impl Workspace {
             observer: None,
             error,
             panes: BTreeMap::new(),
-            programs: Arc::default(),
+            programs: initial_programs,
             launch_path: None,
             input,
             dialog: None,

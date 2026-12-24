@@ -247,7 +247,18 @@ fn rendered_restart() {
         .unwrap();
     }
     let final_store = store.clone();
-    let startup = Startup::new(t, dir.clone(), Ok((store, book, errors)));
+    let mut startup = Startup::new(t, dir.clone(), Ok((store, book, errors)));
+    // A slow PATH or PowerShell inventory must not turn builtins into
+    // model requests. Make the first frame deterministic in both cases.
+    if stage == "first" {
+        startup.programs = async_channel::bounded(1).1;
+    } else if stage == "restored" {
+        let (tx, rx) = async_channel::bounded(1);
+        let mut paths = burl_core::Programs::new();
+        paths.add("git");
+        tx.try_send(Arc::new(paths)).unwrap();
+        startup.programs = rx;
+    }
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
         cx.text_system()
@@ -279,6 +290,20 @@ fn rendered_restart() {
         let (save, _) = std::sync::mpsc::channel();
         cx.open_window(options, move |w, cx| {
             let workspace = cx.new(|cx| Workspace::new(w, cx, t, save, startup));
+            if matches!(stage.as_str(), "first" | "restored") {
+                use burl_core::InputMode;
+                for shell in workspace.read(cx).panes.values() {
+                    let input = &shell.read(cx).composer;
+                    assert_eq!(
+                        input.mode("Write-Output ('apri' + 'cot')"),
+                        InputMode::Command
+                    );
+                    assert_eq!(input.mode("what changed here"), InputMode::Request);
+                    if stage == "restored" {
+                        assert_eq!(input.mode("git status"), InputMode::Command);
+                    }
+                }
+            }
             if stage == "welcome" || stage == "light" {
                 workspace.update(cx, |this, cx| {
                     this.preferences = settings::Preferences::default();
