@@ -189,7 +189,9 @@ pub fn paint_line(
     let cell = l.cell;
     for span in row {
         let at = origin + point(cell * span.col as f32, px(0.));
-        let style = span.style;
+        static LEGACY: std::sync::LazyLock<burl_term::Palette> =
+            std::sync::LazyLock::new(|| Theme::load().colors);
+        let style = t.colors.restyle(span.style, &LEGACY);
         let bg = if style.selected {
             t.colors.cursor
         } else {

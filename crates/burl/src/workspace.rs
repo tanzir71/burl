@@ -1,17 +1,22 @@
 use super::*;
 use burl_harness::threads::{Axis, Book, Group, Id, Thread, now};
 use gpui::{Entity, FontWeight, Keystroke, WindowControlArea, svg};
-use gpui_base::input::{Input, InputEditorStyle, InputEvent, InputState};
+use gpui_base::input::{Input, InputEvent, InputState};
 use std::{collections::BTreeMap, sync::mpsc::Sender, time::Duration};
 
 #[path = "commands.rs"]
 mod commands;
+#[path = "preferences.rs"]
+mod preferences;
 #[path = "sidebar.rs"]
 mod sidebar;
 use commands::{Action, Dialog};
 
 pub struct Workspace {
     theme: Theme,
+    preferences: settings::Preferences,
+    draft: Option<settings::Preferences>,
+    writer: Option<settings::Writer>,
     book: Book,
     panes: BTreeMap<Id, Entity<Shell>>,
     programs: Arc<burl_core::Programs>,
@@ -79,15 +84,7 @@ impl Workspace {
         book.archive_idle();
         let input = cx.new(|cx| {
             let mut field = InputState::new(w, cx);
-            field.set_editor_style(InputEditorStyle {
-                foreground: rgb(t.colors.foreground).into(),
-                muted_foreground: rgb(t.faint).into(),
-                background: rgb(t.raised).into(),
-                border: rgb(t.soft).into(),
-                selection: rgb(t.strong).into(),
-                caret: rgb(t.colors.cursor).into(),
-                ..Default::default()
-            });
+            field.set_editor_style(t.editor());
             field
         });
         cx.subscribe(&input, |this, _, e: &InputEvent, cx| {
@@ -112,7 +109,10 @@ impl Workspace {
                 }
             });
         });
-        let programs = cx.background_spawn(async { composer::installed() });
+        let programs = cx.background_spawn(async {
+            std::sync::LazyLock::force(&burl_core::catalog::SKILLS);
+            composer::installed()
+        });
         cx.spawn(async move |this, cx| {
             let programs = programs.await;
             let _ = this.update(cx, |this, cx| {
@@ -147,7 +147,13 @@ impl Workspace {
         })
         .detach();
         let mut this = Self {
-            theme: Theme::zoomed(book.zoom_steps),
+            theme: t.zoomed(book.zoom_steps),
+            preferences: settings::Preferences {
+                welcomed: true,
+                ..Default::default()
+            },
+            draft: None,
+            writer: None,
             book,
             store,
             error,

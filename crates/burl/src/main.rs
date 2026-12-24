@@ -4,6 +4,7 @@ mod composer;
 mod editor;
 mod paint;
 mod run_sheet;
+mod settings;
 mod timeline;
 mod window;
 mod workspace;
@@ -588,6 +589,7 @@ impl Render for Shell {
 }
 
 fn main() {
+    let settings = std::thread::spawn(settings::start);
     let theme = Theme::load();
     let (positions, save) = window::persistence();
     let storage = window::storage()
@@ -597,6 +599,9 @@ fn main() {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
+    let settings = settings
+        .join()
+        .unwrap_or_else(|_| Err(anyhow::anyhow!("Settings reader stopped")));
     application().with_assets(Icons).run(move |cx: &mut App| {
         gpui_base::init(cx);
         if let Ok((store, _, _)) = &storage {
@@ -633,7 +638,11 @@ fn main() {
         })
         .detach();
         cx.open_window(options, move |window, cx| {
-            cx.new(|cx| workspace::Workspace::new(window, cx, theme, save, folder, storage))
+            cx.new(|cx| {
+                let mut root = workspace::Workspace::new(window, cx, theme, save, folder, storage);
+                root.configure(settings, window, cx);
+                root
+            })
         })
         .detach();
         cx.activate(true);

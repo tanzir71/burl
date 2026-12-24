@@ -12,6 +12,7 @@ use std::{
 #[derive(Clone, Copy)]
 pub struct Theme {
     pub colors: Palette,
+    pub light: bool,
     pub muted: u32,
     pub faint: u32,
     pub hover: u32,
@@ -40,24 +41,61 @@ pub struct Theme {
     pub shelf: f32,
 }
 impl Theme {
-    pub fn zoomed(steps: i8) -> Self {
-        let mut t = Self::load();
+    pub fn zoomed(self, steps: i8) -> Self {
+        let mut t = self;
         let scale = 1. + f32::from(steps.clamp(-2, 10)) * 0.1;
         t.font *= scale;
         t.small *= scale;
         t.line *= scale;
         t
     }
+    pub fn editor(self) -> gpui_base::input::InputEditorStyle {
+        gpui_base::input::InputEditorStyle {
+            foreground: rgb(self.colors.foreground).into(),
+            muted_foreground: rgb(self.faint).into(),
+            background: rgb(self.raised).into(),
+            border: rgb(self.soft).into(),
+            selection: rgb(self.strong).into(),
+            caret: rgb(self.colors.cursor).into(),
+            ..Default::default()
+        }
+    }
     pub fn load() -> Self {
+        Self::appearance(false)
+    }
+    pub fn appearance(light: bool) -> Self {
         let t: Value = serde_json::from_str(include_str!("../../../assets/tokens.json")).unwrap();
         let parse = |v: &Value| {
             u32::from_str_radix(v.as_str().unwrap().trim_start_matches('#'), 16).unwrap()
         };
-        let color = |k: &str| parse(&t["color"][k]["dark"]);
+        let color = |k: &str| parse(&t["color"][k][if light { "light" } else { "dark" }]);
         let number = |v: &Value| v.as_f64().unwrap() as f32;
+        let mut ansi = std::array::from_fn(|i| parse(&t["terminal"]["ansi_dark"][i]));
+        if light {
+            // The token set has no separate light ANSI table.
+            for (index, token) in [
+                "text/main",
+                "risk/hard",
+                "accent/glass",
+                "risk/changes",
+                "risk/leaves",
+                "risk/hard",
+                "accent/glass",
+                "bg/sunken",
+            ]
+            .iter()
+            .enumerate()
+            {
+                ansi[index] = color(token);
+                ansi[index + 8] = color(token);
+            }
+            ansi[8] = color("text/faint");
+            ansi[15] = color("bg/raised");
+        }
         Self {
+            light,
             colors: Palette {
-                ansi: std::array::from_fn(|i| parse(&t["terminal"]["ansi_dark"][i])),
+                ansi,
                 foreground: color("text/main"),
                 background: color("bg/window"),
                 cursor: color("accent/glass"),
@@ -114,6 +152,9 @@ impl AssetSource for Icons {
             "x.svg" => include_bytes!("../../../assets/icons/x.svg"),
             "folder.svg" => include_bytes!("../../../assets/icons/folder-simple.svg"),
             "branch.svg" => include_bytes!("../../../assets/icons/git-branch.svg"),
+            "ring-light.svg" => include_bytes!("../../../assets/mark/ring-shell-light.svg"),
+            "skill-light.svg" => include_bytes!("../../../assets/mark/ring-skill-light.svg"),
+            "skill.svg" => include_bytes!("../../../assets/mark/ring-skill-dark.svg"),
             "ring.svg" => include_bytes!("../../../assets/mark/ring-shell-dark.svg"),
             _ => return Ok(None),
         };

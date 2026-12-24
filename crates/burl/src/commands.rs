@@ -10,6 +10,7 @@ pub(super) enum Dialog {
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
+    Settings,
     New,
     Away(Id),
     BringBack,
@@ -31,7 +32,15 @@ impl Workspace {
         let id = self.book.active;
         self.hover = None;
         self.card = None;
+        if self.draft.is_some() {
+            return;
+        }
         match a {
+            Settings => {
+                self.activate(w, cx);
+                self.draft = Some(self.preferences);
+                return;
+            }
             New => {
                 self.book
                     .new_thread(self.book.current().focused().folder.clone());
@@ -119,6 +128,9 @@ impl Workspace {
         w: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if self.preferences_key(k, w, cx) {
+            return true;
+        }
         let m = k.modifiers;
         let key = k.key.as_str();
         let mac = cfg!(target_os = "macos") && m.platform;
@@ -164,7 +176,7 @@ impl Workspace {
             "+" | "=" | "-" if ctrl => {
                 self.book.zoom_steps =
                     (self.book.zoom_steps + if key == "-" { -1 } else { 1 }).clamp(-2, 10);
-                self.theme = Theme::zoomed(self.book.zoom_steps);
+                self.theme = Theme::appearance(self.theme.light).zoomed(self.book.zoom_steps);
                 for pane in self.panes.values() {
                     pane.update(cx, |s, cx| {
                         s.theme = self.theme;
@@ -180,6 +192,7 @@ impl Workspace {
             "w" if ctrl && (m.shift || mac) => Away(t.id),
             "d" if ctrl && (m.shift || mac) => Split(Axis::Right),
             "e" if ctrl && m.shift => Split(Axis::Down),
+            "," if ctrl => Settings,
             "p" if ctrl && m.shift => Show(Dialog::Palette),
             "b" if ctrl && !m.alt => Toggle,
             "f" if ctrl && !m.alt => Show(Dialog::Find),
@@ -335,6 +348,7 @@ impl Workspace {
         match self.dialog {
             Some(Dialog::Palette) => [
                 ("New thread", "Ctrl Shift T", New),
+                ("Settings", "Ctrl ,", Settings),
                 ("Search threads", "", Show(Dialog::Search)),
                 ("Rename thread", "", Show(Dialog::Rename(t.id))),
                 ("Split right", "Ctrl Shift D", Split(Axis::Right)),

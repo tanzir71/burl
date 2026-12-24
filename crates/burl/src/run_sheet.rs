@@ -630,7 +630,11 @@ impl RunView {
                     .mb(px(8.))
                     .child(
                         svg()
-                            .path("ring.svg")
+                            .path(if t.light {
+                                "skill-light.svg"
+                            } else {
+                                "skill.svg"
+                            })
                             .size(px(16.))
                             .text_color(rgb(t.colors.cursor)),
                     )

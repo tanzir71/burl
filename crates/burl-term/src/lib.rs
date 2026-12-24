@@ -47,6 +47,10 @@ pub struct Position {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Style {
+    /// Store palette references for live and restored scrollback. Older
+    /// recordings only have the resolved dark RGB values.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub palette: Option<[Option<u16>; 3]>,
     pub fg: u32,
     pub bg: u32,
     pub bold: bool,

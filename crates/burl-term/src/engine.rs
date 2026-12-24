@@ -23,6 +23,7 @@ impl Dimensions for Size {
     }
 }
 
+const DIM: u16 = 1 << 9;
 impl Palette {
     fn get(&self, index: usize) -> u32 {
         match index {
@@ -42,16 +43,45 @@ impl Palette {
             _ => self.foreground,
         }
     }
-    fn resolve(&self, color: Color, overrides: &Colors) -> u32 {
+    fn resolve(&self, color: Color, overrides: &Colors) -> (u32, Option<u16>) {
         let pack = |rgb: Rgb| u32::from_be_bytes([0, rgb.r, rgb.g, rgb.b]);
         let index = match color {
-            Color::Spec(rgb) => return pack(rgb),
+            Color::Spec(rgb) => return (pack(rgb), None),
             Color::Indexed(i) => i as usize,
             Color::Named(i) => i as usize,
         };
-        overrides[index]
-            .map(pack)
-            .unwrap_or_else(|| self.get(index))
+        if let Some(rgb) = overrides[index] {
+            return (pack(rgb), None);
+        }
+        (
+            self.get(index),
+            (!(16..256).contains(&index)).then_some(index as u16),
+        )
+    }
+    /// Leave RGB, indexed cube colours and application overrides alone.
+    pub fn restyle(&self, mut style: Style, legacy: &Self) -> Style {
+        let channel = |slot: usize, rgb: u32| {
+            if let Some(indices) = style.palette {
+                return match indices[slot] {
+                    None => rgb,
+                    Some(i) if i >= DIM => dim(self.get(usize::from(i - DIM))),
+                    Some(i) => self.get(usize::from(i)),
+                };
+            }
+            if rgb == legacy.background {
+                self.background
+            } else if rgb == legacy.foreground {
+                self.foreground
+            } else if let Some(i) = legacy.ansi.iter().position(|&value| value == rgb) {
+                self.ansi[i]
+            } else {
+                rgb
+            }
+        };
+        style.fg = channel(0, style.fg);
+        style.bg = channel(1, style.bg);
+        style.underline = style.underline.map(|color| channel(2, color));
+        style
     }
 }
 fn dim(c: u32) -> u32 {
@@ -267,7 +297,7 @@ impl Engine for Grid {
             let mut fg = resolve(cell.fg);
             let mut bg = resolve(cell.bg);
             if f.contains(Flags::DIM) {
-                fg = dim(fg);
+                fg = (dim(fg.0), fg.1.map(|index| index + DIM));
             }
             if f.contains(Flags::INVERSE) {
                 std::mem::swap(&mut fg, &mut bg);
@@ -277,13 +307,15 @@ impl Engine for Grid {
                 .as_ref()
                 .is_some_and(|s| s.contains(item.point));
             let link = cell.hyperlink();
+            let underline = (f.intersects(Flags::ALL_UNDERLINES) || link.is_some())
+                .then(|| cell.underline_color().map(resolve).unwrap_or(fg));
             let style = Style {
-                fg,
-                bg,
+                palette: Some([fg.1, bg.1, underline.and_then(|u| u.1)]),
+                fg: fg.0,
+                bg: bg.0,
                 selected,
                 bold: f.contains(Flags::BOLD),
-                underline: (f.intersects(Flags::ALL_UNDERLINES) || link.is_some())
-                    .then(|| cell.underline_color().map(resolve).unwrap_or(fg)),
+                underline: underline.map(|u| u.0),
                 strike: f.contains(Flags::STRIKEOUT),
             };
             let hidden = f.contains(Flags::HIDDEN);

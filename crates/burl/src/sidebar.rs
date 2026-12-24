@@ -442,6 +442,46 @@ impl Workspace {
         )
         .child(rows)
         .child(shelf)
+        .child(
+            div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(px(16.))
+                .px(px(10.))
+                .h(px(40.))
+                .border_t_1()
+                .border_color(rgb(t.soft))
+                .child(self.footer_link("Settings", "Ctrl ,", Settings, cx)),
+        )
+    }
+
+    fn footer_link(
+        &self,
+        name: &'static str,
+        key: &'static str,
+        action: Action,
+        cx: &Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let t = self.theme;
+        div()
+            .id(name)
+            .role(gpui::Role::Button)
+            .aria_label(name)
+            .cursor_pointer()
+            .flex()
+            .gap(px(5.))
+            .text_color(rgb(t.muted))
+            .text_size(px(t.small))
+            .hover(move |d| d.text_color(rgb(t.colors.foreground)))
+            .child(name)
+            .child(
+                div()
+                    .text_color(rgb(t.faint))
+                    .font_family("Lilex")
+                    .child(key),
+            )
+            .on_click(cx.listener(move |this, _, w, cx| this.action(action, w, cx)))
     }
 
     fn card(
@@ -752,6 +792,18 @@ impl Render for Workspace {
                     cx,
                 )),
             );
+        }
+        if let Some(p) = self.draft {
+            root = root.child(self.preferences_view(
+                p,
+                Area {
+                    x: left,
+                    y: t.bar,
+                    w: width - left,
+                    h: bottom - t.bar,
+                },
+                cx,
+            ));
         }
         if let Some(error) = &self.error {
             root = root.child(

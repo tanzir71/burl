@@ -96,11 +96,13 @@ fn example_sheet(done: bool) -> Sheet {
 }
 
 #[test]
-#[ignore = "opens five GPUI windows in succession"]
+#[ignore = "opens GPUI windows in succession"]
 fn rendered_restart() {
     let Ok(dir) = std::env::var("BURL_RESTART_DIR") else {
         let dir = tempfile::tempdir().unwrap();
-        for phase in ["first", "restored", "cleanup", "done", "sheet"] {
+        for phase in [
+            "first", "restored", "cleanup", "done", "sheet", "welcome", "light",
+        ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
                     "--exact",
@@ -151,7 +153,10 @@ fn rendered_restart() {
         }
     }
     assert_eq!(book.visible().len(), 8);
-    let preview = matches!(stage.as_str(), "sheet" | "cleanup" | "done");
+    let preview = matches!(
+        stage.as_str(),
+        "sheet" | "cleanup" | "done" | "light" | "welcome"
+    );
     if !preview {
         assert_eq!(book.current().panes.len(), 3);
         assert_eq!(book.current().title, "Session 8");
@@ -160,7 +165,7 @@ fn rendered_restart() {
     if preview {
         book.open(7);
     }
-    if stage == "sheet" {
+    if matches!(stage.as_str(), "sheet" | "light") {
         std::fs::write(
             std::path::Path::new(&dir).join("package.json"),
             r#"{"name":"preview","scripts":{"dev":"vite"}}"#,
@@ -198,10 +203,22 @@ fn rendered_restart() {
         cx.open_window(options, move |w, cx| {
             let workspace =
                 cx.new(|cx| Workspace::new(w, cx, t, save, dir.clone(), Ok((store, book, errors))));
-            if preview {
+            if stage == "welcome" || stage == "light" {
+                workspace.update(cx, |this, cx| {
+                    this.preferences = settings::Preferences::default();
+                    this.draft = Some(this.preferences);
+                    if stage == "light" {
+                        this.change(preferences::Change::Theme, w, cx);
+                        this.change(preferences::Change::Theme, w, cx);
+                        this.change(preferences::Change::Save, w, cx);
+                        assert!(this.theme.light && this.preferences.welcomed);
+                    }
+                });
+            }
+            if preview && stage != "welcome" {
                 let active = workspace.read(cx).active();
                 active.update(cx, |shell, cx| {
-                    if stage == "sheet" {
+                    if matches!(stage.as_str(), "sheet" | "light") {
                         shell.request("get this project running".into(), None, w, cx);
                     } else {
                         let (send, _) = async_channel::unbounded();
@@ -222,7 +239,9 @@ fn rendered_restart() {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
                 cx.update(|cx| {
                     let view = check.read(cx);
-                    if preview {
+                    if stage == "welcome" {
+                        assert!(view.draft.is_some());
+                    } else if preview {
                         let task = view.active().read(cx).task.as_ref().unwrap();
                         match stage.as_str() {
                             "done" => assert!(task.sheet.undo && !task.active()),
@@ -269,6 +288,8 @@ fn rendered_restart() {
                                             "cleanup" => "../../target/burl-cleanup.png",
                                             "done" => "../../target/burl-done.png",
                                             "sheet" => "../../target/burl-run-sheet.png",
+                                            "welcome" => "../../target/burl-welcome.png",
+                                            "light" => "../../target/burl-light.png",
                                             _ => "../../target/burl-threads.png",
                                         },
                                     ))

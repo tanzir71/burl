@@ -244,3 +244,22 @@ fn shell_smoke() {
         last.len()
     );
 }
+
+#[test]
+fn changing_theme_preserves_literal_rgb_and_indexed_colour() {
+    let dark = Palette::default();
+    let light = Palette {
+        foreground: 1,
+        background: 2,
+        ansi: [3; 16],
+        cursor: 4,
+    };
+    let frame = Frame::transcript(SIZE, dark, b"a\x1b[31mb\x1b[38;2;0;0;0mc\x1b[38;5;17md");
+    let row = &frame.rows[0];
+    let channel = |n: usize| light.restyle(row[n].style, &dark);
+    assert_eq!(channel(0).fg, 1);
+    assert_eq!(channel(1).fg, 3);
+    assert_eq!(channel(1).bg, 2);
+    assert_eq!(channel(2).fg, 0);
+    assert_eq!(channel(3).fg, 95);
+}

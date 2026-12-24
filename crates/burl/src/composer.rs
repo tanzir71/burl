@@ -1,7 +1,7 @@
 use crate::window::Theme;
 use burl_core::{InputMode, Programs};
 use gpui::{App, Context, Entity, FontFeatures, FontWeight, Window, div, prelude::*, px, rgb, svg};
-use gpui_base::input::{InputAccessibility, InputEditorStyle, Textarea, TextareaState};
+use gpui_base::input::{InputAccessibility, Textarea, TextareaState};
 use std::{env, fs, path::Path, process::Command, sync::Arc};
 
 pub fn installed() -> Programs {
@@ -230,15 +230,7 @@ impl Composer {
                 .auto_grow(1, 8)
                 .submit_on_enter(true)
                 .placeholder("Type a command, or say what you want");
-            input.set_editor_style(InputEditorStyle {
-                foreground: rgb(t.colors.foreground).into(),
-                muted_foreground: rgb(t.faint).into(),
-                background: rgb(t.raised).into(),
-                border: rgb(t.soft).into(),
-                selection: rgb(t.strong).into(),
-                caret: rgb(t.colors.cursor).into(),
-                ..Default::default()
-            });
+            input.set_editor_style(t.editor());
             input.set_accessibility(
                 InputAccessibility::new(Some(gpui::Role::TextInput))
                     .with_label(Some("Command or request".into())),
@@ -377,7 +369,11 @@ impl Composer {
                             .when(request, |d| {
                                 d.child(
                                     svg()
-                                        .path("ring.svg")
+                                        .path(if t.light {
+                                            "ring-light.svg"
+                                        } else {
+                                            "ring.svg"
+                                        })
                                         .text_color(rgb(t.colors.cursor))
                                         .size(px(16.))
                                         .mt(px(2.)),
@@ -464,7 +460,11 @@ impl Composer {
                             .child(div().flex_1())
                             .child(
                                 svg()
-                                    .path("ring.svg")
+                                    .path(if t.light {
+                                        "ring-light.svg"
+                                    } else {
+                                        "ring.svg"
+                                    })
                                     .text_color(rgb(t.colors.cursor))
                                     .size(px(16.)),
                             )
