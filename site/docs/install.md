@@ -8,7 +8,7 @@ cd burl
 cargo build --locked
 ```
 
-The workspace currently builds the project skeleton and the site generator. To try the experimental terminal separately, see the [terminal spike](https://github.com/tanzir71/burl/tree/main/handover/spike).
+On Windows, run `cargo run -p burl` from the repository to open a single [terminal window](../terminal/). Threads, blocks and the skill runner are still in development. The macOS and Linux builds have yet to be tested.
 
 ## Preview the site
 

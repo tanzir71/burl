@@ -34,7 +34,7 @@
 cd burl
 cargo build --locked
 </code></pre>
-<p>The workspace currently builds the project skeleton and the site generator. To try the experimental terminal separately, see the <a href="https://github.com/tanzir71/burl/tree/main/handover/spike">terminal spike</a>.</p>
+<p>On Windows, run <code>cargo run -p burl</code> from the repository to open a single <a href="../terminal/">terminal window</a>. Threads, blocks and the skill runner are still in development. The macOS and Linux builds have yet to be tested.</p>
 <h2>Preview the site</h2>
 <p>Run <code>cargo xtask site</code> in the repository. If you have Python 3, run <code>python -m http.server 8000 --bind 127.0.0.1 --directory docs</code> and open localhost on port 8000.</p>
 </article></main>
