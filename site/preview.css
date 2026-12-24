@@ -1,0 +1,80 @@
+/* The design scales the 1280 × 800 window to the content column. */
+.showcase { container-type: inline-size }
+.window { display: grid; grid-template-columns: 19.375% 1fr; aspect-ratio: 1.6; background: var(--bg-window); color: var(--text-main); border: 1px solid var(--line-strong); border-radius: var(--radius-window); overflow: hidden; font-size: 1.016cqw; line-height: 1.54 }
+.window small, .window code, .window kbd, .keys, .shelves, .views { font-size: .94cqw; line-height: 1.55 }
+.window svg, .window img { width: 1.24cqw; height: 1.24cqw; vertical-align: middle }
+.window img { margin-right: .45em }
+.rail, .search, .request, .summary, .keys, .steps > div { display: flex; align-items: center; gap: .78cqw }
+.rail { height: 3.44cqw; color: var(--text-faint) }
+.rail strong, .threads .rail svg:first-child { color: var(--text-main) }
+.rail div, .search svg:last-child, .request small, .keys strong { margin-left: auto }
+.rail div { display: flex; gap: 2.4cqw; margin-right: -.8cqw }
+.threads { display: flex; flex-direction: column; background: var(--bg-sunken); border-right: 1px solid var(--line-soft); padding: 0 .62cqw }
+.threads > div { padding: .52cqw .78cqw }
+.threads .rail { justify-content: space-between; padding-left: .62cqw }
+.threads .rail svg:first-child { width: 1.56cqw; height: 1.56cqw }
+.search, .threads span:not(.warn), .composer { color: var(--text-faint) }
+.threads span { float: right; font-size: .94cqw }
+.threads .current { background: var(--bg-hover); border-radius: var(--radius-control); margin-top: .28cqw }
+.threads .shelves { margin-top: auto; line-height: 2.32cqw; color: var(--text-muted) }
+.shelves svg { float: right; margin-top: .54cqw }
+.shelves svg:last-child { clear: right }
+.threads .views { padding: .83cqw 1.4cqw; margin: 0 -.62cqw; border-top: 1px solid var(--line-soft); color: var(--text-muted) }
+.terminal { min-width: 0; padding: 0 1.88cqw 1.24cqw; display: flex; flex-direction: column }
+.terminal .rail > svg { display: none }
+.slash { color: var(--line-strong) }
+.history { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly }
+.history pre { font: 400 1.016cqw/1.62cqw Lilex, monospace; color: var(--text-muted); margin-top: .68cqw }
+.history strong { font: 600 1.016cqw/1.62cqw Lilex, monospace }
+.history small, .composer > span:first-child, .composer div span:first-child { float: right }
+.request { height: 2.9cqw; gap: .3cqw }
+.sheet, .composer { background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-sheet) }
+.summary, .steps > div, .sheet .keys { padding: 0 1.23cqw }
+.summary { height: 3.5cqw; border-bottom: 1px solid var(--line-soft) }
+.summary span, .outcome, .keys > strong { color: var(--text-muted) }
+.steps > div { display: grid; height: 2.86cqw; grid-template-columns: 1.35cqw 27% 41% 1fr auto }
+.steps > div.waiting, .steps code { color: var(--text-muted) }
+.steps code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.symbol { color: var(--risk-changes) }
+.symbol svg { width: 1.05cqw }
+.done .symbol { color: var(--accent-glass) }
+.waiting .symbol { border: 1px solid var(--line-strong); margin-left: .2cqw; width: .65cqw; height: .65cqw; border-radius: 50% }
+.sheet .keys { height: 4.12cqw; border-top: 1px solid var(--line-soft) }
+.keys { gap: .62cqw }
+.keys b { display: inline-flex; align-items: center; min-height: 2.18cqw; padding: 0 .87cqw; gap: .64cqw; border-radius: .44cqw }
+.keys kbd { opacity: .8 }
+.keys .run, .keys .push { background: var(--accent-glass); color: var(--text-on-accent); border-color: transparent }
+.threads .keys { margin-top: .44cqw; gap: .44cqw }
+.threads .keys b { padding: 0 .68cqw; min-height: 1.88cqw; font-size: .87cqw }
+.keys .push { background: var(--risk-changes) }
+.outcome { height: 3.12cqw; padding-top: .45cqw; font-size: .94cqw }
+.composer { padding: 1cqw; margin: 0 -.62cqw; height: 5.68cqw }
+.composer div { margin-top: .54cqw; font-size: .94cqw }
+.composer kbd { border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 .4cqw }
+.cursor { display: inline-block; vertical-align: middle; width: 2px; height: 1.4em; background: var(--accent-glass); margin-right: .7em }
+.window [data-pending] { visibility: hidden }
+@media (max-width: 899px) {
+  .window { display: block; aspect-ratio: auto; font-size: 13px; border: 0 }
+  .threads, .history, .summary, .outcome, .composer div, .steps code, .rail div, .request small { display: none }
+  .window svg, .window img { width: 16px; height: 16px }
+  .window small, .window kbd { font-size: 12px }
+  .terminal { padding: 0 12px 12px }
+  .terminal .rail { margin: 0 -12px; padding: 0 14px; height: 40px; background: var(--bg-sunken); gap: 8px }
+  .terminal .rail > svg { display: block }
+  .terminal .rail::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--risk-changes) }
+  .request { height: 46px }
+  .sheet { padding: 6px 14px 14px }
+  .steps > div { grid-template-columns: 16px 1fr auto; min-height: 32px; height: auto; padding: 4px 0; gap: 10px; line-height: 17px }
+  .steps .symbol svg { width: 14px }
+  .waiting .symbol { width: 8px; height: 8px; margin-left: 4px }
+  .steps > div > span:nth-child(4) { font-size: 12px }
+  .steps > div > span:nth-child(4):not(:empty) + small, .steps > div > span:nth-child(4):empty { display: none }
+  .sheet .keys { border: 0; height: auto; font-size: 13px; gap: 8px; padding: 10px 0 0 }
+  .keys b { min-height: 28px; gap: 8px; padding: 0 10px; border-radius: var(--radius-control) }
+  .composer { height: 42px; padding: 10px 14px; margin: 12px 0 0 }
+}
+@media (max-width: 370px) {
+  .sheet { padding-inline: 8px }
+  .steps > div { gap: 5px; font-size: 12px }
+  .keys b { padding-inline: 6px }
+}

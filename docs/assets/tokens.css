@@ -1,0 +1,55 @@
+/* Made from assets/tokens.json */
+:root {
+  color-scheme: light;
+  --bg-window: #F4F6F4;
+  --bg-sunken: #E8ECE9;
+  --bg-raised: #FFFFFF;
+  --bg-hover: #E1E7E3;
+  --bg-tint: #E3F0EB;
+  --bg-warn: #F7EFDC;
+  --bg-danger: #FAE7E3;
+  --line-soft: #DEE4E0;
+  --line-strong: #C3CDC8;
+  --text-main: #1B2224;
+  --text-muted: #46544F;
+  --text-faint: #5F6E6A;
+  --text-on-accent: #FFFFFF;
+  --accent-glass: #1C7564;
+  --risk-changes: #8A5E10;
+  --risk-hard: #B23C2B;
+  --risk-leaves: #2D5FA6;
+  --radius-control: 6px;
+  --radius-sheet: 8px;
+  --radius-window: 10px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-window: #1B2224;
+  --bg-sunken: #151B1D;
+  --bg-raised: #232C2F;
+  --bg-hover: #2A3538;
+  --bg-tint: #22302F;
+  --bg-warn: #302C23;
+  --bg-danger: #2F2526;
+  --line-soft: #2A3437;
+  --line-strong: #3E4B4E;
+  --text-main: #E3E9E6;
+  --text-muted: #A6B5B2;
+  --text-faint: #8A9A96;
+  --text-on-accent: #12201D;
+  --accent-glass: #8ED1BE;
+  --risk-changes: #E3BE7C;
+  --risk-hard: #F2978A;
+  --risk-leaves: #94B8E8;
+}
+.ui-small { font: 400 12px/16px SUSE, system-ui, sans-serif; letter-spacing: 0.005em; }
+.ui-body { font: 400 13px/20px SUSE, system-ui, sans-serif; letter-spacing: 0.005em; }
+.code-small { font: 400 12px/18px Lilex, ui-monospace, monospace; letter-spacing: 0.0em; }
+.code-body { font: 400 13px/21px Lilex, ui-monospace, monospace; letter-spacing: 0.0em; }
+.code-strong { font: 600 13px/21px Lilex, ui-monospace, monospace; letter-spacing: 0.0em; }
+.site-display { font: 600 46px/50px SUSE, system-ui, sans-serif; letter-spacing: -0.016em; }
+.site-headline { font: 600 26px/32px SUSE, system-ui, sans-serif; letter-spacing: -0.006999999999999999em; }
+.site-title { font: 600 16px/22px SUSE, system-ui, sans-serif; letter-spacing: 0.0em; }
+.site-lead { font: 400 17px/27px SUSE, system-ui, sans-serif; letter-spacing: 0.0em; }
+.site-body { font: 400 14px/22px SUSE, system-ui, sans-serif; letter-spacing: 0.0em; }
+.site-code { font: 400 13px/20px Lilex, ui-monospace, monospace; letter-spacing: 0.0em; }

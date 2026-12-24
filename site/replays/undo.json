@@ -1,0 +1,63 @@
+{
+  "prompt": "undo my last commit",
+  "title": "Undo the last commit",
+  "folder": "ingle",
+  "caption": "Keep the work staged",
+  "summary": "Local commit · shared history stays intact",
+  "end": "Finished when the last commit’s changes are staged.",
+  "history": [
+    [
+      "git status -sb",
+      "31 ms",
+      "## main...origin/main [ahead 1]"
+    ],
+    [
+      "git log -3 --oneline",
+      "24 ms",
+      "e450acf Keep tab order after restart\n321c343 Save pane sizes\n6547abc Add session tests"
+    ],
+    [
+      "git diff --stat",
+      "16 ms",
+      ""
+    ]
+  ],
+  "steps": [
+    [
+      120,
+      "done",
+      "Look at the commit",
+      "Read the commit",
+      "e450acf Keep tab order after restart",
+      "Reads only",
+      "done"
+    ],
+    [
+      640,
+      "done",
+      "Check whether anyone else has it",
+      "Check the remote",
+      "1 commit ahead of origin/main",
+      "Reads only",
+      "done"
+    ],
+    [
+      1180,
+      "ask",
+      "Take it back, keep the work staged",
+      "Keep work staged",
+      "git reset --soft HEAD~1",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      1780,
+      "waiting",
+      "Check the staged changes",
+      "Check staged files",
+      "git diff --cached --stat",
+      "",
+      "after reset"
+    ]
+  ]
+}

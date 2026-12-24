@@ -1,0 +1,94 @@
+@font-face { font-family: SUSE; src: url(SUSE-400.woff2) format('woff2'); font-weight: 400; font-display: swap }
+@font-face { font-family: SUSE; src: url(SUSE-600.woff2) format('woff2'); font-weight: 600; font-display: swap }
+@font-face { font-family: Lilex; src: url(Lilex.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+* { box-sizing: border-box }
+[hidden], .phone { display: none !important }
+body, h1, h2, p, dl, dd, pre { margin: 0 }
+body { background: var(--bg-window); color: var(--text-main); font-synthesis: none }
+a { color: inherit; text-decoration: none }
+a:hover { color: var(--accent-glass) }
+:focus-visible { outline: 2px solid var(--accent-glass); outline-offset: 2px }
+svg { width: 16px; height: 16px; flex-shrink: 0; vertical-align: middle }
+input, button { background: none; border: 0; color: inherit; font: inherit; padding: 0; min-width: 0 }
+button, summary { cursor: pointer }
+strong, h2, b { font-weight: 600 }
+h2 { font-size: 16px }
+p, .muted { color: var(--text-muted) }
+small { font-size: 12px; line-height: 18px; font-weight: 400; color: var(--text-faint) }
+code, kbd, pre { font: 400 13px/20px Lilex, monospace; overflow-wrap: anywhere; white-space: pre-wrap }
+.warn { color: var(--risk-changes) }
+.danger { color: var(--risk-hard) }
+.leaves { color: var(--risk-leaves) }
+.wrap, .skills { width: min(calc(100% - 72px), calc(var(--site-width) - 2 * var(--site-margin))); margin: auto }
+header { border-bottom: 1px solid var(--line-soft) }
+body:has(.hero) header { border: 0 }
+header .wrap, header nav, header a, .actions, .button, .actions span { display: flex; align-items: center }
+header .wrap { height: 60px; justify-content: space-between }
+header nav { color: var(--text-muted); gap: 26px }
+header a { gap: 8px }
+.brand { color: var(--text-main) }
+.brand svg { width: 22px; height: 22px }
+.menu { display: none }
+.button, .keys b { border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: 0 14px; min-height: 36px; gap: 8px; justify-content: center; font-weight: 600 }
+header .button { min-height: 30px }
+.button:hover, .copy:hover, .chips button:hover { background: var(--bg-hover); color: var(--text-main) }
+.primary, .primary:hover { color: var(--text-on-accent); background: var(--accent-glass); border-color: transparent }
+.primary:hover { filter: brightness(1.08) }
+.hero { display: grid; grid-template-columns: 50% 45%; justify-content: space-between; align-items: end; padding: 72px 0 44px }
+.hero h1 { max-width: 515px }
+.actions { margin-top: 18px; gap: 8px; flex-wrap: wrap }
+.actions span { gap: 8px }
+.actions small { margin-left: 8px }
+.picker { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px }
+.chips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px }
+.chips button { white-space: nowrap; flex: none; line-height: 26px; padding: 0 10px; font-size: 13px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); color: var(--text-muted) }
+.chips [aria-pressed=true] { background: var(--bg-tint); border-color: var(--accent-glass); color: var(--accent-glass) }
+.showcase { margin-bottom: var(--site-section-padding) }
+#get, footer { border-top: 1px solid var(--line-soft) }
+#get .wrap { display: grid; grid-template-columns: var(--site-text-column) 1fr; gap: var(--site-gap); padding: var(--site-section-padding) 0 }
+#get p { margin-top: 14px }
+#get p a, .prose a, dl a:hover { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
+.platforms > div { display: grid; grid-template-columns: auto 30% 1fr; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); gap: 16px }
+.platforms > div:last-child { border-bottom: 1px solid var(--line-soft) }
+.platforms small { display: block }
+.copy { display: flex; align-items: center; text-align: left; justify-content: space-between; gap: 8px; background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-control); padding: 6px 12px; width: 100% }
+.copy svg { color: var(--text-faint); width: 14px }
+footer .wrap { display: grid; grid-template-columns: 304px 1fr 130px 130px; column-gap: var(--site-gap); row-gap: 40px; padding: 40px 0; font-size: 13px; line-height: 20px }
+footer p { margin-top: 4px }
+footer nav a { display: block; color: var(--text-muted); margin-bottom: 6px }
+footer small:last-child { grid-column: -2; text-align: right }
+.prose { padding: 56px 0 100px; margin: auto; width: min(680px,100% - 40px); font-size: 17px; line-height: 27px; overflow-wrap: anywhere }
+.prose h1 { font: 600 32px/40px SUSE, sans-serif }
+.prose h2 { font-size: 21px; margin-top: 36px }
+.prose p, .prose pre { margin-top: 16px }
+.prose pre { padding: 16px; background: var(--bg-sunken) }
+#notice:not(:empty) { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: var(--bg-window); padding: 8px 14px; border-radius: var(--radius-sheet) }
+@media (max-width: 1040px) {
+  .hero { grid-template-columns: 48% 48% }
+  footer .wrap { grid-template-columns: 1fr 1fr auto auto; gap: 24px }
+  .picker small { display: none }
+}
+@media (max-width: 899px) {
+  .desktop { display: none !important }
+  .phone { display: inline-flex !important }
+  .wrap, .skills { width: min(100% - 40px, 640px) }
+  header .wrap { height: 56px; position: relative }
+  header nav { display: none; z-index: 2; background: var(--bg-raised); position: absolute; top: 52px; right: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sheet); padding: 16px; gap: 18px }
+  .menu { display: grid; place-items: center; height: 40px; width: 40px; margin-right: -10px }
+  .menu span { width: 15px; height: 1.5px; background: var(--text-muted); box-shadow: 0 5px var(--text-muted),0 -5px var(--text-muted) }
+  .menu[aria-expanded=true] + nav { display: grid }
+  .hero { display: block; padding: 28px 0 20px }
+  .hero h1 { font: 600 36px/40px SUSE,sans-serif; letter-spacing: -.016em; margin-bottom: 12px }
+  .hero p { font: inherit }
+  .hero .actions { margin-top: 22px; gap: 20px }
+  .hero .button, #get .button { width: 100%; min-height: 44px }
+  .actions small { margin: 0 }
+  .picker { margin-bottom: 22px }
+  .chips button { line-height: 30px; padding: 0 11px }
+  .showcase { margin-bottom: 48px }
+  #get .wrap { grid-template-columns: 1fr; gap: 24px; padding: 48px 0 }
+  .platforms > div { grid-template-columns: auto 1fr; gap: 8px }
+  .platforms button { grid-column: 1/-1 }
+  footer .wrap { grid-template-columns: 1fr 1fr; gap: 20px; padding: 32px 0 }
+  footer section { grid-column: 1/-1 }
+}

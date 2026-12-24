@@ -1,0 +1,41 @@
+.skills { display: grid; grid-template-columns: 200px minmax(0,1fr) 196px; gap: var(--site-gap); padding: 48px 0 80px; align-items: start; overflow-wrap: anywhere }
+.skills aside { max-height: calc(100vh - 130px); overflow-y: auto; scrollbar-width: thin; padding-right: 4px }
+.skills label { display: flex; align-items: center; gap: 10px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--text-muted); position: sticky; top: 0; background: var(--bg-window) }
+.skills input { width: 100% }
+.skills aside a, .skills aside h2 { display: block; font-size: 14px; line-height: 20px; padding: 4px 12px; margin-bottom: 2px }
+.skills aside a { color: var(--text-muted); border-radius: var(--radius-control) }
+.skills aside h2 { margin-top: 14px }
+.skills aside a:hover, .skills [aria-current=page] { background: var(--bg-tint); color: var(--accent-glass) }
+.skills .site-lead { margin: 16px 0 24px }
+.skills .actions { gap: 12px }
+.skills h2:not(aside h2) { margin: 36px 0 14px }
+.examples, .switch, .step-title, .switch div, .catalogue a { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.examples code { padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-control) }
+.skills .switch { justify-content: space-between; margin-top: 36px }
+.skills .switch h2:not(aside h2) { margin: 0 }
+.switch div { padding: 3px; background: var(--bg-sunken); gap: 0; border-radius: var(--radius-sheet) }
+.switch button { font-size: 13px; padding: 4px 14px; border-radius: var(--radius-control); color: var(--text-muted) }
+.switch [aria-pressed=true] { background: var(--bg-raised); font-weight: 600; color: var(--text-main) }
+[data-shell=sh] .pwsh, [data-shell=pwsh] .sh { display: none }
+.detail > .muted { margin: 12px 0; font-size: 13px }
+.skills ol { margin: 0; padding: 0; list-style: none; counter-reset: step }
+.skills li { padding: 20px 0 20px 36px; position: relative; border-top: 1px solid var(--line-soft); counter-increment: step }
+.skills li::before { position: absolute; left: 0; content: counter(step); color: var(--text-faint); font-family: Lilex,monospace }
+.skills li .copy { padding: 12px 16px; margin-top: 10px }
+.step-title { color: var(--text-faint); font-size: 12px }
+.step-title strong { color: var(--text-main); font-size: 14px; margin-right: auto }
+.skills dt, .catalogue a { border-top: 1px solid var(--line-soft); padding-top: 14px }
+.skills dt { color: var(--text-muted); font-size: 13px }
+.skills dd { margin: 2px 0 14px }
+.catalogue a { justify-content: space-between; padding: 10px 0 }
+@media (max-width: 1040px) {
+  .skills { grid-template-columns: 180px minmax(0,1fr) 160px; gap: 28px }
+}
+@media (max-width: 899px) {
+  .skills { grid-template-columns: 100%; gap: 24px; padding: 24px 0 48px }
+  .skills aside { max-height: 240px }
+  .skills aside:not(:focus-within) > :not(label) { display: none }
+  .skills li { padding-left: 24px }
+  .step-title { gap: 2px 10px }
+  .step-title strong { flex-basis: 100% }
+}

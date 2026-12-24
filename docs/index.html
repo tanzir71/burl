@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Burl — A native terminal in Rust</title>
+  <link rel="icon" href="./assets/app-icon.svg">
+  <link rel="stylesheet" href="./assets/tokens.css">
+  <link rel="stylesheet" href="./assets/site.css">
+  <script src="./assets/site.js" defer></script>
+</head>
+<body class="site-body">
+<header><div class="wrap">
+  <a class="brand site-title" href="./"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="21.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="29.5" r="16.2" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="35" r="10.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="40.5" r="6.5" fill="currentColor"/>
+</svg> Burl</a>
+  <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span></button>
+  <nav id="links" aria-label="Main">
+    <a href="./skills/">Skills</a>
+    <a href="./docs/">Docs</a>
+    <a href="./changelog/">Changelog</a>
+    <a href="https://github.com/tanzir71/burl"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Source</a>
+    <a class="button primary" href="./#get">Build from source</a>
+  </nav>
+</div></header>
+<main><div class="wrap">
+  <section class="hero">
+    <h1 class="site-display">Type a command, or say what you want</h1>
+    <div>
+      <p class="site-lead">A native terminal in development, with plans for threads, slash commands and small local models.</p>
+      <div class="actions">
+        <a class="button primary" href="#get"><span class="desktop"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm-8,70.41-64-11.63V152h64ZM96,136H32a8,8,0,0,0-8,8v40a8,8,0,0,0,6.57,7.87l64,11.64a8.54,8.54,0,0,0,1.43.13,8,8,0,0,0,8-8V144A8,8,0,0,0,96,136Zm-8,50.05-48-8.73V152H88ZM213.13,33.86a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86ZM200,104H136V61.22l64-11.63ZM101.13,54.22a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM88,104H40V78.68L88,70Z"/></svg> Build from source</span><span class="phone">See how to install</span></a>
+        <a class="button desktop" href="docs/">Read the docs</a>
+        <small>Free, open source, no account</small>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Design previews" class="showcase">
+    <div class="picker">
+      <div class="chips" role="group" aria-label="Pick a design preview to replay"><button type="button" aria-pressed="true" data-run="0">get this project running</button><button type="button" aria-pressed="false" data-run="1">port 3000 is taken</button><button type="button" aria-pressed="false" data-run="2">undo my last commit</button><button type="button" aria-pressed="false" data-run="3">I'm out of space</button><button type="button" aria-pressed="false" data-run="4">fix the failing test</button></div>
+      <small>Design previews · Pick one to replay it</small>
+    </div>
+    <div class="window" data-theme="dark">
+      <div class="threads">
+        <div class="rail"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="21.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="29.5" r="16.2" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="35" r="10.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="40.5" r="6.5" fill="currentColor"/>
+</svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></svg></div>
+        <div class="search"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg> Search <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></div>
+        <div><span class="warn">● &nbsp; asks you</span><strong>Publish brew to Pages</strong><br>Push gh-pages? It goes public
+          <div class="keys"><b class="push">Push</b><b>Not now</b></div>
+        </div>
+        <div class="current"><span class="warn">asks you</span><strong data-title></strong><br><small data-folder></small></div>
+        <div><span>6 min</span>Keep tab order after restart<br><small>ingle, main</small></div>
+        <div><span>1 h</span>Clear some space<br><small>C drive</small></div>
+        <div><span>3 h</span>Ubuntu<br><small>home folder</small></div>
+        <div><span>5 h</span>Convert scans to WebP<br><small>rosid, main</small></div>
+        <div class="shelves">Running &nbsp;1 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg><br>Done &nbsp;43 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></div>
+        <div class="views">Taste &emsp; Skills &emsp; Models &emsp; Sync</div>
+      </div>
+      <div class="terminal">
+        <div class="rail"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></svg> <span data-project></span><span class="slash">/</span><strong data-title></strong>
+          <div><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M104,32H64A16,16,0,0,0,48,48V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H64V48h40ZM192,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,192,32Zm0,176H152V48h40Z"/></svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/></svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H48V48H208V208Z"/></svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></div>
+        </div>
+        <div class="history"></div>
+        <div class="request"><img src="assets/ring-skill-dark.svg" alt=""><strong></strong><small></small></div>
+        <div class="sheet">
+          <div class="summary"><strong></strong><span></span></div>
+          <div class="steps"></div>
+          <div class="keys"><b class="run"><span></span><kbd>Enter</kbd></b><b class="desktop">One step at a time <kbd>S</kbd></b><b>Edit steps <kbd>E</kbd></b><strong class="desktop">Cancel &nbsp; <kbd>Esc</kbd></strong></div>
+        </div>
+        <div class="outcome" aria-live="polite"></div>
+        <div class="composer">
+          <span class="desktop">Slash for commands &nbsp; <kbd>/</kbd></span>
+          <span class="cursor"></span><span class="desktop">Type a command, or say what you want</span><span class="phone">Say what you want</span>
+          <div><span><img src="assets/ring-local-dark.svg" alt=""> qwen3.5:4b</span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z"/></svg> <span data-path></span> &emsp; <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg> main</div>
+        </div>
+      </div>
+    </div>
+    <template id="step"><div><span class="symbol"></span><span></span><code></code><span></span><small></small></div></template>
+    <template id="symbols"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M196,88a27.86,27.86,0,0,0-13.35,3.39A28,28,0,0,0,144,74.7V44a28,28,0,0,0-56,0v80l-3.82-6.13A28,28,0,0,0,35.73,146l4.67,8.23C74.81,214.89,89.05,240,136,240a88.1,88.1,0,0,0,88-88V116A28,28,0,0,0,196,88Zm12,64a72.08,72.08,0,0,1-72,72c-37.63,0-47.84-18-81.68-77.68l-4.69-8.27,0-.05A12,12,0,0,1,54,121.61a11.88,11.88,0,0,1,6-1.6,12,12,0,0,1,10.41,6,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,104,152V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V100a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0Z"/></svg> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></svg></template>
+    <script type="application/json" class="replay">{
+  "prompt": "get this project running",
+  "title": "Set up plotlume",
+  "folder": "plotlume",
+  "caption": "Set up a cloned repo, 4 blanks filled on this machine",
+  "summary": "Stops for you at 3 of them",
+  "end": "Finished when localhost:5173 answers. Opening servers in a new tab comes from your taste.",
+  "history": [
+    [
+      "ls",
+      "5 ms",
+      "brew   ingle   rosid   tiger-shell"
+    ],
+    [
+      "git clone https://github.com/tanzir71/plotlume",
+      "4.2 s",
+      "Cloning into 'plotlume'...\nremote: Enumerating objects: 3120, done.\nReceiving objects: 100% (3120/3120), 6.41 MiB, done.\nResolving deltas: 100% (1284/1284), done."
+    ],
+    [
+      "cd plotlume",
+      "",
+      ""
+    ]
+  ],
+  "steps": [
+    [
+      100,
+      "done",
+      "Read what the repo needs",
+      "",
+      "pnpm-lock.yaml, .nvmrc 22, .env.example",
+      "Reads only",
+      "done"
+    ],
+    [
+      470,
+      "ask",
+      "Switch Node from 20 to 22",
+      "Switch Node to 22",
+      "fnm use 22",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      930,
+      "ask",
+      "Install packages",
+      "",
+      "pnpm install --frozen-lockfile",
+      "Leaves this machine",
+      "asks first"
+    ],
+    [
+      1270,
+      "ask",
+      "Copy .env.example to .env",
+      "Copy .env.example",
+      "2 blanks for you to fill: DATABASE_URL, MAPBOX_TOKEN",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      1590,
+      "waiting",
+      "Start the dev server in a new tab",
+      "Start the dev server",
+      "pnpm dev",
+      "",
+      "if copied"
+    ],
+    [
+      2010,
+      "waiting",
+      "Wait for an answer on port 5173",
+      "Wait for port 5173",
+      "up to 30 s",
+      "",
+      "if started"
+    ]
+  ]
+}
+</script><script type="application/json" class="replay">{
+  "prompt": "port 3000 is taken",
+  "title": "Free port 3000",
+  "folder": "plotlume",
+  "caption": "Free a port and restart",
+  "summary": "Review the listener before stopping it",
+  "end": "Finished when port 3000 answers. The old command is saved with its folder.",
+  "history": [
+    [
+      "pwd",
+      "2 ms",
+      "~/code/plotlume"
+    ],
+    [
+      "pnpm dev",
+      "1.4 s",
+      "Starting development server…\nError: listen EADDRINUSE\naddress already in use :::3000\nProcess exited with code 1"
+    ],
+    [
+      "git status -sb",
+      "22 ms",
+      "## main"
+    ]
+  ],
+  "steps": [
+    [
+      110,
+      "done",
+      "Find what listens on the port",
+      "Find the listener",
+      "lsof -nP -t -iTCP:3000 -sTCP:LISTEN",
+      "Reads only",
+      "done"
+    ],
+    [
+      530,
+      "done",
+      "Show its name and folder",
+      "Check the process",
+      "node · 18244 · ~/code/plotlume",
+      "Reads only",
+      "done"
+    ],
+    [
+      1020,
+      "ask",
+      "Stop the old server",
+      "Stop node",
+      "kill 18244",
+      "Hard to undo",
+      "asks first"
+    ],
+    [
+      1470,
+      "waiting",
+      "Wait until the port is free",
+      "Wait for port 3000",
+      "up to 5 s",
+      "",
+      "if stopped"
+    ],
+    [
+      1870,
+      "waiting",
+      "Start your server in a new tab",
+      "Start the server",
+      "pnpm dev",
+      "",
+      "if free"
+    ]
+  ]
+}
+</script><script type="application/json" class="replay">{
+  "prompt": "undo my last commit",
+  "title": "Undo the last commit",
+  "folder": "ingle",
+  "caption": "Keep the work staged",
+  "summary": "Local commit · shared history stays intact",
+  "end": "Finished when the last commit’s changes are staged.",
+  "history": [
+    [
+      "git status -sb",
+      "31 ms",
+      "## main...origin/main [ahead 1]"
+    ],
+    [
+      "git log -3 --oneline",
+      "24 ms",
+      "e450acf Keep tab order after restart\n321c343 Save pane sizes\n6547abc Add session tests"
+    ],
+    [
+      "git diff --stat",
+      "16 ms",
+      ""
+    ]
+  ],
+  "steps": [
+    [
+      120,
+      "done",
+      "Look at the commit",
+      "Read the commit",
+      "e450acf Keep tab order after restart",
+      "Reads only",
+      "done"
+    ],
+    [
+      640,
+      "done",
+      "Check whether anyone else has it",
+      "Check the remote",
+      "1 commit ahead of origin/main",
+      "Reads only",
+      "done"
+    ],
+    [
+      1180,
+      "ask",
+      "Take it back, keep the work staged",
+      "Keep work staged",
+      "git reset --soft HEAD~1",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      1780,
+      "waiting",
+      "Check the staged changes",
+      "Check staged files",
+      "git diff --cached --stat",
+      "",
+      "after reset"
+    ]
+  ]
+}
+</script><script type="application/json" class="replay">{
+  "prompt": "I'm out of space",
+  "title": "Clear some space",
+  "folder": "code",
+  "caption": "6.1 GB free now · About 24.7 GB after this",
+  "summary": "Your files stay unselected",
+  "end": "Finished when free space goes up by about 18.6 GB.",
+  "history": [
+    [
+      "df -h .",
+      "9 ms",
+      "Filesystem   Size   Used   Avail\n/dev/nvme    476G   470G   6.1G"
+    ],
+    [
+      "ls",
+      "4 ms",
+      "brew   ingle   rosid   tiger-shell"
+    ],
+    [
+      "du -sh .",
+      "1.2 s",
+      "43G  ."
+    ]
+  ],
+  "steps": [
+    [
+      110,
+      "done",
+      "Packages in 9 old projects",
+      "Old packages",
+      "11.8 GB · Reinstall to bring back",
+      "",
+      "picked"
+    ],
+    [
+      510,
+      "done",
+      "Docker build cache",
+      "",
+      "3.7 GB · Rebuilt on next build",
+      "",
+      "picked"
+    ],
+    [
+      930,
+      "done",
+      "npm cache",
+      "",
+      "3.1 GB · Downloads again",
+      "",
+      "picked"
+    ],
+    [
+      1310,
+      "waiting",
+      "Large downloads, 4 files",
+      "Large downloads",
+      "9.2 GB · Goes to the Recycle Bin",
+      "",
+      "skipped"
+    ],
+    [
+      1650,
+      "waiting",
+      "Recycle Bin",
+      "",
+      "2.4 GB · Cannot be brought back",
+      "",
+      "skipped"
+    ],
+    [
+      2040,
+      "ask",
+      "Clear the selected 18.6 GB",
+      "Clear 18.6 GB",
+      "Only the three selected groups",
+      "Hard to undo",
+      "asks first"
+    ]
+  ]
+}
+</script><script type="application/json" class="replay">{
+  "prompt": "fix the failing test",
+  "title": "Keep tab order after restart",
+  "folder": "ingle",
+  "caption": "One failed test · session_restore",
+  "summary": "Review each change before it runs",
+  "end": "Finished when the test passes and the rest of the suite stays green.",
+  "history": [
+    [
+      "git status -sb",
+      "28 ms",
+      "## main"
+    ],
+    [
+      "cargo test",
+      "3.1 s",
+      "test session_restore::keeps_tab_order ... FAILED\nassertion failed: left == right\n  left: [3, 1, 2]\n right: [1, 2, 3]"
+    ],
+    [
+      "cargo test --lib --quiet",
+      "1.2 s",
+      "1 failed, 213 passed"
+    ]
+  ],
+  "steps": [
+    [
+      120,
+      "done",
+      "Read the failing assertion",
+      "Read the failure",
+      "session_restore::keeps_tab_order",
+      "Reads only",
+      "done"
+    ],
+    [
+      520,
+      "done",
+      "Check the restore function",
+      "Read session.rs",
+      "src/session.rs · lines 70 to 110",
+      "Reads only",
+      "done"
+    ],
+    [
+      970,
+      "ask",
+      "Send the masked excerpt",
+      "Send excerpt",
+      "OpenRouter · 2.1k tokens · about $0.002",
+      "Leaves this machine",
+      "asks first"
+    ],
+    [
+      1430,
+      "ask",
+      "Review the patch",
+      "Review patch",
+      "Restore tabs in saved order",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      1870,
+      "waiting",
+      "Run the failing test",
+      "Run the test",
+      "cargo test keeps_tab_order",
+      "",
+      "if applied"
+    ],
+    [
+      2200,
+      "waiting",
+      "Check the whole suite",
+      "Run all tests",
+      "cargo test",
+      "",
+      "if passed"
+    ]
+  ]
+}
+</script>
+    <noscript>Enable JavaScript to play these design previews.</noscript>
+  </section>
+</div>
+<section id="get"><div class="wrap">
+  <div><h2 class="site-headline">Get Burl</h2>
+  <p>There are no installers yet. <a href="docs/install/">Clone the repository</a> and build the Rust workspace. The replays show the planned interface.</p></div>
+  <div class="platforms">
+    <div><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm-8,70.41-64-11.63V152h64ZM96,136H32a8,8,0,0,0-8,8v40a8,8,0,0,0,6.57,7.87l64,11.64a8.54,8.54,0,0,0,1.43.13,8,8,0,0,0,8-8V144A8,8,0,0,0,96,136Zm-8,50.05-48-8.73V152H88ZM213.13,33.86a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86ZM200,104H136V61.22l64-11.63ZM101.13,54.22a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM88,104H40V78.68L88,70Z"/></svg><strong>Windows<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div>
+    <div><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.2,72.2,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127.06,127.06,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Zm-34.63,30.94a23.76,23.76,0,0,1-17.4,7.47H83.59a23.82,23.82,0,0,1-16.44-6.51A111.14,111.14,0,0,1,32,123,58.5,58.5,0,0,1,48.65,80.47,54.81,54.81,0,0,1,88,64h.78A55.45,55.45,0,0,1,123,76.28a8,8,0,0,0,10,0A55.44,55.44,0,0,1,168,64a70.64,70.64,0,0,1,36,10.35c-13,14.52-20,30.47-20,45.65,0,23.77,7.64,42.73,22.18,55.3A105.82,105.82,0,0,1,188.67,200.53ZM128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4Z"/></svg><strong>macOS<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div>
+    <div><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229,214.25A8,8,0,0,1,217.76,213C216.39,211.27,184,169.86,184,88A56,56,0,0,0,72,88c0,81.86-32.37,123.27-33.75,125a8,8,0,0,1-12.51-10c.15-.2,7.69-9.9,15.13-28.74C47.77,156.8,56,127.64,56,88a72,72,0,0,1,144,0c0,39.64,8.23,68.8,15.13,86.28,7.48,18.94,15.06,28.64,15.14,28.74A8,8,0,0,1,229,214.25ZM100,88a12,12,0,1,0,12,12A12,12,0,0,0,100,88Zm68,12a12,12,0,1,0-12,12A12,12,0,0,0,168,100ZM99.58,128.84a8,8,0,0,0-7.15,14.31l32,16a7.94,7.94,0,0,0,7.15,0l32-16a8,8,0,0,0-7.16-14.31L128,143.05ZM128,176a54.07,54.07,0,0,0-47,28.11,8,8,0,1,0,14,7.78,37.35,37.35,0,0,1,66,0,8,8,0,0,0,14-7.78A54.07,54.07,0,0,0,128,176Z"/></svg><strong>Linux<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div>
+  </div>
+  <button class="phone button primary" data-copy data-url><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg> Copy link</button>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <section><a href="./privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>
+  <section><strong>About the build</strong><p>Burl is under development. The source is public and there are no installers yet.</p></section>
+  <nav><a href="./skills/">Skills</a><a href="./docs/">Docs</a><a href="./changelog/">Changelog</a></nav>
+  <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
+  <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>
+</div></footer>
+<div id="notice" role="status"></div>
+</body>
+</html>

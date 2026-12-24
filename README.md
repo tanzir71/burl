@@ -2,7 +2,13 @@
 
 A native terminal with threads, slash commands and a harness built for small models on your own machine. Type a command, or say what you want.
 
-**Status:** designed and specified, not built yet. There is nothing to download. Progress is in [ROADMAP.md](ROADMAP.md).
+**Status** — In development. [Preview the design](https://tanzir71.github.io/burl/) or follow [the roadmap](ROADMAP.md). There is no installer yet.
+
+## Build from source
+
+Use the latest stable Rust. Run `cargo build --locked` to build the workspace and `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the shared assets or the skill files and regenerate before committing.
+
+## Design
 
 ![Burl setting up a cloned project](handover/design/app/05-run-sheet.png)
 

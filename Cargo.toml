@@ -9,9 +9,6 @@ license = "Apache-2.0"
 repository = "https://github.com/tanzir71/burl"
 
 [workspace.dependencies]
-burl-core = { path = "crates/burl-core" }
-burl-term = { path = "crates/burl-term" }
-burl-harness = { path = "crates/burl-harness" }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

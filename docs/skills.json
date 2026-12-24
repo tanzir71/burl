@@ -1,0 +1,522 @@
+[
+  {
+    "id": "free-port",
+    "title": "Free a port and restart",
+    "group": "chain",
+    "version": 1,
+    "steps": 5,
+    "tested": {
+      "linux": "2026-12-24",
+      "macos": "",
+      "note": "bash on Linux only. The PowerShell cmdlets for ports exist only on Windows.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "port 3000 is taken",
+      "Port 5173 is already in use!",
+      "can you free up port 8080 please",
+      "kill whatever is on 3000",
+      "stop the process on port 4321",
+      "i can't use port 5432"
+    ],
+    "url": "skills/free-port/"
+  },
+  {
+    "id": "undo-last-commit",
+    "title": "Undo the last commit",
+    "group": "chain",
+    "version": 1,
+    "steps": 6,
+    "tested": {
+      "linux": "2026-12-24",
+      "macos": "",
+      "note": "bash and PowerShell 7.5 on Linux, against a local remote.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "undo my last commit",
+      "undo my last commit but keep the files",
+      "uncommit",
+      "I committed to the wrong branch"
+    ],
+    "url": "skills/undo-last-commit/"
+  },
+  {
+    "id": "set-up-repo",
+    "title": "Set up a cloned repo",
+    "group": "chain",
+    "version": 1,
+    "steps": 5,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "The built-in actions this needs do not exist yet. Test with a small npm, pnpm, uv and cargo repo.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "get this project running",
+      "get this running",
+      "how do I run this repo?"
+    ],
+    "url": "skills/set-up-repo/"
+  },
+  {
+    "id": "batch-convert",
+    "title": "Batch convert media",
+    "group": "chain",
+    "version": 1,
+    "steps": 3,
+    "tested": {
+      "linux": "2026-12-24",
+      "macos": "",
+      "note": "bash and PowerShell 7.5 on Linux, file names with spaces and quotes.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "convert all movs to mp4",
+      "convert all the PNG files to webp",
+      "turn these jpgs into webp"
+    ],
+    "url": "skills/batch-convert/"
+  },
+  {
+    "id": "tidy-branches",
+    "title": "Tidy merged branches",
+    "group": "chain",
+    "version": 1,
+    "steps": 7,
+    "tested": {
+      "linux": "2026-12-24",
+      "macos": "",
+      "note": "bash and PowerShell 7.5 on Linux, against a local remote. The gh step has not been run.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "clean up old branches",
+      "delete branches that are merged"
+    ],
+    "url": "skills/tidy-branches/"
+  },
+  {
+    "id": "publish-pages",
+    "title": "Publish to GitHub Pages",
+    "group": "chain",
+    "version": 1,
+    "steps": 6,
+    "tested": {
+      "linux": "2026-12-24",
+      "macos": "",
+      "note": "Git steps in bash and PowerShell 7.5 on Linux, against a local remote. The GitHub API steps have not been run.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "put this site on github pages",
+      "publish this site"
+    ],
+    "url": "skills/publish-pages/"
+  },
+  {
+    "id": "clean-disk",
+    "title": "Clean up disk space",
+    "group": "chain",
+    "version": 1,
+    "steps": 4,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "The measure and clear actions do not exist yet. Volumes and the trash always get their own question.",
+      "windows": ""
+    },
+    "ran": null,
+    "examples": [
+      "I'm out of space",
+      "I'm out of space, clean something up",
+      "free up some disk space",
+      "my disk is full"
+    ],
+    "url": "skills/clean-disk/"
+  },
+  {
+    "id": "find-file",
+    "title": "Find a file by name",
+    "group": "Files",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "find the file called invoice",
+      "where is the file named \"tax return 2025.pdf\""
+    ],
+    "url": "skills/find-file/"
+  },
+  {
+    "id": "big-folders",
+    "title": "Biggest folders here",
+    "group": "Files",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "what is taking up space here"
+    ],
+    "url": "skills/big-folders/"
+  },
+  {
+    "id": "find-text",
+    "title": "Find text in files",
+    "group": "Search",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "where do we use apiKey",
+      "search for \"the old name\""
+    ],
+    "url": "skills/find-text/"
+  },
+  {
+    "id": "what-changed",
+    "title": "What changed",
+    "group": "Git",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "what have I changed"
+    ],
+    "url": "skills/what-changed/"
+  },
+  {
+    "id": "unstage",
+    "title": "Unstage a file",
+    "group": "Git",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "unstage src/app.rs"
+    ],
+    "url": "skills/unstage/"
+  },
+  {
+    "id": "discard-edits",
+    "title": "Set aside edits to a file",
+    "group": "Git",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "throw away my changes to README.md"
+    ],
+    "url": "skills/discard-edits/"
+  },
+  {
+    "id": "switch-branch",
+    "title": "Switch to a branch",
+    "group": "Git",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "switch to the dev branch"
+    ],
+    "url": "skills/switch-branch/"
+  },
+  {
+    "id": "new-branch",
+    "title": "Make a branch",
+    "group": "Git",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "make a new branch called fix/tab-order"
+    ],
+    "url": "skills/new-branch/"
+  },
+  {
+    "id": "cancel-merge",
+    "title": "Cancel a merge",
+    "group": "Git",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "abort the merge"
+    ],
+    "url": "skills/cancel-merge/"
+  },
+  {
+    "id": "port-owner",
+    "title": "What is on this port",
+    "group": "Processes",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh"
+    ],
+    "examples": [
+      "what is using port 3000",
+      "what's on 8080?"
+    ],
+    "url": "skills/port-owner/"
+  },
+  {
+    "id": "top-memory",
+    "title": "What is using the most memory",
+    "group": "Processes",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "what is using the most memory"
+    ],
+    "url": "skills/top-memory/"
+  },
+  {
+    "id": "top-cpu",
+    "title": "What is using the CPU",
+    "group": "Processes",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "what is eating all my cpu"
+    ],
+    "url": "skills/top-cpu/"
+  },
+  {
+    "id": "is-it-up",
+    "title": "Is this address up",
+    "group": "Network",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh"
+    ],
+    "examples": [
+      "is example.com up?",
+      "check localhost:5173"
+    ],
+    "url": "skills/is-it-up/"
+  },
+  {
+    "id": "install-packages",
+    "title": "Install this project's packages",
+    "group": "Packages",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [],
+    "examples": [
+      "install the dependencies"
+    ],
+    "url": "skills/install-packages/"
+  },
+  {
+    "id": "containers",
+    "title": "List containers",
+    "group": "Containers",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [],
+    "examples": [
+      "which containers are running"
+    ],
+    "url": "skills/containers/"
+  },
+  {
+    "id": "follow-log",
+    "title": "Follow a log",
+    "group": "Logs",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh"
+    ],
+    "examples": [
+      "follow logs/app.log"
+    ],
+    "url": "skills/follow-log/"
+  },
+  {
+    "id": "log-errors",
+    "title": "Last errors in a log",
+    "group": "Logs",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "show the last errors in server.log"
+    ],
+    "url": "skills/log-errors/"
+  },
+  {
+    "id": "video-mp4",
+    "title": "Make a web-ready MP4",
+    "group": "Media",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "convert clip.mov to mp4"
+    ],
+    "url": "skills/video-mp4/"
+  },
+  {
+    "id": "video-gif",
+    "title": "Turn a video into a GIF",
+    "group": "Media",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "turn \"my demo.mp4\" into a gif"
+    ],
+    "url": "skills/video-gif/"
+  },
+  {
+    "id": "resize-image",
+    "title": "Resize an image",
+    "group": "Media",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [],
+    "examples": [
+      "resize hero.png to 1200 wide"
+    ],
+    "url": "skills/resize-image/"
+  },
+  {
+    "id": "zip-folder",
+    "title": "Zip a folder",
+    "group": "Archives",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "zip the assets folder"
+    ],
+    "url": "skills/zip-folder/"
+  },
+  {
+    "id": "unpack",
+    "title": "Unpack an archive",
+    "group": "Archives",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "unzip fonts.zip"
+    ],
+    "url": "skills/unpack/"
+  },
+  {
+    "id": "free-space",
+    "title": "Free disk space",
+    "group": "System",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "how much space do I have left"
+    ],
+    "url": "skills/free-space/"
+  },
+  {
+    "id": "which-version",
+    "title": "Which version, and from where",
+    "group": "System",
+    "version": null,
+    "steps": 1,
+    "tested": null,
+    "ran": [
+      "sh",
+      "pwsh"
+    ],
+    "examples": [
+      "which version of node do I have",
+      "is ffmpeg installed"
+    ],
+    "url": "skills/which-version/"
+  }
+]

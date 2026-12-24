@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>@title@</title>
+  <link rel="icon" href="@base@assets/app-icon.svg">
+  <link rel="stylesheet" href="@base@assets/tokens.css">
+  <link rel="stylesheet" href="@base@assets/site.css">
+  <script src="@base@assets/site.js" defer></script>
+</head>
+<body class="site-body">
+<header><div class="wrap">
+  <a class="brand site-title" href="@base@">@icon:mark@ Burl</a>
+  <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span></button>
+  <nav id="links" aria-label="Main">
+    <a href="@base@skills/">Skills</a>
+    <a href="@base@docs/">Docs</a>
+    <a href="@base@changelog/">Changelog</a>
+    <a href="@repo@">@icon:github-logo@ Source</a>
+    <a class="button primary" href="@base@#get">Build from source</a>
+  </nav>
+</div></header>
+<main>@body@</main>
+<footer><div class="wrap">
+  <section><a href="@base@privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>
+  <section><strong>About the build</strong><p>Burl is under development. The source is public and there are no installers yet.</p></section>
+  <nav><a href="@base@skills/">Skills</a><a href="@base@docs/">Docs</a><a href="@base@changelog/">Changelog</a></nav>
+  <nav><a href="@repo@">Source</a><a href="@repo@/issues">Report a problem</a><a href="@repo@/blob/main/LICENSE">Licence</a></nav>
+  <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>
+</div></footer>
+<div id="notice" role="status"></div>
+</body>
+</html>

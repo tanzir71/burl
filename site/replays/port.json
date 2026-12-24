@@ -1,0 +1,72 @@
+{
+  "prompt": "port 3000 is taken",
+  "title": "Free port 3000",
+  "folder": "plotlume",
+  "caption": "Free a port and restart",
+  "summary": "Review the listener before stopping it",
+  "end": "Finished when port 3000 answers. The old command is saved with its folder.",
+  "history": [
+    [
+      "pwd",
+      "2 ms",
+      "~/code/plotlume"
+    ],
+    [
+      "pnpm dev",
+      "1.4 s",
+      "Starting development server…\nError: listen EADDRINUSE\naddress already in use :::3000\nProcess exited with code 1"
+    ],
+    [
+      "git status -sb",
+      "22 ms",
+      "## main"
+    ]
+  ],
+  "steps": [
+    [
+      110,
+      "done",
+      "Find what listens on the port",
+      "Find the listener",
+      "lsof -nP -t -iTCP:3000 -sTCP:LISTEN",
+      "Reads only",
+      "done"
+    ],
+    [
+      530,
+      "done",
+      "Show its name and folder",
+      "Check the process",
+      "node · 18244 · ~/code/plotlume",
+      "Reads only",
+      "done"
+    ],
+    [
+      1020,
+      "ask",
+      "Stop the old server",
+      "Stop node",
+      "kill 18244",
+      "Hard to undo",
+      "asks first"
+    ],
+    [
+      1470,
+      "waiting",
+      "Wait until the port is free",
+      "Wait for port 3000",
+      "up to 5 s",
+      "",
+      "if stopped"
+    ],
+    [
+      1870,
+      "waiting",
+      "Start your server in a new tab",
+      "Start the server",
+      "pnpm dev",
+      "",
+      "if free"
+    ]
+  ]
+}

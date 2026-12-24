@@ -1,0 +1,67 @@
+<div class="wrap">
+  <section class="hero">
+    <h1 class="site-display">Type a command, or say what you want</h1>
+    <div>
+      <p class="site-lead">A native terminal in development, with plans for threads, slash commands and small local models.</p>
+      <div class="actions">
+        <a class="button primary" href="#get"><span class="desktop">@icon:windows-logo@ Build from source</span><span class="phone">See how to install</span></a>
+        <a class="button desktop" href="docs/">Read the docs</a>
+        <small>Free, open source, no account</small>
+      </div>
+    </div>
+  </section>
+  <section aria-label="Design previews" class="showcase">
+    <div class="picker">
+      <div class="chips" role="group" aria-label="Pick a design preview to replay">@chips@</div>
+      <small>Design previews · Pick one to replay it</small>
+    </div>
+    <div class="window" data-theme="dark">
+      <div class="threads">
+        <div class="rail">@icon:mark@ @icon:sidebar-simple@</div>
+        <div class="search">@icon:magnifying-glass@ Search @icon:plus@</div>
+        <div><span class="warn">● &nbsp; asks you</span><strong>Publish brew to Pages</strong><br>Push gh-pages? It goes public
+          <div class="keys"><b class="push">Push</b><b>Not now</b></div>
+        </div>
+        <div class="current"><span class="warn">asks you</span><strong data-title></strong><br><small data-folder></small></div>
+        <div><span>6 min</span>Keep tab order after restart<br><small>ingle, main</small></div>
+        <div><span>1 h</span>Clear some space<br><small>C drive</small></div>
+        <div><span>3 h</span>Ubuntu<br><small>home folder</small></div>
+        <div><span>5 h</span>Convert scans to WebP<br><small>rosid, main</small></div>
+        <div class="shelves">Running &nbsp;1 @icon:caret-right@<br>Done &nbsp;43 @icon:caret-right@</div>
+        <div class="views">Taste &emsp; Skills &emsp; Models &emsp; Sync</div>
+      </div>
+      <div class="terminal">
+        <div class="rail">@icon:sidebar-simple@ <span data-project></span><span class="slash">/</span><strong data-title></strong>
+          <div>@icon:columns@ @icon:dots-three@ @icon:minus@ @icon:square@ @icon:x@</div>
+        </div>
+        <div class="history"></div>
+        <div class="request"><img src="assets/ring-skill-dark.svg" alt=""><strong></strong><small></small></div>
+        <div class="sheet">
+          <div class="summary"><strong></strong><span></span></div>
+          <div class="steps"></div>
+          <div class="keys"><b class="run"><span></span><kbd>Enter</kbd></b><b class="desktop">One step at a time <kbd>S</kbd></b><b>Edit steps <kbd>E</kbd></b><strong class="desktop">Cancel &nbsp; <kbd>Esc</kbd></strong></div>
+        </div>
+        <div class="outcome" aria-live="polite"></div>
+        <div class="composer">
+          <span class="desktop">Slash for commands &nbsp; <kbd>/</kbd></span>
+          <span class="cursor"></span><span class="desktop">Type a command, or say what you want</span><span class="phone">Say what you want</span>
+          <div><span><img src="assets/ring-local-dark.svg" alt=""> qwen3.5:4b</span>@icon:folder-simple@ <span data-path></span> &emsp; @icon:git-branch@ main</div>
+        </div>
+      </div>
+    </div>
+    <template id="step"><div><span class="symbol"></span><span></span><code></code><span></span><small></small></div></template>
+    <template id="symbols">@icon:check@ @icon:hand-pointing@ @icon:clock@</template>
+    @replays@
+    <noscript>Enable JavaScript to play these design previews.</noscript>
+  </section>
+</div>
+<section id="get"><div class="wrap">
+  <div><h2 class="site-headline">Get Burl</h2>
+  <p>There are no installers yet. <a href="docs/install/">Clone the repository</a> and build the Rust workspace. The replays show the planned interface.</p></div>
+  <div class="platforms">
+    <div>@icon:windows-logo@<strong>Windows<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
+    <div>@icon:apple-logo@<strong>macOS<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
+    <div>@icon:linux-logo@<strong>Linux<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
+  </div>
+  <button class="phone button primary" data-copy data-url>@icon:copy@ Copy link</button>
+</div></section>

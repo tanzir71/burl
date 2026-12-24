@@ -1,0 +1,81 @@
+{
+  "prompt": "fix the failing test",
+  "title": "Keep tab order after restart",
+  "folder": "ingle",
+  "caption": "One failed test · session_restore",
+  "summary": "Review each change before it runs",
+  "end": "Finished when the test passes and the rest of the suite stays green.",
+  "history": [
+    [
+      "git status -sb",
+      "28 ms",
+      "## main"
+    ],
+    [
+      "cargo test",
+      "3.1 s",
+      "test session_restore::keeps_tab_order ... FAILED\nassertion failed: left == right\n  left: [3, 1, 2]\n right: [1, 2, 3]"
+    ],
+    [
+      "cargo test --lib --quiet",
+      "1.2 s",
+      "1 failed, 213 passed"
+    ]
+  ],
+  "steps": [
+    [
+      120,
+      "done",
+      "Read the failing assertion",
+      "Read the failure",
+      "session_restore::keeps_tab_order",
+      "Reads only",
+      "done"
+    ],
+    [
+      520,
+      "done",
+      "Check the restore function",
+      "Read session.rs",
+      "src/session.rs · lines 70 to 110",
+      "Reads only",
+      "done"
+    ],
+    [
+      970,
+      "ask",
+      "Send the masked excerpt",
+      "Send excerpt",
+      "OpenRouter · 2.1k tokens · about $0.002",
+      "Leaves this machine",
+      "asks first"
+    ],
+    [
+      1430,
+      "ask",
+      "Review the patch",
+      "Review patch",
+      "Restore tabs in saved order",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      1870,
+      "waiting",
+      "Run the failing test",
+      "Run the test",
+      "cargo test keeps_tab_order",
+      "",
+      "if applied"
+    ],
+    [
+      2200,
+      "waiting",
+      "Check the whole suite",
+      "Run all tests",
+      "cargo test",
+      "",
+      "if passed"
+    ]
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "prompt": "get this project running",
+  "title": "Set up plotlume",
+  "folder": "plotlume",
+  "caption": "Set up a cloned repo, 4 blanks filled on this machine",
+  "summary": "Stops for you at 3 of them",
+  "end": "Finished when localhost:5173 answers. Opening servers in a new tab comes from your taste.",
+  "history": [
+    [
+      "ls",
+      "5 ms",
+      "brew   ingle   rosid   tiger-shell"
+    ],
+    [
+      "git clone https://github.com/tanzir71/plotlume",
+      "4.2 s",
+      "Cloning into 'plotlume'...\nremote: Enumerating objects: 3120, done.\nReceiving objects: 100% (3120/3120), 6.41 MiB, done.\nResolving deltas: 100% (1284/1284), done."
+    ],
+    [
+      "cd plotlume",
+      "",
+      ""
+    ]
+  ],
+  "steps": [
+    [
+      100,
+      "done",
+      "Read what the repo needs",
+      "",
+      "pnpm-lock.yaml, .nvmrc 22, .env.example",
+      "Reads only",
+      "done"
+    ],
+    [
+      470,
+      "ask",
+      "Switch Node from 20 to 22",
+      "Switch Node to 22",
+      "fnm use 22",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      930,
+      "ask",
+      "Install packages",
+      "",
+      "pnpm install --frozen-lockfile",
+      "Leaves this machine",
+      "asks first"
+    ],
+    [
+      1270,
+      "ask",
+      "Copy .env.example to .env",
+      "Copy .env.example",
+      "2 blanks for you to fill: DATABASE_URL, MAPBOX_TOKEN",
+      "Changes files",
+      "asks first"
+    ],
+    [
+      1590,
+      "waiting",
+      "Start the dev server in a new tab",
+      "Start the dev server",
+      "pnpm dev",
+      "",
+      "if copied"
+    ],
+    [
+      2010,
+      "waiting",
+      "Wait for an answer on port 5173",
+      "Wait for port 5173",
+      "up to 30 s",
+      "",
+      "if started"
+    ]
+  ]
+}

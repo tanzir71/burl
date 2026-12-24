@@ -1,0 +1,81 @@
+{
+  "prompt": "I'm out of space",
+  "title": "Clear some space",
+  "folder": "code",
+  "caption": "6.1 GB free now · About 24.7 GB after this",
+  "summary": "Your files stay unselected",
+  "end": "Finished when free space goes up by about 18.6 GB.",
+  "history": [
+    [
+      "df -h .",
+      "9 ms",
+      "Filesystem   Size   Used   Avail\n/dev/nvme    476G   470G   6.1G"
+    ],
+    [
+      "ls",
+      "4 ms",
+      "brew   ingle   rosid   tiger-shell"
+    ],
+    [
+      "du -sh .",
+      "1.2 s",
+      "43G  ."
+    ]
+  ],
+  "steps": [
+    [
+      110,
+      "done",
+      "Packages in 9 old projects",
+      "Old packages",
+      "11.8 GB · Reinstall to bring back",
+      "",
+      "picked"
+    ],
+    [
+      510,
+      "done",
+      "Docker build cache",
+      "",
+      "3.7 GB · Rebuilt on next build",
+      "",
+      "picked"
+    ],
+    [
+      930,
+      "done",
+      "npm cache",
+      "",
+      "3.1 GB · Downloads again",
+      "",
+      "picked"
+    ],
+    [
+      1310,
+      "waiting",
+      "Large downloads, 4 files",
+      "Large downloads",
+      "9.2 GB · Goes to the Recycle Bin",
+      "",
+      "skipped"
+    ],
+    [
+      1650,
+      "waiting",
+      "Recycle Bin",
+      "",
+      "2.4 GB · Cannot be brought back",
+      "",
+      "skipped"
+    ],
+    [
+      2040,
+      "ask",
+      "Clear the selected 18.6 GB",
+      "Clear 18.6 GB",
+      "Only the three selected groups",
+      "Hard to undo",
+      "asks first"
+    ]
+  ]
+}
