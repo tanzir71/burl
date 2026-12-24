@@ -115,6 +115,10 @@ function previews() {
       badge.textContent = short && risk === 'Leaves this machine' ? 'Leaves' : risk
       if (short && risk === 'Reads only') badge.textContent = ''
       badge.className = {'Changes files':'warn','Hard to undo':'danger','Leaves this machine':'leaves','Reads only':'muted'}[risk] || ''
+      if (!short && badge.className) {
+        const icon = find('.' + badge.className + ' svg', find('#risks').content)
+        if (icon) badge.prepend(icon.cloneNode(true))
+      }
       state.textContent = result
       reveal(row, time)
       steps.append(row)

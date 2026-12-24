@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M4 passed the agreed Windows checks. Next is M5, the first release.
+**Now:** M5 passed the agreed installation check. Publication and the live download check are next.
 
 ## M0. Repo and landing page
 
@@ -89,12 +89,16 @@ The user accepted three isolated checks. First-time Pages activation used the Gi
 
 Read: `03-interface.md`, screens 01, 03, 14 and 15, `08-site-and-releases.md`.
 
-- [ ] Slash menu, palette, first run, settings, light mode, the Skills screen
-- [ ] A request that needs a model says so, with one button
-- [ ] Installer, checksums, `latest.json`, update notice
+- [x] Slash menu, palette, first run, settings, light mode, the Skills screen
+- [x] A request that needs a model says so, with one button
+- [x] Installer, checksums, `latest.json`, update notice
 - [ ] The site shows what works, and the Windows button downloads the file
 
 Check: install it on a computer that never had it. Publish 0.1.
+
+**2026-12-24** — The workspace, Clippy and 11 native render checks passed. The learning switches only save preferences. The homepage now shows threads and skills, with counts from the catalogue.
+The first per-user installation on this development PC passed checksum, registration, fresh profile, PowerShell launch, normal exit and uninstall checks. The user accepted this isolated test in place of a separate Windows machine. This PC had run development builds.
+The local download preview passed desktop and mobile checks. Publication, the live Windows download and the M5 push are pending.
 
 ## M6. Local models
 

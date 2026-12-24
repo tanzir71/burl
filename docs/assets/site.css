@@ -142,7 +142,9 @@ footer small:last-child { grid-column: -2; text-align: right }
 .summary, .steps > div, .sheet .keys { padding: 0 1.23cqw }
 .summary { height: 3.5cqw; border-bottom: 1px solid var(--line-soft) }
 .summary span, .outcome, .keys > strong { color: var(--text-muted) }
-.steps > div { display: grid; height: 2.86cqw; grid-template-columns: 1.35cqw 27% 41% 1fr auto }
+.steps > div { display: grid; height: 2.86cqw; grid-template-columns: 1.35cqw 27.3% 41.3% 1fr auto }
+.steps > div > span:nth-child(4) { font-size: .94cqw }
+.steps > div > span:nth-child(4) svg { width: .94cqw; height: .94cqw; margin-right: .3cqw; vertical-align: -.1em }
 .steps > div.waiting, .steps code { color: var(--text-muted) }
 .steps code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .symbol { color: var(--risk-changes) }

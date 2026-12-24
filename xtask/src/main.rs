@@ -170,7 +170,13 @@ fn build() -> Result<()> {
     }
     let tokens: Value = serde_json::from_str(&fs::read_to_string("assets/tokens.json")?)?;
     let mut css = String::from(":root {\n");
-    for (k, v) in tokens["site"].as_object().context("No site tokens")? {
+    // The full workspace may enable serde_json's preserve_order feature.
+    let sizes: std::collections::BTreeMap<_, _> = tokens["site"]
+        .as_object()
+        .context("No site tokens")?
+        .iter()
+        .collect();
+    for (k, v) in sizes {
         css.push_str(&format!("  --site-{}: {v}px;\n", k.replace('_', "-")));
     }
     css.push_str("}\n");
