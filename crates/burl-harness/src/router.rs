@@ -271,6 +271,13 @@ impl Router {
             req.call()
         };
         let response = result.map_err(|_| {
+            let mut s = self.inner.lock().unwrap();
+            if s.revision == revision {
+                s.revision += 1;
+                s.account.balance = None;
+                s.account.models.clear();
+                s.account.selected = None;
+            }
             anyhow::anyhow!("OpenRouter unavailable. Check the connection and key.")
         })?;
         ensure!(

@@ -20,6 +20,7 @@ use std::{
 mod actions;
 mod check;
 mod cleanup;
+mod fix;
 mod inference;
 mod project;
 mod restore;
@@ -37,6 +38,8 @@ pub fn typed_warning(line: &str, cwd: &str) -> bool {
 
 #[derive(Clone, Debug)]
 pub struct Request {
+    pub router: crate::router::Router,
+    pub thread_id: u64,
     pub last_block: Option<std::sync::Arc<burl_term::Block>>,
     pub model: Option<crate::models::Model>,
     pub store: Option<crate::history::Store>,
@@ -76,6 +79,8 @@ impl Request {
     }
     pub fn new(line: impl Into<String>, cwd: impl Into<PathBuf>) -> Self {
         Self {
+            router: Default::default(),
+            thread_id: 0,
             last_block: None,
             model: None,
             store: None,
@@ -92,6 +97,7 @@ impl Request {
 }
 #[derive(Debug)]
 pub enum Command {
+    Another,
     Run,
     Fill(String),
     Review(Vec<usize>),
@@ -143,6 +149,8 @@ pub struct Row {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Sheet {
+    pub patch: bool,
+    pub another_patch: bool,
     pub source: String,
     pub prompt: Option<std::sync::Arc<burl_core::model::Prompt>>,
     pub cached: Option<u64>,
@@ -383,11 +391,25 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     })
 }
 fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
-    if req.model.is_some() || req.edited.is_some() || req.store.is_some() {
+    if req.line == "/fix"
+        || req.router.connected()
+        || req.model.is_some()
+        || req.edited.is_some()
+        || req.store.is_some()
+    {
         req.populate_context();
+    }
+    if req.line == "/fix" && req.error.is_none() {
+        return fix::run(&req, &commands, &events, false);
     }
     if req.line == "/explain" || req.line.starts_with("/explain ") {
         let line = req.line.trim_start_matches("/explain").trim();
+        if line == "--remote"
+            || line.starts_with("--remote ")
+            || req.model.is_none() && req.router.connected()
+        {
+            return fix::run(&req, &commands, &events, true);
+        }
         return inference::Session::new(&req, &events, &commands).explain(if line.is_empty() {
             &req.context.last
         } else {

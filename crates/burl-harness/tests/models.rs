@@ -368,3 +368,6 @@ fn openai_format_sends_schema_only_for_pick() {
     assert!(req[1]["response_format"].is_null());
     assert!(req[0]["options"].is_null());
 }
+
+#[path = "checks/repair.rs"]
+mod repair;

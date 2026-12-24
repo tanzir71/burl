@@ -104,6 +104,18 @@ pub(crate) struct Receipt {
     pub details: String,
     pub cached: Option<u64>,
 }
+impl State {
+    pub(super) fn reserve_free(&mut self, now: Instant) -> Result<()> {
+        self.free_calls
+            .retain(|t| now.duration_since(*t) < Duration::from_secs(60));
+        ensure!(
+            self.free_calls.len() < 20,
+            "20 free requests in the last minute. Wait before sending another."
+        );
+        self.free_calls.push_back(now);
+        Ok(())
+    }
+}
 impl Router {
     pub(crate) fn preview(&self, text: &Text, thread: u64, explain: bool) -> Result<Exchange> {
         let revision = self.enabled()?;
@@ -159,13 +171,7 @@ impl Router {
                 "Review this step again"
             );
             if x.price.free() {
-                s.free_calls
-                    .retain(|t| t.elapsed() < Duration::from_secs(60));
-                ensure!(
-                    s.free_calls.len() < 20,
-                    "20 free requests in the last minute. Wait before sending another."
-                );
-                s.free_calls.push_back(Instant::now())
+                s.reserve_free(Instant::now())?;
             }
         }
         let data = self.call(

@@ -104,6 +104,16 @@ fn bounded_key_and_free_only() -> Result<()> {
     assert!(router.send(first, None).is_err());
     assert!(!router.choose(DEFAULT) && !router.choose("never/paid:free"));
     assert_eq!(router.account().selected.unwrap().name, "always/zero:free");
+    let free = router.preview(&t, 1, true)?;
+    router.policy(true, true);
+    assert!(router.send(free, None).is_err());
+    let mut state = State::default();
+    let now = Instant::now();
+    for _ in 0..20 {
+        state.reserve_free(now)?;
+    }
+    assert!(state.reserve_free(now + Duration::from_secs(59)).is_err());
+    state.reserve_free(now + Duration::from_secs(60))?;
     Ok(())
 }
 
@@ -230,11 +240,45 @@ fn loopback_oauth_keychain_and_billing() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let store = crate::history::Store::start(&dir.path().join("history.db"))?.0;
     let t = sample("person@example.org").redact("")?;
-    let x = r.preview(&t, 44, true)?;
-    assert!(x.preview.ends_with("[an email]"));
-    let receipt = r.send(x, Some(&store))?;
-    assert_eq!(receipt.cached, Some(9));
-    assert_eq!(receipt.content, "Explanation");
+    use crate::runner::{self, Command, Event, Request};
+    for yes in [false, true] {
+        let mut request = Request::new("/explain --remote echo person@example.org", dir.path());
+        request.thread_id = 44;
+        request.router = r.clone();
+        request.store = Some(store.clone());
+        request.context.output = "unrelated scrollback".into();
+        request.context.conversation.push(burl_core::model::Turn {
+            request: "previous question".into(),
+            command: String::new(),
+            output: String::new(),
+        });
+        let (tx, rx) = runner::start(request);
+        let mut reviewed = false;
+        loop {
+            let Event::Sheet(sheet) = rx.recv_blocking()? else {
+                panic!("Unexpected execution")
+            };
+            if let Some(success) = sheet.completed {
+                assert!(reviewed);
+                assert_eq!(success, yes, "{}", sheet.message);
+                if yes {
+                    assert_eq!(sheet.cached, Some(9));
+                    assert_eq!(sheet.output, "Explanation");
+                }
+                break;
+            }
+            if let Some(q) = sheet.question {
+                assert!(!reviewed && q.risk.network && q.text.contains("USD"));
+                assert!(
+                    q.target.contains("echo [an email]")
+                        && !q.target.contains("previous question")
+                        && !q.target.contains("unrelated scrollback")
+                );
+                reviewed = true;
+                tx.send_blocking(if yes { Command::Approve } else { Command::No })?;
+            }
+        }
+    }
     assert!(r.send(r.preview(&t, 44, false)?, Some(&store)).is_err());
     let usage = store.usage()?;
     assert_eq!(

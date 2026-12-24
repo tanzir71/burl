@@ -1,0 +1,31 @@
+# Only these commands can be selected from project memory. Never run arbitrary Markdown.
+[[suite]]
+kind = "rust"
+markers = ["Cargo.toml"]
+command = "cargo test"
+one = "cargo test {name} -- --exact"
+extensions = ["rs"]
+
+[[suite]]
+kind = "node"
+markers = ["package.json"]
+command = "node --test --test-reporter=tap"
+aliases = ["node --test", "npm test"]
+one = "node --test --test-reporter=tap --test-name-pattern {name}"
+extensions = ["js", "cjs", "mjs"]
+
+[[suite]]
+kind = "pytest"
+markers = ["pytest.ini","pyproject.toml","setup.cfg"]
+command = "python -m pytest -q"
+aliases = ["pytest", "python -m pytest"]
+one = "python -m pytest -q {name}"
+extensions = ["py"]
+
+[[suite]]
+kind = "unittest"
+markers = ["test*.py","tests"]
+command = "python -m unittest discover -v"
+aliases = ["python -m unittest", "python -m unittest discover"]
+one = "python -m unittest -v {name}"
+extensions = ["py"]
