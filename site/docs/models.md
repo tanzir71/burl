@@ -1,4 +1,4 @@
-# Local models in the source build
+# Models in the source build
 
 The Windows 0.1 installer runs the shell and built-in skills. To try local models, [build the current source](../install/). Burl ships without model weights. You can keep using the terminal and skills when every server is stopped.
 
@@ -28,3 +28,24 @@ Burl checks literal commands, installed programs, available flag information and
 To ask what a command means, use `/explain git status -sb`. With no argument, `/explain` uses the last command. Explanations never execute commands.
 
 A checked plan can be recalled in the same folder and shell with unchanged tools. Burl checks the plan again and gets live output when you run it. [How local history works](../../privacy/).
+
+## Fix one failing test
+
+Run `/fix` in the root of a Git repository. A known error in the last block takes priority. Otherwise Burl saves a Git ref, asks before running project code and finds the first failing test. Use this only in a project you trust. Test runners execute code from the project and can have side effects of their own.
+
+Supported runners include Cargo, Node’s built-in test runner, unittest and pytest. For example, put “Tests run with cargo test” on its own line in `.burl/memory.md`. Burl recognizes specific commands. It cannot run arbitrary scripts from project notes.
+
+Burl looks for a single named function in tracked source. It stops when the target is unclear. Review the proposed change with Enter, edit it with Tab or press R to ask again. A source file that also contains tests requires separate approval. After the focused test passes, the whole suite must pass with at least as many tests. Alt U restores the original file while the result is open. Newer edits block restoration.
+
+## Optional OpenRouter
+
+Open Models and choose Sign in or Use a code. In the second flow, copy the one-time authorization code from the browser and choose Paste code in Burl. Keep the key limit at $10 or lower and its expiry within 90 days. The key stays in the OS keychain. Use saved key reconnects after a restart. Disconnect removes the local credential. Revoke the key separately on OpenRouter.
+
+Burl offers a remote repair after two local attempts or when there is no local model. Use `/explain --remote git status` to request a remote explanation. The estimate uses the model’s listed token prices and response limit. Actual cost depends on usage. Check the exact masked text before choosing Send once. Esc cancels.
+
+- `/usage` shows local totals. Refresh checks the key balance and current prices.
+- `/local` enables Stay on this machine. Turn it off in Models to allow remote steps again.
+- Keep it free allows only zero-priced free variants and disables paid fallbacks. If none are available, the request stops.
+- Enter `/model` followed by a model ID to choose a model from the connected catalogue for remote steps.
+
+The OpenRouter flow has been tested against an isolated service. A live account and actual provider billing still need verification.

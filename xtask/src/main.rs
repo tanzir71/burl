@@ -124,8 +124,8 @@ fn markdown(path: impl AsRef<Path>, windows: bool) -> Result<String> {
 fn rings() -> String {
     let mut svg = String::from(r#"<svg class="rings" viewBox="0 0 300 300" aria-hidden="true">"#);
     for (name, radius, x, y, lines) in [
-        ("model", 148, 239, 32, 11),
-        ("error", 100, 189, 106, 9),
+        ("remote", 148, 239, 32, 11),
+        ("model", 100, 189, 106, 9),
         ("skill", 62, 177, 180, 8),
         ("shell", 28, 173, 254, 0),
     ] {
@@ -278,6 +278,7 @@ mod tests {
             "@rings@",
             "class=\"thread-demo",
             "@featured@",
+            "Your machine first",
             "class=\"comparison",
             "id=\"get\"",
         ] {
@@ -288,7 +289,7 @@ mod tests {
         }
         let diagram = rings();
         assert_eq!(diagram.matches("<g ").count(), 4);
-        for layer in ["model", "error", "skill", "shell"] {
+        for layer in ["remote", "model", "skill", "shell"] {
             assert!(page.contains(&format!("<a class=\"{layer}\"")));
             assert!(diagram.contains(&format!("<g class=\"{layer}\"")));
         }

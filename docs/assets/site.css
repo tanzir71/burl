@@ -201,9 +201,9 @@ footer small:last-child { grid-column: -2; text-align: right }
 .layers { display: grid; grid-template-columns: 39.47% 1fr; gap: 5.26%; align-items: center; min-height: 312px }
 .layers > div { align-self: start; margin-top: -8px }
 .rings { width: 100%; height: auto; overflow: visible; color: var(--accent-glass); fill: none; stroke: currentColor; stroke-width: 1.5 }
-.rings .model { color: var(--risk-leaves) }
+.rings .remote { color: var(--risk-leaves) }
 .grain { stroke-width: .5; opacity: .52 }
-.model .grain { opacity: .36 }
+.remote .grain { opacity: .36 }
 .rings path { stroke: var(--line-strong); stroke-width: 1 }
 .rings .pin { fill: var(--bg-window) }
 .shell .edge { fill: currentColor; stroke: none }
@@ -216,7 +216,7 @@ footer small:last-child { grid-column: -2; text-align: right }
 .layers p { grid-column: 1/-1; margin: 0; font-size: 13px; line-height: 20px }
 .layers:has(a:is(:hover,:focus)) g { opacity: .25 }
 .layers:has(a.model:is(:hover,:focus)) .model,
-.layers:has(a.error:is(:hover,:focus)) .error,
+.layers:has(a.remote:is(:hover,:focus)) .remote,
 .layers:has(a.skill:is(:hover,:focus)) .skill,
 .layers:has(a.shell:is(:hover,:focus)) .shell { opacity: 1; stroke-width: 3 }
 
@@ -308,6 +308,24 @@ footer small:last-child { grid-column: -2; text-align: right }
   .comparison td { display: grid; grid-template-columns: 58px auto; margin-top: 4px }
   .comparison td::before { content: "Burl"; color: var(--accent-glass) }
   .comparison td:last-child::before { content: "Warp"; color: inherit }
+}
+
+.machine p a { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
+.excerpt { background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-sheet); overflow: hidden }
+.excerpt > div { display: flex; align-items: center; min-height: 45px; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--line-soft) }
+.excerpt small { margin-left: auto }
+.excerpt dl { display: grid; grid-template-columns: 80px 1fr; row-gap: 12px; padding: 14px 18px 12px; font: 400 13px/20px Lilex, monospace }
+.excerpt dt { color: var(--text-faint) }
+.excerpt dd span { background: var(--bg-hover); border-radius: 4px; color: var(--text-muted); padding: 2px 7px }
+.guarantees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 24px }
+.guarantees > div { border-top: 1px solid var(--line-soft); padding-top: 12px }
+.guarantees dt { font-weight: 600 }
+.guarantees dd { color: var(--text-muted); margin-top: 2px }
+@media (max-width: 899px) {
+  .machine .phone { display: block !important }
+  .guarantees { display: block; margin: 0; font: inherit }
+  .guarantees > div + div { padding-bottom: 12px }
+  .guarantees > div:last-child { padding-bottom: 0 }
 }
 .skills { display: grid; grid-template-columns: 200px minmax(0,1fr) 196px; gap: var(--site-gap); padding: 48px 0 80px; align-items: start; overflow-wrap: anywhere }
 .skills aside { max-height: calc(100vh - 130px); overflow-y: auto; scrollbar-width: thin; padding-right: 4px }

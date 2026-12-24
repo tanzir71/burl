@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>Local models in the source build · Burl</title>
+  <title>Models in the source build · Burl</title>
   <link rel="icon" href="../../assets/app-icon.svg">
   <link rel="stylesheet" href="../../assets/tokens.css">
   <link rel="stylesheet" href="../../assets/site.css">
@@ -28,7 +28,7 @@
     <a class="button primary" href="../../#get">Download</a>
   </nav>
 </div></header>
-<main><article class="prose"><h1>Local models in the source build</h1>
+<main><article class="prose"><h1>Models in the source build</h1>
 <p>The Windows 0.1 installer runs the shell and built-in skills. To try local models, <a href="../install/">build the current source</a>. Burl ships without model weights. You can keep using the terminal and skills when every server is stopped.</p>
 <h2>Choose a model</h2>
 <p>Open Models with Ctrl Shift M or <code>/model</code>. Burl checks Ollama, LM Studio and llama.cpp on this computer. Choose Look again after you start a server or load a model. Press 1, 2 or 3 to cycle through that server’s available models. You can also enter <code>/model</code> followed by a model name. The choice lasts for this session.</p>
@@ -47,6 +47,20 @@
 <p>Burl checks literal commands, installed programs, available flag information and file paths it can identify. Some programs do not publish usable help. Review the arguments and targets yourself, especially changes to files and network destinations. A successful exit alone cannot show whether a command did what you intended.</p>
 <p>To ask what a command means, use <code>/explain git status -sb</code>. With no argument, <code>/explain</code> uses the last command. Explanations never execute commands.</p>
 <p>A checked plan can be recalled in the same folder and shell with unchanged tools. Burl checks the plan again and gets live output when you run it. <a href="../../privacy/">How local history works</a>.</p>
+<h2>Fix one failing test</h2>
+<p>Run <code>/fix</code> in the root of a Git repository. A known error in the last block takes priority. Otherwise Burl saves a Git ref, asks before running project code and finds the first failing test. Use this only in a project you trust. Test runners execute code from the project and can have side effects of their own.</p>
+<p>Supported runners include Cargo, Node’s built-in test runner, unittest and pytest. For example, put “Tests run with cargo test” on its own line in <code>.burl/memory.md</code>. Burl recognizes specific commands. It cannot run arbitrary scripts from project notes.</p>
+<p>Burl looks for a single named function in tracked source. It stops when the target is unclear. Review the proposed change with Enter, edit it with Tab or press R to ask again. A source file that also contains tests requires separate approval. After the focused test passes, the whole suite must pass with at least as many tests. Alt U restores the original file while the result is open. Newer edits block restoration.</p>
+<h2>Optional OpenRouter</h2>
+<p>Open Models and choose Sign in or Use a code. In the second flow, copy the one-time authorization code from the browser and choose Paste code in Burl. Keep the key limit at $10 or lower and its expiry within 90 days. The key stays in the OS keychain. Use saved key reconnects after a restart. Disconnect removes the local credential. Revoke the key separately on OpenRouter.</p>
+<p>Burl offers a remote repair after two local attempts or when there is no local model. Use <code>/explain --remote git status</code> to request a remote explanation. The estimate uses the model’s listed token prices and response limit. Actual cost depends on usage. Check the exact masked text before choosing Send once. Esc cancels.</p>
+<ul>
+<li><code>/usage</code> shows local totals. Refresh checks the key balance and current prices.</li>
+<li><code>/local</code> enables Stay on this machine. Turn it off in Models to allow remote steps again.</li>
+<li>Keep it free allows only zero-priced free variants and disables paid fallbacks. If none are available, the request stops.</li>
+<li>Enter <code>/model</code> followed by a model ID to choose a model from the connected catalogue for remote steps.</li>
+</ul>
+<p>The OpenRouter flow has been tested against an isolated service. A live account and actual provider billing still need verification.</p>
 </article></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
