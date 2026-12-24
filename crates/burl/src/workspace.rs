@@ -484,6 +484,9 @@ impl Workspace {
         cx.notify();
     }
 }
+#[cfg(all(test, feature = "render-check", target_os = "linux"))]
+#[path = "reader_test.rs"]
+mod reader_test;
 #[cfg(all(test, feature = "render-check", windows))]
 #[path = "restart.rs"]
 mod restart;

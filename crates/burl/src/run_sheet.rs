@@ -122,8 +122,8 @@ impl RunView {
         }
         self.sheet = sheet;
     }
-    fn rows(&self) -> impl Iterator<Item = &runner::Row> {
-        self.sheet.rows.iter().filter(|r| {
+    fn rows(&self) -> impl Iterator<Item = (usize, &runner::Row)> {
+        self.sheet.rows.iter().enumerate().filter(|(_, r)| {
             self.expanded
                 || self.editing
                 || !r.hidden && r.state != State::Skipped
@@ -605,11 +605,86 @@ pub(super) fn risk_label(r: Risk, t: Theme) -> (String, u32) {
     (label, color)
 }
 impl RunView {
+    fn spoken_question(&self, q: &runner::Question, t: Theme) -> String {
+        if self.sheet.paused {
+            return "Paused. Control period to hand back.".into();
+        }
+        if let Some(item) = q.choices.get(self.cursor) {
+            let checked = if self.checks[self.cursor] {
+                "selected"
+            } else {
+                "not selected"
+            };
+            let keys = if self.choosing_space() {
+                "X to toggle. Control Enter to review selected items."
+            } else {
+                "Space to toggle. Enter to use selection."
+            };
+            return format!(
+                "{}. {} of {}. {}. {}. {}. {}. {checked}. Up or down to move. {keys} Escape to decline.",
+                q.text,
+                self.cursor + 1,
+                q.choices.len(),
+                item.group,
+                item.label,
+                item.detail,
+                item.after
+            );
+        }
+        if q.preview {
+            let mut plan = Vec::new();
+            for (i, row) in self.rows() {
+                if self.editing && i != self.cursor {
+                    continue;
+                }
+                let pause = if row.asks || self.review.contains(&i) {
+                    ", asks first"
+                } else {
+                    ""
+                };
+                if plan.is_empty()
+                    && !self.editing
+                    && !row.title.eq_ignore_ascii_case(&self.sheet.line)
+                {
+                    plan.push(self.sheet.line.clone());
+                }
+                plan.push(format!(
+                    "{}, {}{pause}",
+                    row.title,
+                    risk_label(row.risk, t).0
+                ));
+            }
+            if plan.is_empty() {
+                plan.push(self.sheet.line.clone());
+            }
+            plan.push(if self.editing {
+                "Space to toggle a stop. Escape to go back.".into()
+            } else {
+                "Enter to run. Escape to cancel.".into()
+            });
+            return plan.join(". ");
+        }
+        let action = if q.input {
+            "Type a reply and press Enter."
+        } else if q.risk.level == Level::H {
+            "Control Enter to confirm."
+        } else {
+            "Enter to confirm."
+        };
+        format!(
+            "{}. {} {}. {action} Escape to decline.",
+            risk_label(q.risk, t).0,
+            q.text,
+            q.target
+        )
+    }
+
     pub fn view(
         &self,
         t: Theme,
         height: f32,
         width: f32,
+        reader: &mut Reader,
         cx: &Context<Shell>,
     ) -> impl IntoElement + use<> {
         let s = &self.sheet;
@@ -831,6 +906,15 @@ impl RunView {
         };
         let mut body = div()
             .id("run-sheet")
+            .role(gpui::Role::Group)
+            .aria_label("Run sheet")
+            .when_some(q.filter(|_| reader.connected), |d, q| {
+                let text = self.spoken_question(q, t);
+                if reader.speak {
+                    reader.question = Some(text.clone());
+                }
+                d.aria_description(text)
+            })
             .w_full()
             .flex_none()
             .h(px(height))
@@ -885,7 +969,7 @@ impl RunView {
         if self.active() || self.expanded {
             let count = self.rows().count();
             let input = q.is_some_and(|q| q.input);
-            let stops = self.rows().filter(|r| r.asks).count()
+            let stops = self.rows().filter(|(_, r)| r.asks).count()
                 + self.review.iter().filter(|i| !s.rows[**i].asks).count();
             let space = s.free.filter(|_| disk);
             let estimate = space.map(|free| {
@@ -1076,14 +1160,7 @@ impl RunView {
                     );
                 }
             } else {
-                for (i, row) in s.rows.iter().enumerate() {
-                    if !self.editing
-                        && !self.expanded
-                        && (row.hidden || row.state == State::Skipped)
-                        && row.state != State::Failed
-                    {
-                        continue;
-                    }
+                for (i, row) in self.rows() {
                     let asks = row.asks || self.review.contains(&i);
                     let (label, color) = risk_label(row.risk, t);
                     let (state, tone) = match row.state {
@@ -1374,9 +1451,18 @@ fn cleanup_requires_review_before_confirmation() {
         ..Sheet::default()
     };
     let mut view = RunView::new(sheet, send);
+    let speech =
+        |view: &RunView| view.spoken_question(view.sheet.question.as_ref().unwrap(), Theme::load());
+    let initial = speech(&view);
+    assert!(
+        initial.contains("Recycle Bin")
+            && initial.contains("not selected")
+            && initial.contains("Control Enter to review")
+    );
     view.accept(true);
     assert!(replies.is_empty());
     view.checks[0] = true;
+    assert!(!speech(&view).contains("not selected"));
     assert_eq!(space_label(view.selected_bytes()), "2.4 GB");
     view.accept(false);
     assert!(replies.is_empty());
@@ -1389,6 +1475,7 @@ fn cleanup_requires_review_before_confirmation() {
         question: Some(question),
         ..Sheet::default()
     });
+    assert!(speech(&view).contains("Control Enter to confirm"));
     view.accept(false);
     assert!(replies.is_empty());
     view.accept(true);

@@ -4,6 +4,7 @@ mod cli;
 mod composer;
 mod editor;
 mod paint;
+mod reader;
 mod run_sheet;
 mod settings;
 mod timeline;
@@ -25,6 +26,7 @@ use gpui::{
 };
 use gpui_platform::application;
 use paint::Layout;
+use reader::Reader;
 use std::{borrow::Cow, rc::Rc};
 use std::{cell::Cell, sync::Arc};
 use window::{Icons, Theme};
@@ -509,6 +511,7 @@ impl Render for Shell {
         }
         let frame = self.frame.clone();
         let full = frame.modes.alternate;
+        let mut reader = Reader::new(window, self.active.get());
         let past = (self.hooked || self.starting) && self.running.is_none() && !full;
         let show = self.hooked && !full;
         let r = self.area.get();
@@ -532,7 +535,7 @@ impl Render for Shell {
             .id("live-terminal")
             .role(gpui::Role::Group)
             .aria_label("Terminal output")
-            .when(!past && window.is_a11y_active(), |d| {
+            .when(!past && reader.connected, |d| {
                 d.aria_description(frame.text())
             })
             .w_full()
@@ -560,6 +563,8 @@ impl Render for Shell {
             .flex()
             .flex_col()
             .bg(rgb(t.pane_bg))
+            .id("terminal-pane")
+            .role(gpui::Role::Group)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
             .when_some(self.failure.clone(), |d, error| {
@@ -613,18 +618,17 @@ impl Render for Shell {
                             MouseButton::Left,
                             cx.listener(|this, _, _, _| this.selecting = false),
                         )
-                        .child(self.blocks.view(
-                            t,
-                            layout,
-                            self.height,
-                            r.w,
-                            handler,
-                            window.is_a11y_active(),
-                        )),
+                        .child(
+                            self.blocks
+                                .view(t, layout, self.height, r.w, handler, &mut reader),
+                        ),
                 )
                 .when_some(self.task.as_ref(), |d, v| {
-                    d.child(v.view(t, sheet_h, r.w, cx))
+                    d.child(v.view(t, sheet_h, r.w, &mut reader, cx))
                 })
+            })
+            .when(reader.connected, |d| {
+                d.a11y_synthetic_children(move |tree| reader.announce(tree))
             })
     }
 }

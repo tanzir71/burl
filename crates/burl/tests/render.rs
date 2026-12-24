@@ -4,6 +4,9 @@
 mod composer;
 #[path = "../src/paint.rs"]
 mod paint;
+#[path = "../src/reader.rs"]
+mod reader;
+use reader::Reader;
 #[path = "../src/timeline.rs"]
 mod timeline;
 #[path = "../src/window.rs"]
@@ -101,7 +104,7 @@ impl Render for Preview {
                     h,
                     w.viewport_size().width.into(),
                     std::rc::Rc::new(|_, _, _, _| {}),
-                    w.is_a11y_active(),
+                    &mut Reader::new(w, true),
                 )))
                 .child(c.view(t, "pwsh", None, f32::from(w.viewport_size().width), cx))
                 .into_any_element();

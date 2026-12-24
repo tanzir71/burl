@@ -303,7 +303,7 @@ impl Timeline {
         h: f32,
         width: f32,
         act: Handler,
-        accessible: bool,
+        reader: &mut crate::Reader,
     ) -> impl IntoElement + use<> {
         let mut body = div()
             .relative()
@@ -447,13 +447,18 @@ impl Timeline {
                 .id(("block", index))
                 .role(Role::Group)
                 .aria_label(format!("{} · {}", block.command, e.timing()))
-                .when(accessible, |d| {
+                .when(reader.connected, |d| {
                     // Only expose the viewport, respecting folds and active filters.
                     let visible = rows
                         .iter()
                         .map(|&row| block.output.line(row))
                         .collect::<Vec<_>>();
-                    d.aria_description(visible.join("\n"))
+                    let output = visible.join("\n");
+                    let selected = self.current == Some(index);
+                    if reader.speak && selected {
+                        reader.block = Some(format!("{}. {}. {output}", block.command, e.timing()));
+                    }
+                    d.aria_selected(selected).aria_description(output)
                 })
                 .child(
                     canvas(

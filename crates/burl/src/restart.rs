@@ -580,7 +580,7 @@ fn accessible_output(cx: &mut gpui::TestAppContext) {
                     300.,
                     960.,
                     Rc::new(|_, _, _, _| {}),
-                    w.is_a11y_active(),
+                    &mut crate::Reader::new(w, true),
                 )))
                 .child(self.input.view(t, "pwsh", None, 960., cx))
         }
