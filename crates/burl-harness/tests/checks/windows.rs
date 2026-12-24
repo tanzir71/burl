@@ -1,8 +1,30 @@
 use super::*;
 use std::{
     io::{BufRead, BufReader, Read, Write},
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
 };
+
+// Windows can pass the listener's nonblocking mode on to an accepted stream.
+// Poll for connections, then allow a bounded wait for the client to send data.
+fn accept_request(listener: &TcpListener) -> Option<TcpStream> {
+    match listener.accept() {
+        Ok((socket, _)) => {
+            socket.set_nonblocking(false).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            socket
+                .set_write_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            Some(socket)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+            thread::sleep(Duration::from_millis(20));
+            None
+        }
+        Err(e) => panic!("Failed to accept a loopback connection: {e}"),
+    }
+}
 
 fn command(dir: &Path, id: &str, request: &str, undo: bool) -> Sheet {
     let matched = burl_core::catalog::match_request(request).expect(request);
@@ -181,13 +203,11 @@ fn containers() {
     let mut listed = false;
     while child.try_wait().unwrap().is_none() {
         assert!(start.elapsed() < Duration::from_secs(20));
-        let Ok((mut socket, _)) = server.accept() else {
-            thread::sleep(Duration::from_millis(20));
+        let Some(mut socket) = accept_request(&server) else {
             continue;
         };
-        let mut buf = [0; 4096];
-        let n = socket.read(&mut buf).unwrap();
-        let req = String::from_utf8_lossy(&buf[..n]);
+        let mut req = String::new();
+        BufReader::new(&socket).read_line(&mut req).unwrap();
         let body = if req.contains("/containers/json") {
             listed = true;
             "[]"
@@ -511,13 +531,9 @@ exit $LASTEXITCODE
         let hub = root.path().join("hub.git");
         while child.try_wait().unwrap().is_none() {
             assert!(start.elapsed() < Duration::from_secs(180));
-            let Ok((mut socket, _)) = server.accept() else {
-                thread::sleep(Duration::from_millis(20));
+            let Some(mut socket) = accept_request(&server) else {
                 continue;
             };
-            socket
-                .set_read_timeout(Some(Duration::from_secs(5)))
-                .unwrap();
             let mut stream = BufReader::new(&socket);
             let mut request = String::new();
             stream.read_line(&mut request).unwrap();
