@@ -4,6 +4,7 @@ use burl_harness::runner::{self, Command, Event, Request, Sheet, State};
 use gpui::{FontWeight, Keystroke, svg};
 
 pub struct RunView {
+    id: Arc<()>,
     pub sheet: Sheet,
     send: async_channel::Sender<Command>,
     expanded: bool,
@@ -172,6 +173,7 @@ impl Shell {
             return;
         }
         let mut req = Request::new(&line, &self.composer.folder);
+        req.path = self.runtime_path.clone();
         req.backup_root = window::storage().map(|p| p.with_file_name("backups"));
         if let Some(b) = error {
             req.cwd = b.folder.clone().into();
@@ -180,7 +182,9 @@ impl Shell {
             self.composer.set(String::new(), w, cx);
         }
         let (send, events) = runner::start(req);
+        let id = Arc::new(());
         self.task = Some(RunView {
+            id: id.clone(),
             sheet: Sheet {
                 line,
                 ..Sheet::default()
@@ -201,6 +205,9 @@ impl Shell {
                         let Some(view) = this.task.as_mut() else {
                             return;
                         };
+                        if !Arc::ptr_eq(&id, &view.id) {
+                            return;
+                        }
                         match event {
                             Event::Sheet(sheet) => {
                                 this.composer.message = if sheet.paused {
@@ -216,8 +223,10 @@ impl Shell {
                             Event::NewTab { command, cwd, path } => {
                                 cx.emit(PaneEvent::Launch(command, cwd, path))
                             }
-                            Event::Runtime(_) => {
-                                this.composer.message = Some("Runtime selected for this run".into())
+                            Event::Runtime(path) => {
+                                this.runtime_path = Some(path);
+                                this.composer.message =
+                                    Some("Runtime selected for guided steps in this pane".into())
                             }
                         }
                         cx.notify();

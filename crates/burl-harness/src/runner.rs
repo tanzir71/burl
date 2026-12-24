@@ -38,6 +38,7 @@ pub struct Request {
     pub line: String,
     pub cwd: PathBuf,
     pub backup_root: Option<PathBuf>,
+    pub path: Option<String>,
     pub error: Option<(String, i32, String)>,
 }
 impl Request {
@@ -46,6 +47,7 @@ impl Request {
             line: line.into(),
             cwd: cwd.into(),
             backup_root: None,
+            path: None,
             error: None,
         }
     }
@@ -257,13 +259,17 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
     }
     let mut backups = restore::Backups::default();
     backups.root = req.backup_root;
+    let mut env = Env::new();
+    if let Some(path) = req.path {
+        env.insert("PATH".into(), path.into());
+    }
     let mut worker = Worker {
         backups,
         guard_after: None,
         undo_disabled: false,
         cwd,
         home,
-        env: Env::new(),
+        env,
         commands,
         events,
         recipe: recipe.clone(),

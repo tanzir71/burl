@@ -233,13 +233,24 @@ impl Worker {
         Ok(())
     }
     pub(super) fn use_runtime(&mut self) -> Result<()> {
-        let version = string(&self.b.vars, "wanted");
+        let wanted = self.b.vars["wanted"].clone();
+        let version = wanted.as_str().unwrap_or_default();
         let runtime = string(&self.b.vars, "runtime");
         ensure!(
             usable(version) && usable(runtime),
             "No usable runtime version in this project"
         );
-        let paths = std::env::var_os("PATH").unwrap_or_default();
+        let matches = |part: &str| {
+            part.trim_start_matches('v')
+                .strip_prefix(version)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+        };
+        let paths = self
+            .env
+            .get(std::ffi::OsStr::new("PATH"))
+            .cloned()
+            .or_else(|| std::env::var_os("PATH"))
+            .unwrap_or_default();
         let mut dirs = vec![];
         for key in [
             "FNM_DIR",
@@ -271,15 +282,19 @@ impl Worker {
                 continue;
             }
             let path = d.to_string_lossy();
-            if path
-                .split(['\\', '/', '-'])
-                .any(|part| part.trim_start_matches('v').starts_with(version))
+            if path.split(['\\', '/', '-']).any(matches)
                 && d.join(format!("{runtime}{}", std::env::consts::EXE_SUFFIX))
                     .is_file()
             {
                 let full =
                     std::env::join_paths(std::iter::once(d).chain(std::env::split_paths(&paths)))?;
                 self.env.insert("PATH".into(), full.clone());
+                let line = self.tool_line("version")?;
+                let actual = self.shell(&line, &json!({}))?;
+                ensure!(
+                    actual.split_whitespace().any(matches),
+                    "Selected runtime does not match {version}"
+                );
                 self.events
                     .try_send(Event::Runtime(full.to_string_lossy().into_owned()))?;
                 return Ok(());

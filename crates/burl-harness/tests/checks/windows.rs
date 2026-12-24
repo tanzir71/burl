@@ -795,3 +795,169 @@ fn retry_port() {
     }
     http.unwrap().join().unwrap();
 }
+
+#[test]
+#[ignore = "uses an installed uv Python version different from the default, with no package downloads"]
+fn runtime_switch() {
+    if std::env::var_os("BURL_RUNTIME_CHECK").is_none() {
+        let t = tempfile::tempdir().unwrap();
+        let status = Process::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "windows::runtime_switch",
+                "--ignored",
+                "--nocapture",
+            ])
+            .current_dir(t.path())
+            .env("BURL_RUNTIME_CHECK", "1")
+            .env("PIP_NO_INDEX", "1")
+            .env("PIP_DISABLE_PIP_VERSION_CHECK", "1")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        t.close().unwrap();
+        return;
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    let python = |exe: &Path| {
+        let out = Process::new(exe)
+            .arg("--version")
+            .current_dir(dir)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    let before = python(Path::new("python"));
+    let versions = Process::new("uv")
+        .args(["python", "list", "--only-installed", "--offline"])
+        .output()
+        .unwrap();
+    let list = String::from_utf8(versions.stdout).unwrap();
+    let wanted = list
+        .lines()
+        .filter(|s| s.contains(r"\uv\python\"))
+        .filter_map(|s| s.strip_prefix("cpython-")?.split('-').next())
+        .find(|v| !before.ends_with(v))
+        .unwrap();
+    fs::write(dir.join(".python-version"), wanted).unwrap();
+    fs::write(dir.join("requirements.txt"), "").unwrap();
+    let req = Request::new("get this project running", dir);
+    let no = drive(req.clone(), |q| q.preview, false);
+    assert_eq!(no.completed, Some(false));
+    assert!(!dir.join(".venv").exists());
+    let (send, events) = start(req);
+    let mut selected = false;
+    loop {
+        match events.recv_blocking().unwrap() {
+            Event::Sheet(s) => {
+                if let Some(done) = s.completed {
+                    assert!(done && selected, "{s:?}");
+                    break;
+                }
+                if let Some(q) = s.question {
+                    send.try_send(if q.preview {
+                        Command::Run
+                    } else {
+                        Command::Approve
+                    })
+                    .unwrap();
+                }
+            }
+            Event::Runtime(path) => {
+                assert!(
+                    std::env::split_paths(&path)
+                        .next()
+                        .unwrap()
+                        .to_string_lossy()
+                        .contains(wanted)
+                );
+                selected = true;
+            }
+            _ => panic!(),
+        }
+    }
+    assert!(python(&dir.join(".venv/Scripts/python.exe")).ends_with(wanted));
+    assert_eq!(python(Path::new("python")), before);
+    println!("Project Python {wanted}, default {before}");
+}
+
+#[test]
+#[ignore = "needs Go, Poetry and Yarn 4 on PATH"]
+fn additional_managers() {
+    if std::env::var_os("BURL_MORE_MANAGERS").is_none() {
+        let temp = tempfile::tempdir().unwrap();
+        let status = Process::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "windows::additional_managers",
+                "--ignored",
+                "--nocapture",
+            ])
+            .current_dir(temp.path())
+            .env("BURL_MORE_MANAGERS", "1")
+            .env("POETRY_CACHE_DIR", temp.path().join("poetry-cache"))
+            .env("POETRY_CONFIG_DIR", temp.path().join("poetry-config"))
+            .env("POETRY_VIRTUALENVS_IN_PROJECT", "true")
+            .env("POETRY_NO_INTERACTION", "1")
+            .env("GOPROXY", "off")
+            .env("GOTOOLCHAIN", "local")
+            .env("GOTELEMETRY", "off")
+            .env("GOPATH", temp.path().join("go-path"))
+            .env("GOCACHE", temp.path().join("go-cache"))
+            .env("YARN_ENABLE_TELEMETRY", "0")
+            .env("YARN_ENABLE_NETWORK", "0")
+            .env("YARN_GLOBAL_FOLDER", temp.path().join("yarn-cache"))
+            .status()
+            .unwrap();
+        assert!(status.success());
+        temp.close().unwrap();
+        return;
+    }
+    for (file, contents, prepare, expected) in [
+        (
+            "go.mod",
+            "module example.test/local\n\ngo 1.22\n",
+            "",
+            "go mod download",
+        ),
+        (
+            "pyproject.toml",
+            "[tool.poetry]\npackage-mode = false\n[tool.poetry.dependencies]\npython = \">=3.11,<4.0\"\n",
+            "poetry lock",
+            "poetry install",
+        ),
+        (
+            "package.json",
+            r#"{"name":"example","private":true}"#,
+            "yarn install",
+            "yarn install --immutable",
+        ),
+    ] {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        fs::write(dir.join(file), contents).unwrap();
+        if prepare == "yarn install" {
+            // Keep Yarn inside this project even when a parent has a manifest.
+            fs::write(dir.join("yarn.lock"), "").unwrap();
+        }
+        if !prepare.is_empty() {
+            let out = Process::new("pwsh")
+                .args(["-NoProfile", "-NonInteractive", "-Command", prepare])
+                .current_dir(dir)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "{prepare} {} {}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        let run = command(dir, "install-packages", "install dependencies", false);
+        assert_eq!(run.rows[0].detail, expected);
+        println!("{expected}");
+        temp.close().unwrap();
+    }
+}

@@ -45,6 +45,7 @@ struct Shell {
     hooked: bool,
     running: Option<String>,
     task: Option<run_sheet::RunView>,
+    runtime_path: Option<String>,
     pending_delete: Option<String>,
     direct: bool,
     height: f32,
@@ -83,7 +84,7 @@ impl Shell {
             layout.size,
             theme.colors,
             pane.folder.clone().into(),
-            path,
+            path.clone(),
         );
         let mut composer = composer::Composer::new(theme, window, cx);
         composer.programs = programs;
@@ -203,6 +204,7 @@ impl Shell {
             blocks: timeline::Timeline::default(),
             running: None,
             task: None,
+            runtime_path: path,
             pending_delete: None,
             direct: false,
             height: 0.,
