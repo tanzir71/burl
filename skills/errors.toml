@@ -1,0 +1,147 @@
+# The error router. Read top to bottom after a command fails, first match wins. No model is used.
+# `pattern` is a case-insensitive regex run on the last 200 lines. Named groups become slots.
+# `seen = true` means the message was produced on Linux on 24 December 2026.
+
+[[error]]
+id = "port-taken"
+pattern = '(?:EADDRINUSE|address already in use)(?:[^\n]*?[:\s](?P<port>\d{2,5}))?'
+skill = "free-port"
+offer = "Free it and start again"
+seen = true
+
+[[error]]
+id = "no-space"
+pattern = 'no space left on device|ENOSPC'
+skill = "clean-disk"
+offer = "Find something to clear"
+note = "On Linux ENOSPC can also mean the file-watcher limit. If `df` shows space, say that instead."
+seen = true
+
+[[error]]
+id = "merge-conflict"
+pattern = 'CONFLICT \('
+offer = "Show the files in conflict"
+both = "git diff --name-only --diff-filter=U"
+risk = "R"
+seen = true
+
+[[error]]
+id = "missing-script"
+pattern = 'Missing script:? "?(?P<name>[\w:-]+)'
+offer = "List the scripts there are"
+both = "npm run"
+risk = "R"
+seen = true
+
+[[error]]
+id = "missing-package-js"
+pattern = "Cannot find (?:module|package) '(?P<name>[^']+)'"
+command = "install-packages"
+offer = "Install the packages"
+seen = true
+
+[[error]]
+id = "missing-package-py"
+pattern = "ModuleNotFoundError: No module named '(?P<name>[^']+)'"
+command = "install-packages"
+offer = "Install the packages"
+seen = true
+
+[[error]]
+id = "refspec"
+pattern = 'src refspec (?P<branch>\S+) does not match any'
+offer = "Push the branch you are on"
+both = "git push -u origin HEAD"
+risk = "C"
+flags = ["N"]
+seen = true
+
+[[error]]
+id = "no-upstream"
+pattern = 'The current branch (?P<branch>\S+) has no upstream branch'
+offer = "Push and set the upstream"
+both = "git push -u origin HEAD"
+risk = "C"
+flags = ["N"]
+seen = true
+
+[[error]]
+id = "unrelated-histories"
+pattern = 'refusing to merge unrelated histories'
+offer = "Show where this repo points"
+both = "git remote -v"
+risk = "R"
+text = "Usually the wrong remote. Check it before merging."
+seen = false
+
+[[error]]
+id = "scripts-disabled"
+pattern = 'running scripts is disabled on this system'
+offer = "Allow signed and local scripts for you"
+pwsh = "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"
+risk = "C"
+flags = ["P"]
+seen = false
+
+[[error]]
+id = "ssh-key-open"
+pattern = '''Permissions \S+ for '(?P<key>[^']+)' are too open'''
+offer = "Make the key private to you"
+sh = "chmod 600 {key}"
+pwsh = "icacls {key} /inheritance:r /grant:r \"$($env:USERNAME):(R)\""
+risk = "C"
+flags = ["P"]
+seen = false
+
+[[error]]
+id = "not-executable"
+pattern = '(?P<file>\./\S+): Permission denied'
+exit = 126
+offer = "Let this file run"
+sh = "chmod +x {file}"
+risk = "C"
+seen = true
+
+[[error]]
+id = "docker-off"
+pattern = 'Cannot connect to the Docker daemon|failed to connect to the docker API'
+offer = "Start Docker"
+do = "start_docker"
+risk = "C"
+seen = true
+
+[[error]]
+id = "node-version"
+pattern = 'EBADENGINE|Unsupported engine'
+offer = "Switch Node for this project"
+do = "use_runtime"
+risk = "C"
+seen = false
+
+[[error]]
+id = "long-paths"
+pattern = 'Filename too long'
+os = "windows"
+offer = "Let git use long paths"
+pwsh = "git config --global core.longpaths true"
+risk = "C"
+seen = false
+
+[[error]]
+id = "xcode-tools"
+pattern = 'invalid active developer path'
+os = "macos"
+offer = "Install Apple's command line tools"
+sh = "xcode-select --install"
+risk = "C"
+flags = ["N"]
+seen = false
+
+[[error]]
+id = "not-found"
+pattern = '''(?:(?P<a>[\w.-]+): command not found|command not found: (?P<b>[\w.-]+)|The term '(?P<c>[\w.-]+)' is not recognized|'(?P<d>[\w.-]+)' is not recognized as)'''
+offer = "Look for it"
+do = "find_program"
+risk = "R"
+note = "First suggest the nearest program on PATH (a typo), then an install through winget, brew or apt."
+seen = true

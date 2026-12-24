@@ -1,0 +1,89 @@
+id = "batch-convert"
+version = 1
+title = "Batch convert media"
+group = "chain"
+phrases = [
+  "convert (all|every|all the|all these|these|the) {from}(s|) [files|images|videos|here] to {to}",
+  "(turn|change) (all|every|all the|all these|these|the) {from}(s|) [files|images|videos] into {to}(s|)",
+  "make (all|every|all the|all these|these|the) {from}(s|) [files|images|videos] {to}",
+]
+
+[slots.from]
+type = "ext"
+from = ["request", "ask"]
+
+[slots.to]
+type = "choice"
+choices = ["mp4", "webp"]
+from = ["request", "ask"]
+
+[[steps]]
+id = "list"
+title = "List the files and their size"
+risk = "R"
+do = "list"
+glob = "*.{from}"
+sh = "find . -maxdepth 1 -type f -iname '*.{from}'"
+pwsh = "Get-ChildItem -File -Filter '*.{from}' -Name"
+save = "files"
+lines = true
+
+[[steps]]
+id = "none"
+title = "Nothing to convert"
+hidden = true
+if = "files is empty"
+risk = "R"
+do = "stop"
+text = "There are no .{from} files in this folder."
+
+[[steps]]
+id = "folder"
+title = "Make a converted folder"
+hidden = true
+risk = "C"
+sh = "mkdir -p converted"
+pwsh = "New-Item -ItemType Directory -Force -Path converted | Out-Null"
+
+[[steps]]
+id = "video"
+title = "Convert to MP4"
+if = "to = mp4"
+each = "files"
+let = { out = "converted/{item.stem}.mp4" }
+try_first = true
+risk = "C"
+ask = "Convert the other {files.rest}? The first went from {first.before} to {first.after}."
+on_error = "go_on"
+both = "ffmpeg -nostdin -n -v error -i {item} -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -movflags +faststart {out}"
+timeout_s = 3600
+note = "-nostdin matters: in a loop without it, ffmpeg swallowed the file list and skipped a video. The scale filter makes odd sizes even, which H.264 needs."
+
+[[steps]]
+id = "image"
+title = "Convert to WebP"
+if = "to = webp"
+each = "files"
+let = { out = "converted/{item.stem}.webp" }
+try_first = true
+risk = "C"
+ask = "Convert the other {files.rest}? The first went from {first.before} to {first.after}."
+on_error = "go_on"
+both = "ffmpeg -nostdin -n -v error -i {item} -c:v libwebp -quality 80 {out}"
+
+[[done]]
+text = "Every file has a copy in converted"
+check = "files_exist"
+files = "outs"
+note = "Check the files, not the exit code. With -n and an output that is already there, ffmpeg can return 0."
+
+[[undo]]
+text = "Move the converted folder to the trash"
+do = "trash"
+target = "converted"
+
+[tested]
+linux = "2026-12-24"
+macos = ""
+windows = ""
+note = "bash and PowerShell 7.5 on Linux, file names with spaces and quotes."

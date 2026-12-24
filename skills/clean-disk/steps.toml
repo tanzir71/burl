@@ -1,0 +1,118 @@
+id = "clean-disk"
+version = 1
+title = "Clean up disk space"
+group = "chain"
+phrases = [
+  "[i'm|i am|im] out of (space|disk space|disk|storage) [clean something up]",
+  "(clean up|clear|free|free up) [some] (space|disk space|disk|storage)",
+  "[my] disk is full",
+  "(clear|free) some space",
+]
+
+[slots.projects]
+type = "path"
+from = ["project_parent", "ask"]
+ask = "Which folder holds your projects?"
+
+[[steps]]
+id = "before"
+title = "Read free space"
+risk = "R"
+do = "free_space"
+save = "free"
+
+[[steps]]
+id = "measure"
+title = "Measure what can go"
+risk = "R"
+do = "measure"
+save = "sizes"
+
+[[steps]]
+id = "pick"
+title = "Choose what to clear"
+risk = "R"
+do = "pick"
+groups = [
+  { title = "Rebuilds itself", of = "rebuilds", checked = true },
+  { title = "Your files", of = "yours", checked = false },
+]
+if_none = "Nothing worth clearing was found."
+
+[[steps]]
+id = "clear"
+title = "Clear what you chose"
+risk = "H"
+do = "clear"
+confirm_key = "Ctrl Enter"
+ask = "Clear {picked.size}?"
+
+[[done]]
+text = "Free space went up by about {picked.size}"
+check = "free_space_up"
+of = "picked"
+tolerance = 0.3
+
+[[undo]]
+text = "Caches rebuild and packages reinstall. Files in the trash can be restored"
+do = "none"
+
+# What the measure and clear actions look at. `clear = "trash"` moves to the trash.
+[[candidates]]
+id = "old-packages"
+title = "Packages in {count} old projects"
+group = "rebuilds"
+find = { name = "node_modules", under = "{projects}", project_untouched_days = 90 }
+clear = "trash"
+after = "Reinstall to bring back"
+
+[[candidates]]
+id = "docker-build"
+title = "Docker build cache"
+group = "rebuilds"
+needs = "docker"
+measure = "docker system df --format json"
+clear = "docker builder prune -f"
+after = "Rebuilt on next build"
+
+[[candidates]]
+id = "npm-cache"
+title = "npm cache"
+group = "rebuilds"
+needs = "npm"
+folder_from = "npm config get cache"
+clear = "npm cache clean --force"
+after = "Downloads again"
+
+[[candidates]]
+id = "downloads"
+title = "Large downloads, {count} files"
+group = "yours"
+find = { files_over_mb = 200, under = "{downloads}" }
+clear = "trash"
+after = "Goes to the {trash_name}"
+
+[[candidates]]
+id = "trash"
+title = "{trash_name}"
+group = "yours"
+find = { trash = true }
+clear = "empty_trash"
+after = "Cannot be brought back"
+ask = "Empty the {trash_name}? This cannot be undone."
+
+[[candidates]]
+id = "docker-volumes"
+title = "Docker volumes, {count}"
+group = "yours"
+needs = "docker"
+measure = "docker system df -v --format json"
+clear = "docker volume rm {item}"
+after = "Cannot be brought back"
+ask = "Delete these volumes? Databases inside them are lost."
+
+[tested]
+linux = ""
+macos = ""
+windows = ""
+note = "The measure and clear actions do not exist yet. Volumes and the trash always get their own question."

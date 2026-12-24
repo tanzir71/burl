@@ -1,0 +1,20 @@
+{"said": "{\"skill\":\"free_port\",\"slots\":{\"port\":3000}}", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"said": "```json\n{\"skill\": \"free-port\", \"slots\": {\"port\": 3000}}\n```", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"said": "Sure! Here is the answer:\n{\"skill\": \"free-port\", \"slots\": {\"port\": 3000,}}\nHope that helps.", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"said": "{'skill': 'free-port', 'slots': {'port': 3000}}", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"said": "{skill: \"free-port\", slots: {port: 3000}}", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"said": "{\"skill\":\"free-port\",\"slots\":{\"port\":3000}", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"said": "{\"skill\": \"none\"}", "expect": {"none": true}}
+{"said": "<think>The port is busy, so maybe free-port.</think>\n{\"skill\": null}", "expect": {"none": true}}
+{"said": "```sh\ndu -h -d 1 . | sort -rh | head\n```", "expect": {"command": "du -h -d 1 . | sort -rh | head"}}
+{"said": "```powershell\nPS C:\\code> Get-Process | Sort-Object CPU\n```", "expect": {"command": "Get-Process | Sort-Object CPU"}}
+{"said": "$ ls -la", "expect": {"command": "ls -la"}}
+{"said": "`ls -la`", "expect": {"command": "ls -la"}}
+{"said": "```sh\n# list big folders\ndu -h -d 1 .\n```", "expect": {"command": "du -h -d 1 ."}}
+{"said": "```sh\nffmpeg -i a.mov \\\n  -crf 23 a.mp4\n```", "expect": {"command": "ffmpeg -i a.mov -crf 23 a.mp4"}}
+{"said": "```sh\nmkdir half\nmagick mogrify -path half *.png\n```", "expect": {"error": "more than one command"}}
+{"said": "First run this:\nmkdir half\nThen that.", "expect": {"error": "no fence"}}
+{"said": "", "expect": {"error": "empty"}}
+{"said": "<think>I should", "expect": {"error": "empty"}}
+{"said": "DONE", "expect": {"done": true}}
+{"said": "```\nDONE\n```", "expect": {"done": true}}

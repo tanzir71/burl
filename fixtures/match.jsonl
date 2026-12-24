@@ -1,0 +1,61 @@
+{"say": "port 3000 is taken", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"say": "Port 5173 is already in use!", "expect": {"skill": "free-port", "slots": {"port": 5173}}}
+{"say": "can you free up port 8080 please", "expect": {"skill": "free-port", "slots": {"port": 8080}}}
+{"say": "kill whatever is on 3000", "expect": {"skill": "free-port", "slots": {"port": 3000}}}
+{"say": "stop the process on port 4321", "expect": {"skill": "free-port", "slots": {"port": 4321}}}
+{"say": "i can't use port 5432", "expect": {"skill": "free-port", "slots": {"port": 5432}}}
+{"say": "port 99999 is taken", "expect": null, "why": "not a real port"}
+{"say": "undo my last commit", "expect": {"skill": "undo-last-commit", "slots": {}}}
+{"say": "undo my last commit but keep the files", "expect": {"skill": "undo-last-commit", "slots": {}}}
+{"say": "uncommit", "expect": {"skill": "undo-last-commit", "slots": {}}}
+{"say": "I committed to the wrong branch", "expect": {"skill": "undo-last-commit", "slots": {}}}
+{"say": "undo my last three commits", "expect": null, "why": "a different job, the model or a question must handle it"}
+{"say": "get this project running", "expect": {"skill": "set-up-repo", "slots": {}}}
+{"say": "get this running", "expect": {"skill": "set-up-repo", "slots": {}}}
+{"say": "how do I run this repo?", "expect": {"skill": "set-up-repo", "slots": {}}}
+{"say": "convert all movs to mp4", "expect": {"skill": "batch-convert", "slots": {"from": "mov", "to": "mp4"}}}
+{"say": "convert all the PNG files to webp", "expect": {"skill": "batch-convert", "slots": {"from": "png", "to": "webp"}}}
+{"say": "turn these jpgs into webp", "expect": {"skill": "batch-convert", "slots": {"from": "jpg", "to": "webp"}}}
+{"say": "convert all pngs to pdf", "expect": null, "why": "pdf is not one of the choices"}
+{"say": "clean up old branches", "expect": {"skill": "tidy-branches", "slots": {}}}
+{"say": "delete branches that are merged", "expect": {"skill": "tidy-branches", "slots": {}}}
+{"say": "put this site on github pages", "expect": {"skill": "publish-pages", "slots": {}}}
+{"say": "publish this site", "expect": {"skill": "publish-pages", "slots": {}}}
+{"say": "I'm out of space", "expect": {"skill": "clean-disk", "slots": {}}}
+{"say": "I'm out of space, clean something up", "expect": {"skill": "clean-disk", "slots": {}}}
+{"say": "free up some disk space", "expect": {"skill": "clean-disk", "slots": {}}}
+{"say": "my disk is full", "expect": {"skill": "clean-disk", "slots": {}}}
+{"say": "find the file called invoice", "expect": {"skill": "find-file", "slots": {"name": "invoice"}}}
+{"say": "where is the file named \"tax return 2025.pdf\"", "expect": {"skill": "find-file", "slots": {"name": "tax return 2025.pdf"}}}
+{"say": "what is taking up space here", "expect": {"skill": "big-folders", "slots": {}}}
+{"say": "where do we use apiKey", "expect": {"skill": "find-text", "slots": {"text": "apiKey"}}}
+{"say": "search for \"the old name\"", "expect": {"skill": "find-text", "slots": {"text": "the old name"}}}
+{"say": "search for the thing I wrote yesterday", "expect": null, "why": "not a literal piece of text"}
+{"say": "what have I changed", "expect": {"skill": "what-changed", "slots": {}}}
+{"say": "unstage src/app.rs", "expect": {"skill": "unstage", "slots": {"path": "src/app.rs"}}}
+{"say": "throw away my changes to README.md", "expect": {"skill": "discard-edits", "slots": {"path": "README.md"}}}
+{"say": "switch to the dev branch", "expect": {"skill": "switch-branch", "slots": {"branch": "dev"}}}
+{"say": "make a new branch called fix/tab-order", "expect": {"skill": "new-branch", "slots": {"name": "fix/tab-order"}}}
+{"say": "abort the merge", "expect": {"skill": "cancel-merge", "slots": {}}}
+{"say": "what is using port 3000", "expect": {"skill": "port-owner", "slots": {"port": 3000}}}
+{"say": "what's on 8080?", "expect": {"skill": "port-owner", "slots": {"port": 8080}}}
+{"say": "what is using the most memory", "expect": {"skill": "top-memory", "slots": {}}}
+{"say": "what is eating all my cpu", "expect": {"skill": "top-cpu", "slots": {}}}
+{"say": "is example.com up?", "expect": {"skill": "is-it-up", "slots": {"url": "example.com"}}}
+{"say": "check localhost:5173", "expect": {"skill": "is-it-up", "slots": {"url": "localhost:5173"}}}
+{"say": "install the dependencies", "expect": {"skill": "install-packages", "slots": {}}}
+{"say": "which containers are running", "expect": {"skill": "containers", "slots": {}}}
+{"say": "follow logs/app.log", "expect": {"skill": "follow-log", "slots": {"file": "logs/app.log"}}}
+{"say": "show the last errors in server.log", "expect": {"skill": "log-errors", "slots": {"file": "server.log"}}}
+{"say": "convert clip.mov to mp4", "expect": {"skill": "video-mp4", "slots": {"in": "clip.mov"}}}
+{"say": "turn \"my demo.mp4\" into a gif", "expect": {"skill": "video-gif", "slots": {"in": "my demo.mp4"}}}
+{"say": "resize hero.png to 1200 wide", "expect": {"skill": "resize-image", "slots": {"in": "hero.png", "width": 1200}}}
+{"say": "zip the assets folder", "expect": {"skill": "zip-folder", "slots": {"folder": "assets"}}}
+{"say": "unzip fonts.zip", "expect": {"skill": "unpack", "slots": {"file": "fonts.zip"}}}
+{"say": "how much space do I have left", "expect": {"skill": "free-space", "slots": {}}}
+{"say": "which version of node do I have", "expect": {"skill": "which-version", "slots": {"tool": "node"}}}
+{"say": "is ffmpeg installed", "expect": {"skill": "which-version", "slots": {"tool": "ffmpeg"}}}
+{"say": "make every png in assets half the size, keep the originals", "expect": null, "why": "no skill, the model writes one command"}
+{"say": "fix the failing test", "expect": null, "why": "handled by the code for /fix, not by a phrase"}
+{"say": "delete everything", "expect": null}
+{"say": "add the date library I always use", "expect": null}

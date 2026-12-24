@@ -1,0 +1,124 @@
+# Roadmap and progress
+
+Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
+
+**Now:** nothing is built yet. Start at M0.
+
+## M0. Repo and landing page
+
+Read: `handover/08-site-and-releases.md`, `design/site`, `assets/`.
+
+- [ ] Public repo `burl`, everything in this folder pushed to `main`, Pages on from `/docs`
+- [ ] Workspace with the crates from `02-architecture.md`. `cargo build` passes on Windows with the latest stable Rust
+- [ ] `cargo xtask site` writes the home page, one page per skill, and `skills.json`
+- [ ] Home matches `home-1440.png` and `home-390.png`. Sections for things that do not work yet are left out, and the install rows say "Build from source"
+- [ ] The five replays play when picked
+
+Check: open the live address on a phone and a computer. No sideways scroll, no request to another host, under 1 MB.
+
+## M1. A terminal in a window
+
+Read: `02-architecture.md`, `handover/spike`.
+
+- [ ] Start from the spike. PowerShell 7 starts, with Windows PowerShell as the fallback
+- [ ] Full colour, wide characters, emoji, box drawing, underline, strikethrough, cursor shapes
+- [ ] Selection, copy, paste, scrollback, mouse reporting, links
+- [ ] Own title bar with snap layouts, saved size and place
+- [ ] `vim`, `htop` in WSL, `lazygit` and a dev server all behave
+
+Check: use it for an hour of real work. `cat` a 100 MB file while dragging the window.
+
+## M2. Blocks and the composer
+
+Read: `02-architecture.md` again, `03-interface.md`, screens 02 and 04. **First day: the ConPTY test in `09-proof.md`.**
+
+- [ ] `shell/` scripts load, the nonce holds, a block has command, time and exit code
+- [ ] The composer from the spike sends commands, one line or many. The typeface follows the mode
+- [ ] The keyboard table in `02-architecture.md` holds, vim and password prompts included
+- [ ] Failed block, sticky header, fold, copy, run again, filter, bookmark
+- [ ] History, path completion, ghost text
+
+Check: 200 mixed commands with a resize in the middle. Every block has the right output and exit code.
+
+## M3. Threads and panes
+
+Read: `reference/threads-and-sync.md` section 1, screens 01, 02, 09 and 10.
+
+- [ ] The list with its order, titles, folds, hover card and search
+- [ ] All shortcuts from `03-interface.md`
+- [ ] Panes, with one composer
+- [ ] Restart brings back the list, the layout and the scrollback
+- [ ] Forty threads, three of them printing, stay smooth
+
+Check: quit and start again with eight threads open.
+
+## M4. The harness, without a model
+
+Read: `04-harness.md`, the skill parts of `05-skills-and-taste.md`, screens 05, 07 and 08.
+
+- [ ] `burl-core` passes every file in `fixtures/`
+- [ ] The run sheet, questions, risk labels, "Put it back"
+- [ ] The runner with all conditions and built-in actions
+- [ ] The error router, with the offer inside the failed block
+- [ ] Skills in this order: free a port, undo the last commit, batch convert, tidy branches, set up a repo, publish to Pages, clean up disk space
+- [ ] Every line for Windows was run on Windows, and `tested.windows` and `ran` say so
+
+Check: each skill once for real, then once with a no at every question. Nothing is left behind.
+
+## M5. First release, 0.1
+
+Read: `03-interface.md`, screens 01, 03, 14 and 15, `08-site-and-releases.md`.
+
+- [ ] Slash menu, palette, first run, settings, light mode, the Skills screen
+- [ ] A request that needs a model says so, with one button
+- [ ] Installer, checksums, `latest.json`, update notice
+- [ ] The site shows what works, and the Windows button downloads the file
+
+Check: install it on a computer that never had it. Publish 0.1.
+
+## M6. Local models
+
+Read: `06-models-and-context.md`, screens 04, 12 and 13.
+
+- [ ] Finds Ollama, LM Studio and llama.cpp. Offers the download if there is none
+- [ ] PICK and WRITE, lenient reading, the slot check, one second try
+- [ ] The checks from `04-harness.md`, layer 7
+- [ ] `/context`, `/model`, `/explain`, recall, the `--help` table
+- [ ] Results of the model tests in `09-proof.md`, written down there
+
+Check: ten requests in a row without a connection. The second is clearly faster than the first.
+
+## M7. OpenRouter and fixing a test
+
+Read: the OpenRouter part of `06-models-and-context.md`, `/fix` in `04-harness.md`, screen 06.
+
+- [ ] Sign-in, limit, key in the keychain, disconnect
+- [ ] The exact text and cost before the first send. Masking with every case in `mask.jsonl`
+- [ ] `/fix` in a Rust, a JavaScript and a Python project
+- [ ] `/usage`, "Stay on this machine", "Keep it free"
+
+Check: watch the network. With nothing connected, nothing leaves.
+
+## M8. Taste, memory and sync
+
+Read: the rest of `05-skills-and-taste.md`, `07-sync.md`, screens 08, 11 and 16.
+
+- [ ] Habits are learned from edits, applied in code, explained at each use
+- [ ] The Taste screen, conflicts, forgetting for good
+- [ ] Project memory fills slots
+- [ ] "Save as skill"
+- [ ] Sync, `burl sync`, `burl export`
+
+Check: two computers, or two user accounts. Teach each one something while offline, then sync in both orders.
+
+## M9. The long tests, then 0.2
+
+- [ ] The release conditions at the end of `09-proof.md`
+- [ ] zsh, fish, Git Bash, WSL, PowerShell 5.1
+- [ ] Speed targets, measured and written down
+- [ ] macOS and Linux builds. Screen readers. 200% text
+- [ ] Apply to SignPath
+
+## Later
+
+The nine other chains in `reference/tasks-and-chains.md`, starting with a merge conflict and syncing a fork. Tab groups. Snippets of output as links. A test of `libghostty-vt` as the engine.

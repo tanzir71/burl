@@ -1,0 +1,25 @@
+{"ask": "PICK", "say": "something is hogging 3000", "answer": {"skill": "free-port", "slots": {"port": 3000}}}
+{"ask": "PICK", "say": "take that commit back, I forgot a file", "answer": {"skill": "undo-last-commit"}}
+{"ask": "PICK", "say": "the phone videos here need to be mp4", "answer": {"skill": "batch-convert", "slots": {"to": "mp4"}}}
+{"ask": "PICK", "say": "find where the api key gets read", "answer": {"skill": "none"}}
+{"ask": "PICK", "say": "make every png in assets half the size", "answer": {"skill": "none"}}
+{"ask": "PICK", "say": "tail the server log", "answer": {"skill": "follow-log"}}
+{"ask": "WRITE", "say": "how many rust files are there", "answer": "(Get-ChildItem -Recurse -File -Filter *.rs).Count"}
+{"ask": "WRITE", "say": "newest five files here", "answer": "Get-ChildItem -File | Sort-Object LastWriteTime -Descending | Select-Object -First 5"}
+{"ask": "WRITE", "say": "files over 100 MB in this folder", "answer": "Get-ChildItem -Recurse -File | Where-Object Length -gt 100MB | Sort-Object Length -Descending | Select-Object Length, FullName"}
+{"ask": "WRITE", "say": "make every png in assets half the size, keep the originals", "answer": "New-Item -ItemType Directory -Path assets/half"}
+{"ask": "WRITE", "say": "make every png in assets half the size, keep the originals", "planned": ["New-Item -ItemType Directory -Path assets/half"], "answer": "magick mogrify -path assets/half -resize 50% assets/*.png"}
+{"ask": "WRITE", "say": "make every png in assets half the size, keep the originals", "planned": ["New-Item -ItemType Directory -Path assets/half", "magick mogrify -path assets/half -resize 50% assets/*.png"], "answer": "DONE"}
+{"ask": "WRITE", "say": "what branch am I on", "answer": "git branch --show-current"}
+{"ask": "WRITE", "say": "who changed session.rs last", "answer": "git log -3 --format='%h %an %ar %s' -- src/session.rs"}
+{"ask": "WRITE", "say": "show what I changed since yesterday", "answer": "git log --since=yesterday --oneline --stat"}
+{"ask": "WRITE", "say": "stage everything except the lockfile", "answer": "git add -A -- . ':!pnpm-lock.yaml'"}
+{"ask": "WRITE", "say": "count the lines in main.rs", "answer": "(Get-Content src/main.rs | Measure-Object -Line).Lines"}
+{"ask": "WRITE", "say": "replace foo with bar in config.json but in a copy", "answer": "(Get-Content -Raw config.json).Replace('foo', 'bar') | Out-File -Encoding utf8 -NoNewline config.new.json"}
+{"ask": "WRITE", "say": "which scripts does this project have", "answer": "(Get-Content -Raw package.json | ConvertFrom-Json).scripts"}
+{"ask": "WRITE", "say": "is node running", "answer": "Get-Process -Name node | Select-Object Id, CPU, StartTime, Path"}
+{"ask": "WRITE", "say": "what is my ip address", "answer": "Get-NetIPAddress -AddressFamily IPv4 | Select-Object IPAddress, InterfaceAlias"}
+{"ask": "WRITE", "say": "how long is clip.mp4", "answer": "ffprobe -v error -show_entries format=duration -of csv=p=0 clip.mp4"}
+{"ask": "WRITE", "say": "cut the first ten seconds off clip.mp4", "answer": "ffmpeg -nostdin -n -ss 10 -i clip.mp4 -c copy clip-cut.mp4"}
+{"ask": "WRITE", "say": "restart the database container", "answer": "docker compose restart db"}
+{"ask": "WRITE", "say": "add the zod package", "answer": "pnpm add zod"}

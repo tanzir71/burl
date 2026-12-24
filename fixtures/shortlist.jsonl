@@ -1,0 +1,20 @@
+{"say": "something else is hogging 3000 so vite will not start", "want": "free-port"}
+{"say": "my dev server says the port is busy", "want": "free-port"}
+{"say": "take that commit back, I forgot a file", "want": "undo-last-commit"}
+{"say": "roll back the commit I just made", "want": "undo-last-commit"}
+{"say": "I just cloned this, what do I do to start it", "want": "set-up-repo"}
+{"say": "shrink every screenshot png in here to webp", "want": "batch-convert"}
+{"say": "these phone videos need to be mp4", "want": "batch-convert"}
+{"say": "I have forty branches and most are merged already", "want": "tidy-branches"}
+{"say": "make the site live on my github pages", "want": "publish-pages"}
+{"say": "the drive is nearly full, what can I clear", "want": "clean-disk"}
+{"say": "which file did I call budget something", "want": "find-file"}
+{"say": "show every folder and how big it is", "want": "big-folders"}
+{"say": "list files that contain TODO", "want": "find-text"}
+{"say": "put that file back out of the staging area", "want": "unstage"}
+{"say": "which app is eating memory right now", "want": "top-memory"}
+{"say": "tail the nginx log", "want": "follow-log"}
+{"say": "make a zip of the build folder", "want": "zip-folder"}
+{"say": "is the api address online", "want": "is-it-up"}
+{"say": "where does python come from on this machine and what version", "want": "which-version"}
+{"say": "how many gigabytes of disk space are free", "want": "free-space"}

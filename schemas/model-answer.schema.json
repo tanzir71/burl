@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What the model returns when it picks a skill",
+  "description": "The app replaces the enum with the ids on the shortlist plus none, then sends this schema to Ollama as `format` or to OpenRouter as `response_format`.",
+  "type": "object",
+  "properties": {
+    "skill": { "type": "string", "enum": ["free-port", "none"] },
+    "slots": { "type": "object", "additionalProperties": { "type": ["string", "integer"] } }
+  },
+  "required": ["skill"],
+  "additionalProperties": false
+}

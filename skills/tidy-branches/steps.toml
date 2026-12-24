@@ -1,0 +1,116 @@
+id = "tidy-branches"
+version = 1
+title = "Tidy merged branches"
+group = "chain"
+phrases = [
+  "(clean up|cleanup|tidy|tidy up|delete|remove|prune) [my|the|all] [old|merged|stale|dead] branches",
+  "(delete|remove) branches (that are|that were|already) merged",
+]
+
+[slots.main]
+type = "ref"
+from = ["project", "ask"]
+default = "main"
+
+[[steps]]
+id = "fetch"
+title = "Ask GitHub what is gone"
+risk = "R"
+flags = ["N"]
+both = "git fetch --prune"
+
+[[steps]]
+id = "current"
+title = "Note the branch you are on"
+hidden = true
+risk = "R"
+both = "git branch --show-current"
+save = "current"
+
+[[steps]]
+id = "merged"
+title = "List merged branches"
+risk = "R"
+both = "git branch --merged {main} '--format=%(refname:short)'"
+save = "merged"
+lines = true
+drop = ["{main}", "{current}"]
+
+[[steps]]
+id = "gone"
+title = "List branches whose remote is gone"
+risk = "R"
+both = "git for-each-ref '--format=%(refname:short) %(upstream:track)' refs/heads"
+save = "gone"
+lines = true
+keep = '^(\S+) \[gone\]$'
+drop = ["{main}", "{current}", "{merged}"]
+
+[[steps]]
+id = "confirm"
+title = "Check each one had its pull request merged"
+if = "gone is set"
+each = "gone"
+risk = "R"
+flags = ["N"]
+both = "gh pr list --state merged --head {item} --limit 1 --json number --jq length"
+on_error = "drop_item"
+save = "squashed"
+keep_item_if = "= 1"
+note = "A squash merge does not show in --merged. Without gh, or without a merged pull request, the branch is left alone."
+
+[[steps]]
+id = "pick"
+title = "Choose which to delete"
+risk = "R"
+do = "pick"
+groups = [
+  { title = "Merged", of = "merged", checked = true },
+  { title = "Pull request merged, history differs", of = "squashed", checked = false },
+]
+if_none = "Nothing to tidy. Every branch is still in use."
+
+[[steps]]
+id = "remember"
+title = "Save where each one was"
+hidden = true
+each = "merged + squashed"
+let = { ref = "refs/heads/{item}" }
+risk = "R"
+both = "git rev-parse --verify {ref}"
+attach = "sha"
+
+[[steps]]
+id = "delete"
+title = "Delete merged branches"
+if = "merged is set"
+each = "merged"
+risk = "C"
+ask = "Delete {merged.count} merged branches on this computer?"
+both = "git branch -d {item}"
+
+[[steps]]
+id = "delete_squashed"
+title = "Delete squash-merged branches"
+if = "squashed is set"
+each = "squashed"
+risk = "H"
+ask = "Delete {squashed.count} branches git cannot see as merged?"
+both = "git branch -D {item}"
+
+[[done]]
+text = "Only the branches you chose are gone"
+check = "command"
+both = "git for-each-ref '--format=%(refname:short)' refs/heads"
+expect = "lacks {merged} {squashed}"
+
+[[undo]]
+each = "merged + squashed"
+text = "Bring the branches back"
+both = "git branch {item} {item.sha}"
+
+[tested]
+linux = "2026-12-24"
+macos = ""
+windows = ""
+note = "bash and PowerShell 7.5 on Linux, against a local remote. The gh step has not been run."

@@ -1,0 +1,207 @@
+id = "publish-pages"
+version = 1
+title = "Publish to GitHub Pages"
+group = "chain"
+phrases = [
+  "(put|publish|deploy|host) (this|this site|the site|my site) (on|to) [github|gh] pages",
+  "publish (this|this site|the site|my site)",
+]
+
+[slots.build_cmd]
+type = "command"
+from = ["project"]
+optional = true
+
+[slots.folder]
+type = "path"
+from = ["project", "ask"]
+default = "dist"
+ask = "Which folder holds the finished site?"
+
+[slots.repo]
+type = "repo"
+from = ["project"]
+
+[slots.message]
+type = "text"
+from = ["project"]
+default = "Publish site"
+
+[[steps]]
+id = "build"
+title = "Build the site"
+if = "build_cmd is set"
+risk = "C"
+do = "command"
+command = "{build_cmd}"
+timeout_s = 600
+
+[[steps]]
+id = "links"
+title = "Check links work under /{repo.name}/"
+risk = "R"
+do = "check_links"
+folder = "{folder}"
+base = "/{repo.name}/"
+note = "index.html must exist. Any href or src that starts with / but not with the base is reported, because a project site lives in a subfolder."
+
+[[steps]]
+id = "remote"
+title = "Look for an earlier version"
+hidden = true
+risk = "R"
+flags = ["N"]
+both = "git ls-remote --exit-code --heads origin refs/heads/gh-pages"
+ok_exits = [0, 2]
+save = "earlier"
+
+[[steps]]
+id = "fetch"
+title = "Fetch the earlier version"
+hidden = true
+if = "earlier is set"
+risk = "R"
+flags = ["N"]
+both = "git fetch origin gh-pages"
+
+[[steps]]
+id = "before"
+title = "Remember the earlier version"
+hidden = true
+if = "earlier is set"
+risk = "R"
+both = "git rev-parse FETCH_HEAD"
+save = "old_sha"
+
+[[steps]]
+id = "tree_next"
+title = "Open a copy of gh-pages outside the project"
+hidden = true
+if = "earlier is set"
+risk = "C"
+both = "git worktree add --force -B gh-pages {temp} FETCH_HEAD"
+
+[[steps]]
+id = "local"
+title = "Look for an unfinished try"
+hidden = true
+if = "earlier is empty"
+risk = "R"
+both = "git rev-parse --verify --quiet refs/heads/gh-pages"
+ok_exits = [0, 1]
+save = "local_sha"
+
+[[steps]]
+id = "tree_again"
+title = "Open the unfinished try outside the project"
+hidden = true
+if = "earlier is empty and local_sha is set"
+risk = "C"
+both = "git worktree add --force {temp} gh-pages"
+
+[[steps]]
+id = "tree_first"
+title = "Start gh-pages outside the project"
+hidden = true
+if = "earlier is empty and local_sha is empty"
+risk = "C"
+both = "git worktree add --orphan -b gh-pages {temp}"
+note = "Needs git 2.42 or later."
+
+[[steps]]
+id = "clear"
+title = "Clear the old files"
+hidden = true
+risk = "C"
+both = "git -C {temp} rm -rfq --ignore-unmatch ."
+
+[[steps]]
+id = "copy"
+title = "Copy the site in"
+hidden = true
+risk = "C"
+do = "copy_tree"
+source = "{folder}"
+target = "{temp}"
+also = [".nojekyll"]
+
+[[steps]]
+id = "add"
+title = "Add every file"
+hidden = true
+risk = "C"
+both = "git -C {temp} add -A"
+
+[[steps]]
+id = "commit"
+title = "Commit it to gh-pages"
+risk = "C"
+both = "git -C {temp} commit --allow-empty -m {message}"
+
+[[steps]]
+id = "new"
+title = "Remember the new version"
+hidden = true
+risk = "R"
+both = "git -C {temp} rev-parse HEAD"
+save = "new_sha"
+
+[[steps]]
+id = "push"
+title = "Push gh-pages. This makes it public"
+risk = "C"
+flags = ["N"]
+public = true
+ask = "Push gh-pages? It goes public"
+both = "git push origin gh-pages"
+
+[[steps]]
+id = "close"
+title = "Remove the copy"
+hidden = true
+always = true
+risk = "C"
+both = "git worktree remove --force {temp}"
+
+[[steps]]
+id = "pages"
+title = "Turn on Pages for this repo"
+risk = "C"
+flags = ["N"]
+do = "github_pages"
+repo = "{repo}"
+branch = "gh-pages"
+folder = "/"
+ask = "Turn on GitHub Pages for {repo}?"
+note = "GET repos/{owner}/{repo}/pages first. On 404, POST the same address with source branch and path. Skip the question if Pages is already on."
+
+[[steps]]
+id = "built"
+title = "Wait for the build"
+risk = "R"
+flags = ["N"]
+do = "github_pages_wait"
+repo = "{repo}"
+max_s = 180
+
+[[done]]
+text = "The live address answers with this version"
+check = "http"
+url = "{pages.url}"
+status = 200
+max_s = 60
+
+[[undo]]
+if = "old_sha is set"
+text = "Push the earlier version back"
+risk = "H"
+flags = ["N"]
+ask = "Put the earlier version back online?"
+let = { lease = "--force-with-lease=gh-pages:{new_sha}", refspec = "{old_sha}:refs/heads/gh-pages" }
+both = "git push {lease} origin {refspec}"
+
+[tested]
+linux = "2026-12-24"
+macos = ""
+windows = ""
+note = "Git steps in bash and PowerShell 7.5 on Linux, against a local remote. The GitHub API steps have not been run."

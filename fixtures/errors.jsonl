@@ -1,0 +1,16 @@
+{"out": "Error: listen EADDRINUSE: address already in use :::3000\n    at Server.setupListenHandle (node:net:1948:16)", "exit": 1, "expect": {"id": "port-taken", "slots": {"port": "3000"}}}
+{"out": "OSError: [Errno 98] Address already in use", "exit": 1, "expect": {"id": "port-taken", "slots": {}}}
+{"out": "ERROR: failed to write layer: no space left on device", "exit": 1, "expect": {"id": "no-space", "slots": {}}}
+{"out": "Auto-merging a.txt\nCONFLICT (content): Merge conflict in a.txt", "exit": 1, "expect": {"id": "merge-conflict", "slots": {}}}
+{"out": "npm error Missing script: \"dve\"", "exit": 1, "expect": {"id": "missing-script", "slots": {"name": "dve"}}}
+{"out": "Error: Cannot find module 'zod'\nRequire stack:", "exit": 1, "expect": {"id": "missing-package-js", "slots": {"name": "zod"}}}
+{"out": "ModuleNotFoundError: No module named 'flask'", "exit": 1, "expect": {"id": "missing-package-py", "slots": {"name": "flask"}}}
+{"out": "error: src refspec master does not match any", "exit": 1, "expect": {"id": "refspec", "slots": {"branch": "master"}}}
+{"out": "fatal: The current branch dev has no upstream branch.", "exit": 128, "expect": {"id": "no-upstream", "slots": {"branch": "dev"}}}
+{"out": "Permissions 0644 for '/home/me/.ssh/id_ed25519' are too open.", "exit": 255, "expect": {"id": "ssh-key-open", "slots": {"key": "/home/me/.ssh/id_ed25519"}}}
+{"out": "bash: ./build.sh: Permission denied", "exit": 126, "expect": {"id": "not-executable", "slots": {"file": "./build.sh"}}}
+{"out": "gti: command not found", "exit": 127, "expect": {"id": "not-found", "slots": {"a": "gti"}}}
+{"out": "gti : The term 'gti' is not recognized as a name of a cmdlet, function, script file, or executable program.", "exit": 1, "os": "windows", "expect": {"id": "not-found", "slots": {"c": "gti"}}}
+{"out": "pnpm.ps1 cannot be loaded because running scripts is disabled on this system.", "exit": 1, "os": "windows", "expect": {"id": "scripts-disabled", "slots": {}}}
+{"out": "error: unable to create file a/b: Filename too long", "exit": 128, "os": "linux", "expect": null}
+{"out": "error[E0308]: mismatched types", "exit": 101, "expect": null}

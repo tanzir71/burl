@@ -1,0 +1,12 @@
+{"parts": ["token is gh", "p_", "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5"], "expect": "token is [a token]"}
+{"parts": ["OPENROUTER_API_KEY=", "sk-", "or-v1-", "0123456789abcdef0123456789abcdef"], "expect": "OPENROUTER_API_KEY=[a value]"}
+{"parts": ["DATABASE_PASSWORD: \"", "hunter two", "\""], "expect": "DATABASE_PASSWORD: [a value]"}
+{"parts": ["postgres://", "me:", "s3cret", "@localhost:5432/brew"], "expect": "postgres://[a password]@localhost:5432/brew"}
+{"parts": ["Authorization: Bearer ", "abcdefghijklmnop1234"], "expect": "Authorization: Bearer [a password]"}
+{"parts": ["AK", "IA", "ABCDEFGHIJKLMNOP is the key"], "expect": "[a token] is the key"}
+{"parts": ["-----BEGIN OPENSSH ", "PRIVATE KEY-----\nabc\n-----END OPENSSH ", "PRIVATE KEY-----"], "expect": "[a private key]"}
+{"parts": ["Author: Someone <someone@example.com>"], "expect": "Author: Someone <[an email]>"}
+{"parts": ["C:\\Users\\me\\code\\ingle\\src\\session.rs:88"], "home": "C:\\Users\\me", "expect": "~\\code\\ingle\\src\\session.rs:88"}
+{"parts": ["/home/me/code/brew"], "home": "/home/me", "expect": "~/code/brew"}
+{"parts": ["assertion failed: left == right"], "expect": "assertion failed: left == right"}
+{"parts": ["NODE_ENV=production PORT=3000"], "expect": "NODE_ENV=production PORT=3000"}

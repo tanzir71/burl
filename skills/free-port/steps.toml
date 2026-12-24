@@ -1,0 +1,113 @@
+id = "free-port"
+version = 1
+title = "Free a port and restart"
+group = "chain"
+phrases = [
+  "[the] port {port} is (taken|busy|in use|already in use)",
+  "(free|free up|clear|release|open up) [the] port {port}",
+  "(kill|stop) (whatever is|whatever's|what is|what's|whatever is running|the process|the server) on [port] {port}",
+  "kill port {port}",
+  "[i] (can't|cannot|cant) use port {port}",
+  "something is [already] (using|on) port {port}",
+]
+
+[slots.port]
+type = "port"
+from = ["request", "error", "ask"]
+ask = "Which port?"
+
+[slots.start_cmd]
+type = "command"
+from = ["failed_command", "project", "history"]
+optional = true
+
+[[steps]]
+id = "find"
+title = "Find what listens on the port"
+risk = "R"
+sh = "lsof -nP -t -iTCP:{port} -sTCP:LISTEN"
+pwsh = "Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique"
+ok_exits = [0, 1]
+save = "pids"
+lines = true
+note = "Keep the LISTEN filter. Without it lsof also returns clients, such as the user's browser."
+
+[[steps]]
+id = "show"
+title = "Show its name and folder"
+if = "pids is set"
+each = "pids"
+risk = "R"
+do = "process_info"
+sh = "ps -o pid=,user=,args= -p {item}"
+pwsh = "Get-CimInstance Win32_Process -Filter 'ProcessId={item}' | Select-Object ProcessId, Name, CommandLine"
+save = "procs"
+
+[[steps]]
+id = "stop"
+title = "Stop it"
+if = "pids is set"
+each = "pids"
+risk = "H"
+ask = "Stop {procs.label}?"
+sh = "kill {item}"
+pwsh = "Stop-Process -Id {item}"
+ok_exits = [0, 1]
+
+[[steps]]
+id = "wait"
+title = "Wait until the port is free"
+if = "pids is set"
+risk = "R"
+repeat = "find"
+until = "pids is empty"
+every_ms = 500
+max_s = 5
+on_timeout = "go_on"
+
+[[steps]]
+id = "force"
+title = "Force it to stop"
+hidden = true
+if = "pids is set"
+each = "pids"
+risk = "H"
+ask = "{procs.label} is still running. Force it to stop?"
+sh = "kill -9 {item}"
+pwsh = "Stop-Process -Id {item} -Force"
+ok_exits = [0, 1]
+
+[[steps]]
+id = "start"
+title = "Start your server in a new tab"
+if = "start_cmd is set"
+risk = "C"
+do = "new_tab"
+command = "{start_cmd}"
+
+[[done]]
+if = "start_cmd is set"
+text = "Port {port} answers"
+check = "http"
+url = "http://localhost:{port}/"
+max_s = 30
+
+[[done]]
+text = "Port {port} is free"
+check = "command"
+sh = "lsof -nP -t -iTCP:{port} -sTCP:LISTEN"
+pwsh = "Get-NetTCPConnection -LocalPort {port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique"
+expect = "empty"
+
+[[undo]]
+if = "procs is set"
+text = "Run the old command in its folder"
+do = "new_tab"
+command = "{procs.command}"
+cwd = "{procs.cwd}"
+
+[tested]
+linux = "2026-12-24"
+macos = ""
+windows = ""
+note = "bash on Linux only. The PowerShell cmdlets for ports exist only on Windows."

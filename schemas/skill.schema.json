@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "steps.toml",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "title": { "type": "string", "maxLength": 40 },
+    "group": { "enum": ["chain", "yours"] },
+    "phrases": { "type": "array", "items": { "type": "string" } },
+    "slots": { "type": "object", "additionalProperties": { "$ref": "#/$defs/slot" } },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+    "done": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/done" } },
+    "undo": { "type": "array", "items": { "$ref": "#/$defs/undo" } },
+    "candidates": { "type": "array", "items": { "type": "object", "required": ["id", "title", "group", "clear", "after"] } },
+    "tested": {
+      "type": "object",
+      "properties": { "linux": { "type": "string" }, "macos": { "type": "string" }, "windows": { "type": "string" }, "note": { "type": "string" } },
+      "required": ["linux", "macos", "windows"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["id", "version", "title", "group", "phrases", "steps", "done", "undo", "tested"],
+  "additionalProperties": false,
+  "$defs": {
+    "condition": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)? (is set|is empty|(=|!=) \\S+)( and [a-z_]+(\\.[a-z_]+)? (is set|is empty|(=|!=) \\S+))*$" },
+    "risk": { "enum": ["R", "C", "H"] },
+    "flags": { "type": "array", "items": { "enum": ["N", "P"] } },
+    "slot": {
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["port", "int", "ext", "path", "branch", "new_branch", "ref", "program", "url", "text", "choice", "command", "version", "repo"] },
+        "from": { "type": "array", "items": { "enum": ["request", "error", "failed_command", "project", "project_parent", "history", "taste", "output", "ask"] } },
+        "choices": { "type": "array", "items": { "type": "string" } },
+        "default": { "type": "string" },
+        "ask": { "type": "string" },
+        "optional": { "type": "boolean" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z_]+$" }, "title": { "type": "string" }, "hidden": { "type": "boolean" },
+        "risk": { "$ref": "#/$defs/risk" }, "flags": { "$ref": "#/$defs/flags" }, "public": { "type": "boolean" },
+        "both": { "type": "string" }, "sh": { "type": "string" }, "pwsh": { "type": "string" },
+        "do": { "type": "string" }, "command": { "type": "string" }, "cwd": { "type": "string" },
+        "if": { "$ref": "#/$defs/condition" }, "always": { "type": "boolean" }, "optional": { "type": "boolean" },
+        "ask": { "type": "string" }, "confirm_key": { "type": "string" },
+        "ok_exits": { "type": "array", "items": { "type": "integer" } }, "timeout_s": { "type": "integer" },
+        "save": { "type": "string" }, "lines": { "type": "boolean" }, "keep": { "type": "string" },
+        "drop": { "type": "array", "items": { "type": "string" } },
+        "each": { "type": "string" }, "let": { "type": "object", "additionalProperties": { "type": "string" } },
+        "try_first": { "type": "boolean" }, "on_error": { "enum": ["stop", "go_on", "drop_item"] },
+        "attach": { "type": "string" }, "keep_item_if": { "type": "string" },
+        "repeat": { "type": "string" }, "until": { "$ref": "#/$defs/condition" }, "every_ms": { "type": "integer" },
+        "max_s": { "type": "integer" }, "on_timeout": { "enum": ["stop", "go_on"] },
+        "glob": { "type": "string" }, "text": { "type": "string" }, "source": { "type": "string" }, "target": { "type": "string" },
+        "also": { "type": "array", "items": { "type": "string" } }, "folder": { "type": "string" }, "base": { "type": "string" },
+        "repo": { "type": "string" }, "branch": { "type": "string" }, "groups": { "type": "array" }, "if_none": { "type": "string" },
+        "note": { "type": "string" }
+      },
+      "required": ["id", "title", "risk"],
+      "additionalProperties": false
+    },
+    "done": {
+      "type": "object",
+      "properties": {
+        "if": { "$ref": "#/$defs/condition" }, "text": { "type": "string" },
+        "check": { "enum": ["http", "command", "files_exist", "last_step_ok", "free_space_up"] },
+        "url": { "type": "string" }, "status": { "type": "integer" }, "max_s": { "type": "integer" },
+        "both": { "type": "string" }, "sh": { "type": "string" }, "pwsh": { "type": "string" },
+        "expect": { "type": "string", "pattern": "^(empty|= .+|lacks .+)$" },
+        "files": { "type": "string" }, "of": { "type": "string" }, "tolerance": { "type": "number" }, "note": { "type": "string" }
+      },
+      "required": ["text", "check"],
+      "additionalProperties": false
+    },
+    "undo": {
+      "type": "object",
+      "properties": {
+        "if": { "$ref": "#/$defs/condition" }, "text": { "type": "string" }, "risk": { "$ref": "#/$defs/risk" },
+        "flags": { "$ref": "#/$defs/flags" }, "ask": { "type": "string" }, "each": { "type": "string" },
+        "let": { "type": "object" }, "both": { "type": "string" }, "sh": { "type": "string" }, "pwsh": { "type": "string" },
+        "do": { "type": "string" }, "command": { "type": "string" }, "cwd": { "type": "string" }, "target": { "type": "string" }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    }
+  }
+}

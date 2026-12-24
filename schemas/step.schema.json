@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One step as the harness builds it",
+  "description": "Never written by a model. This is what the run sheet shows, the runner runs and the history keeps.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string" },
+    "source": { "type": "string", "pattern": "^(skill:[a-z0-9-]+@[0-9]+|command:[a-z0-9-]+|model:.+|typed)$" },
+    "layer": { "enum": ["shell", "skill", "local", "openrouter"] },
+    "goal": { "type": "string" },
+    "shell": { "enum": ["sh", "pwsh", "none"] },
+    "command": { "type": "string" },
+    "action": { "type": "string", "description": "A built-in action, when shell is none" },
+    "cwd": { "type": "string" },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "level": { "enum": ["R", "C", "H", "X"] },
+        "flags": { "type": "array", "items": { "enum": ["N", "P"] }, "uniqueItems": true },
+        "set_by": { "enum": ["rules", "skill", "model"], "description": "Who gave the highest level. A model can only raise it" }
+      },
+      "required": ["level", "flags", "set_by"],
+      "additionalProperties": false
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "targets": { "type": "array", "items": { "type": "string" } },
+        "count": { "type": ["integer", "null"] },
+        "bytes": { "type": ["integer", "null"] }
+      },
+      "required": ["targets"],
+      "additionalProperties": false
+    },
+    "ask": { "type": ["string", "null"] },
+    "timeout_s": { "type": "integer", "minimum": 1 },
+    "expect": { "type": ["object", "null"], "properties": { "check": { "type": "string" } }, "required": ["check"] },
+    "undo": {
+      "type": ["object", "null"],
+      "properties": { "command": { "type": "string" }, "cwd": { "type": "string" }, "text": { "type": "string" } }
+    },
+    "taste_used": { "type": "array", "items": { "type": "string" } }
+  },
+  "required": ["id", "source", "layer", "goal", "shell", "cwd", "risk", "preview", "ask", "timeout_s", "expect", "undo", "taste_used"],
+  "additionalProperties": false
+}

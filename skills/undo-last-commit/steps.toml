@@ -1,0 +1,124 @@
+id = "undo-last-commit"
+version = 1
+title = "Undo the last commit"
+group = "chain"
+phrases = [
+  "undo (my|the|that|) last commit [but keep (the|my) (files|work|changes)]",
+  "(undo|uncommit) [that|the] commit",
+  "uncommit",
+  "take back (my|the) last commit",
+  "i committed (too early|by mistake|to the wrong branch)",
+]
+
+[[steps]]
+id = "look"
+title = "Look at the commit"
+risk = "R"
+both = "git log -1 '--format=%h %s'"
+save = "commit"
+
+[[steps]]
+id = "sha"
+title = "Remember where it was"
+hidden = true
+risk = "R"
+both = "git rev-parse HEAD"
+save = "old_sha"
+
+[[steps]]
+id = "parent"
+title = "Find the commit before it"
+hidden = true
+risk = "R"
+both = "git rev-parse --verify --quiet HEAD~1"
+ok_exits = [0, 1]
+save = "parent"
+
+[[steps]]
+id = "first"
+title = "Nothing before it"
+hidden = true
+if = "parent is empty"
+risk = "R"
+do = "stop"
+text = "This is the first commit in the repo, so there is nothing to go back to."
+
+[[steps]]
+id = "pushed"
+title = "Check whether anyone else has it"
+risk = "R"
+both = "git rev-list --count '@{upstream}..HEAD'"
+ok_exits = [0, 128]
+save = "ahead"
+note = "Exit 128 means no upstream, which counts as not pushed. Zero ahead means pushed."
+
+[[steps]]
+id = "merge"
+title = "Check for a merge commit"
+hidden = true
+if = "ahead = 0"
+risk = "R"
+both = "git rev-parse --verify --quiet 'HEAD^2'"
+ok_exits = [0, 1]
+save = "second_parent"
+
+[[steps]]
+id = "reset"
+title = "Take it back and keep the work staged"
+if = "ahead != 0"
+risk = "C"
+both = "git reset --soft HEAD~1"
+
+[[steps]]
+id = "revert"
+title = "Add a commit that reverses it"
+if = "ahead = 0 and second_parent is empty"
+risk = "C"
+ask = "{commit} is already pushed. Add a new commit that reverses it?"
+both = "git revert --no-edit HEAD"
+
+[[steps]]
+id = "revert_merge"
+title = "Add a commit that reverses the merge"
+if = "ahead = 0 and second_parent is set"
+risk = "C"
+ask = "{commit} is a merge and is already pushed. Add a new commit that reverses it?"
+both = "git revert --no-edit -m 1 HEAD"
+
+[[steps]]
+id = "push"
+title = "Push the reversal"
+if = "ahead = 0"
+risk = "C"
+flags = ["N"]
+ask = "Push the reversal?"
+optional = true
+both = "git push"
+
+[[done]]
+if = "ahead != 0"
+text = "The work in {commit} is still staged"
+check = "command"
+both = "git rev-parse HEAD"
+expect = "= {parent}"
+
+[[done]]
+text = "The newest commit reverses {commit}"
+check = "command"
+both = "git rev-parse HEAD~1"
+expect = "= {old_sha}"
+
+[[undo]]
+if = "ahead != 0"
+text = "Put {commit} back"
+both = "git reset --soft {old_sha}"
+
+[[undo]]
+text = "Reverse the reversal"
+both = "git revert --no-edit HEAD"
+
+[tested]
+linux = "2026-12-24"
+macos = ""
+windows = ""
+note = "bash and PowerShell 7.5 on Linux, against a local remote."

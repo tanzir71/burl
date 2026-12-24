@@ -1,0 +1,8 @@
+/target/
+/handover/spike/target/
+/dist/
+__pycache__/
+*.pdb
+.DS_Store
+Thumbs.db
+.env

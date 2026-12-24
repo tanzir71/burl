@@ -1,0 +1,36 @@
+{"line": "git status", "expect": "command"}
+{"line": "ls", "expect": "command"}
+{"line": "cd ..", "expect": "command"}
+{"line": "FOO=1 pnpm dev", "expect": "command"}
+{"line": "./build.sh --release", "expect": "command"}
+{"line": "C:\\tools\\fd.exe -e rs", "expect": "command"}
+{"line": "$env:PATH", "expect": "command"}
+{"line": "/fix", "expect": "slash"}
+{"line": "/taste packages", "expect": "slash"}
+{"line": "/usr/bin/env python3", "expect": "command", "why": "a path, not a slash command"}
+{"line": "", "expect": "empty"}
+{"line": "port 3000 is taken", "expect": "request"}
+{"line": "undo my last commit", "expect": "request"}
+{"line": "what is using the most memory", "expect": "request"}
+{"line": "convert all movs to mp4", "expect": "request"}
+{"line": "uncommit", "expect": "request", "why": "one word, but a skill knows it"}
+{"line": "I'm out of space", "expect": "request"}
+{"line": "gti", "expect": "command", "why": "a typo stays a command, so the shell can say so"}
+{"line": "gti status", "expect": "command"}
+{"line": "pnmp install --frozen-lockfile", "expect": "command"}
+{"line": "nosuchtool --flag value", "expect": "command"}
+{"line": "find the file called invoice", "expect": "hint", "why": "find is a program. It stays a command and offers Ctrl I"}
+{"line": "kill whatever is on 3000", "expect": "hint"}
+{"line": "make this repo run", "expect": "hint"}
+{"line": "sort the files by size", "expect": "hint"}
+{"line": "who is on port 3000", "expect": "hint"}
+{"line": "find . -name '*.rs'", "expect": "command"}
+{"line": "kill 18244", "expect": "command"}
+{"line": "make build", "expect": "command"}
+{"line": "make test all", "expect": "hint", "why": "a false alarm. It still runs as typed"}
+{"line": "echo this is a test", "expect": "hint", "why": "a false alarm. It still runs as typed"}
+{"line": "git commit -m \"make this the default\"", "expect": "command"}
+{"line": "cat notes.md | grep the", "expect": "command"}
+{"line": "docker compose up", "expect": "command"}
+{"line": "fix the failing test", "expect": "request"}
+{"line": "delete everything", "expect": "request"}

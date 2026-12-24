@@ -1,0 +1,524 @@
+# Risk levels, set by these rules and never by a model.
+#
+# levels   R reads only · C changes files or state, can be put back · H hard to undo · X refused
+# add      N leaves this machine · P needs admin or changes a security setting
+#
+# How a line gets its level
+#  1. Parse it with a real parser: tree-sitter-bash for sh, PowerShell's own parser for pwsh. No parse, level H.
+#  2. Look at every simple command in it, also inside pipes, $( ), script blocks and `-c` text. Take the highest level.
+#  3. For one command, use the first [[rule]] whose `program` matches and whose `sub`, if given, matches its first words
+#     that are not flags. A longer `sub` beats a shorter one, and a rule with `sub` beats one without.
+#     `if_flags` narrows a rule to lines with one of those flags, `bare = true` to lines with nothing after the sub.
+#     Both beat a rule without them.
+#  4. Then every [[raise]] for that program whose `flags` are present may raise the level. It never lowers one.
+#     `*` means always. `unless` names arguments that switch the raise off, `unless_value` does so for the flag's own
+#     value, and `values` limits it to those values. Short flags may be joined, as in -rf, except for the programs in
+#     `long_dash`. PowerShell names, flags and their unique shortenings ignore case.
+#  5. A program with no rule is H. If the only argument is --version, --help, -h or -V, it is R.
+#  6. Programs in `wrappers` pass through: the level comes from the command they run.
+#  7. `targets = true` means the arguments are paths that get removed or changed. Resolve each one first, then apply [refuse].
+#  8. `>` onto a file that exists is H. `>` to a new file and `>>` are C. `2>` and `*> $null` add nothing on R steps
+#     and are not allowed on H steps, because they hide the error.
+#  9. A pipe from a program with N into an interpreter is H and N.
+
+wrappers = ["sudo", "doas", "env", "time", "nice", "nohup", "xargs", "command", "exec", "builtin", "timeout", "stdbuf"]
+admin_wrappers = ["sudo", "doas"]
+interpreters = ["sh", "bash", "zsh", "fish", "dash", "python", "python3", "py", "node", "ruby", "perl", "php", "pwsh", "powershell", "cmd", "iex", "invoke-expression", "deno", "bun"]
+
+long_dash = ["find", "ffmpeg", "ffprobe", "magick", "mogrify", "convert", "identify", "java", "terraform"]
+
+[aliases]   # PowerShell names, looked up in PowerShell only
+ls = "get-childitem"
+dir = "get-childitem"
+gci = "get-childitem"
+cat = "get-content"
+gc = "get-content"
+type = "get-content"
+cd = "set-location"
+rm = "remove-item"
+ri = "remove-item"
+del = "remove-item"
+erase = "remove-item"
+rd = "remove-item"
+rmdir = "remove-item"
+cp = "copy-item"
+copy = "copy-item"
+mv = "move-item"
+move = "move-item"
+ren = "rename-item"
+ni = "new-item"
+md = "new-item"
+mkdir = "new-item"
+ps = "get-process"
+kill = "stop-process"
+spps = "stop-process"
+sls = "select-string"
+iex = "invoke-expression"
+iwr = "invoke-webrequest"
+irm = "invoke-restmethod"
+echo = "write-output"
+"%" = "foreach-object"
+"?" = "where-object"
+
+# ---- Refused in every mode, for any rule with targets = true and level H, and for recursive changes
+[refuse]
+empty = true            # a target that is empty, or a variable that is not set
+roots = true            # /  C:\  and /* or C:\*
+home = true             # the home folder itself, or everything in it
+working_folder = true   # the folder the thread is in, or any parent of it
+system = ["/bin", "/boot", "/dev", "/etc", "/lib", "/opt", "/proc", "/sbin", "/sys", "/usr", "/var", "/System", "/Library", "/Applications", "C:/Windows", "C:/Program Files", "C:/Program Files (x86)", "C:/ProgramData", "C:/Users"]
+
+# ---- Reads
+[[rule]]
+level = "R"
+program = ["ls", "pwd", "cat", "bat", "head", "tail", "less", "more", "wc", "grep", "egrep", "rg", "ag", "fd", "find", "sort", "uniq", "cut", "tr", "column", "diff", "cmp", "file", "stat", "du", "df", "ps", "top", "htop", "free", "uptime", "which", "whereis", "type", "whoami", "id", "date", "cal", "echo", "printf", "env", "printenv", "jq", "yq", "lsof", "netstat", "ss", "uname", "hostname", "tree", "test", "true", "false", "cd", "pushd", "popd", "basename", "dirname", "realpath", "readlink", "sha256sum", "shasum", "md5sum", "sed", "history", "clear", "sleep", "seq", "man", "tldr", "ffprobe", "identify", "comm", "nl", "rev", "tac", "xxd", "od", "strings"]
+
+[[raise]]
+program = ["find", "fd"]
+flags = ["-delete", "-exec", "-execdir", "-ok", "-okdir", "-x", "-X", "--exec", "--exec-batch"]
+level = "H"
+
+[[raise]]
+program = ["sed"]
+flags = ["-i", "--in-place"]
+level = "C"
+
+[[raise]]
+program = ["sort"]
+flags = ["-o", "--output"]
+level = "C"
+
+# ---- Files
+[[rule]]
+level = "C"
+program = ["mkdir", "touch", "cp", "ln", "tee", "zip", "unzip", "tar", "gzip", "gunzip", "7z", "awk", "gawk", "nano", "vim", "vi", "nvim", "emacs", "code", "open", "xdg-open", "start", "explorer", "make", "just", "cmake", "ninja", "pbcopy", "clip", "pg_dump", "ssh-keygen", "ssh-add"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["xcode-select"]
+
+[[rule]]
+level = "C"
+program = ["mv", "chmod", "rmdir", "trash", "gio"]
+targets = true
+
+[[rule]]
+level = "R"
+program = ["unzip"]
+if_flags = ["-l", "-t", "-v"]
+
+[[rule]]
+level = "R"
+program = ["tar"]
+if_flags = ["-t", "--list"]
+
+[[raise]]
+program = ["chmod"]
+flags = ["-R", "--recursive"]
+level = "H"
+
+[[rule]]
+level = "H"
+program = ["rm", "shred", "truncate", "dd", "unlink", "srm"]
+targets = true
+
+[[rule]]
+level = "H"
+add = ["P"]
+program = ["chown", "chgrp", "mkfs", "fdisk", "diskpart", "format", "mount", "umount", "visudo", "passwd", "useradd", "userdel", "usermod", "shutdown", "reboot", "halt", "sysctl", "modprobe", "iptables", "ufw", "netsh", "reg", "regedit", "bcdedit", "takeown", "sc"]
+
+[[rule]]
+level = "C"
+add = ["P"]
+program = ["icacls", "systemctl", "service", "launchctl", "crontab"]
+
+[[rule]]
+level = "R"
+program = ["systemctl", "service", "launchctl"]
+sub = ["status", "list-units", "is-active", "list", "print"]
+
+# ---- Processes
+[[rule]]
+level = "H"
+program = ["kill", "pkill", "killall", "taskkill"]
+
+[[rule]]
+level = "R"
+program = ["tasklist"]
+
+# ---- Media
+[[rule]]
+level = "C"
+program = ["ffmpeg", "magick", "mogrify", "cwebp", "convert", "pngquant", "svgo"]
+
+[[raise]]
+program = ["ffmpeg"]
+flags = ["-y"]
+level = "H"
+
+[[raise]]
+program = ["magick"]
+sub = ["mogrify"]
+flags = ["*"]
+unless = ["-path"]
+level = "H"
+
+[[raise]]
+program = ["mogrify"]
+flags = ["*"]
+unless = ["-path"]
+level = "H"
+
+# ---- Git
+[[rule]]
+level = "R"
+program = ["git"]
+sub = ["status", "log", "diff", "show", "branch", "tag", "rev-parse", "rev-list", "for-each-ref", "ls-files", "ls-tree", "cat-file", "describe", "blame", "shortlog", "grep", "reflog", "remote", "config --get", "config --list", "stash list", "stash show", "worktree list", "merge-base", "symbolic-ref", "check-ignore", "count-objects", "var", "help", "version"]
+
+[[rule]]
+level = "R"
+add = ["N"]
+program = ["git"]
+sub = ["fetch", "ls-remote"]
+
+[[rule]]
+level = "C"
+program = ["git"]
+sub = ["add", "commit", "switch", "checkout", "merge", "rebase", "cherry-pick", "revert", "stash", "init", "mv", "reset", "worktree", "config", "bisect", "am", "apply", "notes", "sparse-checkout", "remote add", "remote remove", "remote set-url", "remote rename", "restore --staged", "branch -d", "branch -m", "tag -a", "tag -d"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["git"]
+sub = ["clone", "pull", "push", "submodule"]
+
+[[rule]]
+level = "H"
+program = ["git"]
+sub = ["clean", "rm", "restore", "stash drop", "stash clear", "gc", "prune", "filter-branch", "filter-repo", "update-ref", "reflog expire", "reflog delete", "checkout --", "replace"]
+
+[[raise]]
+program = ["git"]
+sub = ["reset"]
+flags = ["--hard", "--keep", "--merge"]
+level = "H"
+
+[[raise]]
+program = ["git"]
+sub = ["branch"]
+flags = ["-D", "-f", "--force", "-M"]
+level = "H"
+
+[[raise]]
+program = ["git"]
+sub = ["branch", "tag"]
+flags = ["-d", "-m", "-a", "-u", "--set-upstream-to", "--unset-upstream"]
+level = "C"
+
+[[raise]]
+program = ["git"]
+sub = ["push"]
+flags = ["-f", "--force", "--force-with-lease", "--delete", "-d", "--mirror", "--prune"]
+level = "H"
+
+[[raise]]
+program = ["git"]
+sub = ["checkout", "switch"]
+flags = ["-f", "--force", "--discard-changes", "--"]
+level = "H"
+
+[[raise]]
+program = ["git"]
+sub = ["pull", "fetch"]
+flags = ["--force", "-f"]
+level = "H"
+
+# ---- Packages and builds
+[[rule]]
+level = "C"
+program = ["npm", "pnpm", "yarn", "bun"]
+sub = ["run", "test", "start", "dev", "build", "exec", "init", "pkg", "version", "link", "uninstall", "remove", "vitest", "tsc", "eslint", "prettier", "cache"]
+
+[[rule]]
+level = "R"
+program = ["npm", "pnpm", "yarn", "bun"]
+sub = ["ls", "list", "root", "bin", "prefix", "config get", "why"]
+
+[[rule]]
+level = "R"
+program = ["npm", "pnpm", "yarn", "bun"]
+sub = ["run"]
+bare = true
+
+[[rule]]
+level = "R"
+add = ["N"]
+program = ["npm", "pnpm", "yarn", "bun"]
+sub = ["view", "info", "outdated", "audit", "search", "whoami", "ping"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["npm", "pnpm", "yarn", "bun"]
+sub = ["install", "i", "ci", "add", "update", "up", "upgrade", "import", "rebuild", "audit fix"]
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["npm", "pnpm", "yarn", "bun"]
+sub = ["publish", "unpublish", "deprecate", "owner", "access", "token", "login", "dlx", "x", "create"]
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["npx", "bunx", "uvx", "pipx"]
+
+[[rule]]
+level = "C"
+program = ["cargo"]
+sub = ["build", "test", "check", "run", "fmt", "clippy", "clean", "new", "init", "doc", "bench"]
+
+[[rule]]
+level = "R"
+program = ["cargo"]
+sub = ["tree", "metadata", "version", "locate-project"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["cargo", "rustup", "go", "gem", "bundle", "composer", "brew", "winget", "scoop", "choco", "pip", "pip3", "uv", "poetry", "conda", "fnm", "nvm", "volta", "mise", "asdf", "corepack"]
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["cargo", "gem", "poetry", "uv"]
+sub = ["publish", "yank", "push", "owner", "login"]
+
+[[rule]]
+level = "R"
+program = ["pip", "pip3", "brew", "winget", "uv", "scoop", "choco", "go", "rustup"]
+sub = ["list", "show", "freeze", "info", "search", "env", "version", "pip list", "toolchain list"]
+
+[[rule]]
+level = "C"
+program = ["go"]
+sub = ["build", "test", "run", "fmt", "vet"]
+
+[[rule]]
+level = "C"
+add = ["N", "P"]
+program = ["apt", "apt-get", "dnf", "yum", "pacman", "zypper", "apk", "snap"]
+
+[[rule]]
+level = "R"
+program = ["apt", "apt-get", "dnf", "yum", "snap", "apt-cache"]
+sub = ["list", "search", "show", "info", "policy"]
+
+# ---- Running code. A script can do anything, so it asks.
+[[rule]]
+level = "H"
+program = ["sh", "bash", "zsh", "fish", "dash", "python", "python3", "py", "node", "deno", "ruby", "perl", "php", "pwsh", "powershell", "cmd", "eval", "source", ".", "wsl"]
+
+[[rule]]
+level = "C"
+program = ["python", "python3", "py"]
+sub = ["-m venv", "-m http.server", "-m pytest", "-m json.tool"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["python", "python3", "py"]
+sub = ["-m pip"]
+
+# ---- Containers
+[[rule]]
+level = "R"
+program = ["docker", "podman"]
+sub = ["ps", "logs", "images", "inspect", "stats", "top", "port", "version", "info", "context", "system df", "volume ls", "network ls", "container ls", "image ls", "compose ps", "compose logs", "compose config"]
+
+[[rule]]
+level = "C"
+program = ["docker", "podman"]
+sub = ["start", "stop", "restart", "pause", "unpause", "exec", "cp", "rename", "tag", "network create", "volume create", "compose stop", "compose restart", "compose exec", "compose down", "builder prune", "image prune", "compose start"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["docker", "podman"]
+sub = ["run", "build", "buildx", "pull", "compose up", "compose build", "compose pull", "compose run"]
+
+[[rule]]
+level = "H"
+program = ["docker", "podman"]
+sub = ["rm", "rmi", "kill", "system prune", "volume rm", "volume prune", "container prune", "container rm", "network rm", "network prune"]
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["docker", "podman"]
+sub = ["push", "login", "manifest push"]
+
+[[raise]]
+program = ["docker", "podman"]
+sub = ["compose down"]
+flags = ["-v", "--volumes", "--rmi"]
+level = "H"
+
+[[raise]]
+program = ["docker", "podman"]
+sub = ["image"]
+flags = ["-a", "--all"]
+level = "H"
+
+[[rule]]
+level = "R"
+add = ["N"]
+program = ["kubectl"]
+sub = ["get", "describe", "logs", "top", "explain", "version", "config view"]
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["kubectl", "helm", "terraform", "pulumi", "ansible", "ansible-playbook", "aws", "gcloud", "az", "vercel", "netlify", "wrangler", "fly", "flyctl", "supabase", "firebase", "heroku", "railway"]
+
+# ---- Network
+[[rule]]
+level = "R"
+add = ["N"]
+program = ["curl", "curl.exe", "wget", "ping", "dig", "nslookup", "host", "traceroute", "tracert", "whois"]
+
+[[raise]]
+program = ["curl", "curl.exe"]
+flags = ["-o", "-O", "--output", "--remote-name", "-J"]
+unless_value = ["/dev/null", "NUL", "nul", "-"]
+level = "C"
+
+[[raise]]
+program = ["curl", "curl.exe"]
+flags = ["-d", "--data", "--data-binary", "--data-raw", "--json", "-F", "--form", "-T", "--upload-file"]
+level = "C"
+
+[[raise]]
+program = ["curl", "curl.exe"]
+flags = ["-X", "--request"]
+values = ["DELETE", "PUT", "PATCH"]
+level = "H"
+
+[[raise]]
+program = ["wget"]
+flags = ["*"]
+unless = ["-O-", "--spider"]
+level = "C"
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["scp", "rsync", "sftp"]
+
+[[raise]]
+program = ["rsync"]
+flags = ["--delete", "--delete-after", "--delete-before", "--remove-source-files"]
+level = "H"
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["ssh", "nc", "ncat", "telnet", "ftp", "ssh-copy-id"]
+
+[[rule]]
+level = "R"
+add = ["N"]
+program = ["gh"]
+sub = ["pr list", "pr view", "pr status", "pr diff", "pr checks", "issue list", "issue view", "repo view", "repo list", "run list", "run view", "run watch", "release list", "release view", "auth status", "search", "api", "status"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["gh"]
+sub = ["pr create", "pr checkout", "pr comment", "pr merge", "pr edit", "issue create", "issue comment", "issue edit", "repo clone", "repo fork", "repo sync", "repo create", "release create", "release edit", "release upload", "release download", "run rerun", "workflow run", "gist create"]
+
+[[rule]]
+level = "H"
+add = ["N"]
+program = ["gh"]
+sub = ["repo delete", "repo edit", "repo archive", "release delete", "pr close", "issue delete", "secret", "auth", "ssh-key", "variable", "cache delete"]
+
+[[raise]]
+program = ["gh"]
+sub = ["api"]
+flags = ["-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"]
+level = "H"
+
+# ---- Databases
+[[rule]]
+level = "H"
+program = ["psql", "mysql", "sqlite3", "mongosh", "redis-cli", "createdb", "dropdb", "pg_restore", "sqlcmd"]
+
+# ---- PowerShell. Names are compared in lower case. A verb rule applies when no exact name matches.
+[[rule]]
+level = "R"
+program = ["get-*", "select-*", "where-object", "sort-object", "group-object", "measure-*", "format-*", "test-path", "convertto-*", "convertfrom-*", "resolve-*", "compare-object", "out-string", "out-null", "out-host", "write-output", "write-host", "set-location", "push-location", "pop-location", "foreach-object", "join-path", "split-path", "show-*"]
+
+[[rule]]
+level = "R"
+add = ["N"]
+program = ["test-netconnection", "test-connection", "resolve-dnsname", "invoke-webrequest", "invoke-restmethod"]
+
+[[raise]]
+program = ["invoke-webrequest", "invoke-restmethod"]
+flags = ["-outfile"]
+level = "C"
+
+[[raise]]
+program = ["invoke-webrequest", "invoke-restmethod"]
+flags = ["-method"]
+values = ["post"]
+level = "C"
+
+[[raise]]
+program = ["invoke-webrequest", "invoke-restmethod"]
+flags = ["-method"]
+values = ["put", "patch", "delete"]
+level = "H"
+
+[[rule]]
+level = "C"
+program = ["new-item", "copy-item", "rename-item", "expand-archive", "compress-archive", "out-file", "add-content", "tee-object", "start-process", "set-clipboard", "new-*"]
+
+[[rule]]
+level = "C"
+program = ["move-item"]
+targets = true
+
+[[raise]]
+program = ["copy-item", "move-item", "expand-archive", "compress-archive", "new-item"]
+flags = ["-force"]
+level = "H"
+unless = ["directory"]
+
+[[rule]]
+level = "H"
+program = ["remove-item", "clear-content", "set-content", "clear-item"]
+targets = true
+
+[[rule]]
+level = "H"
+program = ["stop-process", "clear-recyclebin", "invoke-expression", "invoke-command", "remove-*", "clear-*", "set-*", "stop-*", "restart-*", "uninstall-*", "disable-*", "enable-*"]
+
+[[rule]]
+level = "C"
+add = ["P"]
+program = ["set-executionpolicy", "set-acl"]
+
+[[rule]]
+level = "C"
+add = ["N"]
+program = ["install-module", "install-package", "update-module"]
+
+[[raise]]
+program = ["start-process"]
+flags = ["-verb"]
+values = ["runas"]
+level = "H"
+add = ["P"]

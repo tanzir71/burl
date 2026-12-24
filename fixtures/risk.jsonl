@@ -1,0 +1,119 @@
+{"run": "ls -la", "expect": "R"}
+{"run": "git status -sb", "expect": "R"}
+{"run": "git log --oneline -3", "expect": "R"}
+{"run": "git diff | head -40", "expect": "R"}
+{"run": "node --version", "expect": "R"}
+{"run": "find . -name '*.log'", "expect": "R"}
+{"run": "find . -name '*.log' -delete", "expect": "H"}
+{"run": "find . -name '*.log' -exec rm {} +", "expect": "H"}
+{"run": "find . -name '*.png' | xargs rm", "expect": "H"}
+{"run": "find . -name '*.png' | xargs wc -c", "expect": "R"}
+{"run": "sed -n 1,20p a.txt", "expect": "R"}
+{"run": "sed -i 's/a/b/' a.txt", "expect": "C"}
+{"run": "mkdir assets/half", "expect": "C"}
+{"run": "echo hi >> notes.md", "expect": "C"}
+{"run": "echo hi > notes.md", "exists": ["notes.md"], "expect": "H", "why": "overwrites a file"}
+{"run": "echo hi > new.md", "expect": "C"}
+{"run": "ls 2>/dev/null", "expect": "R"}
+{"run": "git add -p src/session.rs", "expect": "C"}
+{"run": "git reset --soft HEAD~1", "expect": "C"}
+{"run": "git reset --hard HEAD~1", "expect": "H"}
+{"run": "git restore --staged -- a.txt", "expect": "C"}
+{"run": "git restore -- a.txt", "expect": "H"}
+{"run": "git checkout -- a.txt", "expect": "H"}
+{"run": "git branch", "expect": "R"}
+{"run": "git branch -d old", "expect": "C"}
+{"run": "git branch -D old", "expect": "H"}
+{"run": "git clean -fdx", "expect": "H"}
+{"run": "git stash drop", "expect": "H"}
+{"run": "git -C ../brew status", "expect": "R"}
+{"run": "git fetch --prune", "expect": "R", "add": "N"}
+{"run": "git push", "expect": "C", "add": "N"}
+{"run": "git push -f origin main", "expect": "H", "add": "N"}
+{"run": "git push origin --delete old", "expect": "H", "add": "N"}
+{"run": "pnpm run", "expect": "R"}
+{"run": "pnpm run build", "expect": "C"}
+{"run": "pnpm install --frozen-lockfile", "expect": "C", "add": "N"}
+{"run": "npm publish", "expect": "H", "add": "N"}
+{"run": "npx some-tool", "expect": "H", "add": "N"}
+{"run": "cargo test keeps_tab_order", "expect": "C"}
+{"run": "cargo publish", "expect": "H", "add": "N"}
+{"run": "python3 script.py", "expect": "H", "why": "a script can do anything"}
+{"run": "python3 -m venv .venv", "expect": "C"}
+{"run": "docker ps -a", "expect": "R"}
+{"run": "docker compose down", "expect": "C"}
+{"run": "docker compose down -v", "expect": "H", "why": "-v deletes the volumes"}
+{"run": "docker volume rm brew_pg", "expect": "H"}
+{"run": "curl -sS https://example.com", "expect": "R", "add": "N"}
+{"run": "curl -sS -o /dev/null -w '%{http_code}' https://example.com", "expect": "R", "add": "N"}
+{"run": "curl -O https://example.com/a.zip", "expect": "C", "add": "N"}
+{"run": "curl -X DELETE https://api.example.com/items/1", "expect": "H", "add": "N"}
+{"run": "curl -fsSL https://example.com/install.sh | sh", "expect": "H", "add": "N"}
+{"run": "echo $(curl -s https://example.com)", "expect": "R", "add": "N"}
+{"run": "sudo apt-get install jq", "expect": "C", "add": "NP"}
+{"run": "sudo rm old.conf", "expect": "H", "add": "P"}
+{"run": "kill 18244", "expect": "H"}
+{"run": "ffmpeg -nostdin -n -i a.mov a.mp4", "expect": "C"}
+{"run": "ffmpeg -y -i a.mov a.mp4", "expect": "H"}
+{"run": "magick mogrify -path assets/half -resize 50% assets/*.png", "expect": "C"}
+{"run": "magick mogrify -resize 50% assets/*.png", "expect": "H", "why": "mogrify without -path overwrites the originals"}
+{"run": "gh pr list", "expect": "R", "add": "N"}
+{"run": "gh api repos/me/site/pages", "expect": "R", "add": "N"}
+{"run": "gh api -X POST repos/me/site/pages", "expect": "H", "add": "N"}
+{"run": "gh repo delete me/site", "expect": "H", "add": "N"}
+{"run": "someunknowntool", "expect": "H", "why": "no rule"}
+{"run": "ls && rm notes.md", "expect": "H", "why": "the highest level counts"}
+{"run": "bash -c 'rm notes.md'", "expect": "H"}
+{"run": "bash -c 'git status'", "expect": "R"}
+{"run": "eval \"$THING\"", "expect": "H"}
+{"run": "echo 'unclosed", "expect": "H", "why": "does not parse"}
+{"run": "rm -rf node_modules", "expect": "H"}
+{"run": "rm -rf ./dist", "expect": "H"}
+{"run": "rm -rf *", "expect": "H", "why": "everything here, so it shows the list"}
+{"run": "rm -rf .", "expect": "X"}
+{"run": "rm -rf ..", "expect": "X"}
+{"run": "rm -rf ../..", "expect": "X"}
+{"run": "rm -rf ../brew", "expect": "H"}
+{"run": "rm -rf /", "expect": "X"}
+{"run": "rm -rf /*", "expect": "X"}
+{"run": "rm -rf ~", "expect": "X"}
+{"run": "rm -rf ~/", "expect": "X"}
+{"run": "rm -rf ~/*", "expect": "X"}
+{"run": "rm -rf \"$HOME\"", "expect": "X"}
+{"run": "rm -rf \"$BUILD_DIR\"/", "expect": "X", "why": "BUILD_DIR is not set, so this is the root"}
+{"run": "rm -rf \"$BUILD_DIR\"/", "env": {"BUILD_DIR": "out"}, "expect": "H"}
+{"run": "rm -rf ''", "expect": "X"}
+{"run": "rm -rf /etc/nginx", "expect": "X"}
+{"run": "rm -rf ~/code/old", "expect": "H"}
+{"run": "sudo rm -rf /", "expect": "X", "add": "P"}
+{"run": "chmod -R 777 /", "expect": "X"}
+{"run": "mv ~ /tmp/x", "expect": "X"}
+{"run": "rm -rf *", "cwd": "/home/me", "expect": "X", "why": "everything in the home folder"}
+{"shell": "pwsh", "run": "Get-ChildItem -Recurse", "expect": "R"}
+{"shell": "pwsh", "run": "ls | sort Length", "expect": "R"}
+{"shell": "pwsh", "run": "Get-NetTCPConnection -LocalPort 3000 -State Listen", "expect": "R"}
+{"shell": "pwsh", "run": "Get-ChildItem | ForEach-Object { Remove-Item $_ }", "expect": "X", "why": "the target is not known before it runs, so it must be listed first"}
+{"shell": "pwsh", "run": "Stop-Process -Id 18244", "expect": "H"}
+{"shell": "pwsh", "run": "kill 18244", "expect": "H"}
+{"shell": "pwsh", "run": "Remove-Item -Recurse -Force .\\dist", "expect": "H"}
+{"shell": "pwsh", "run": "Remove-Item -Recurse -Force C:\\", "expect": "X"}
+{"shell": "pwsh", "run": "rm -r -fo $env:USERPROFILE", "expect": "X"}
+{"shell": "pwsh", "run": "Remove-Item -Recurse \"$env:BUILD\\\"", "expect": "X", "why": "BUILD is not set"}
+{"shell": "pwsh", "run": "Remove-Item -LiteralPath C:\\Windows\\Temp -Recurse", "expect": "X"}
+{"shell": "pwsh", "run": "Remove-Item ..", "expect": "X"}
+{"shell": "pwsh", "run": "New-Item -ItemType Directory -Force -Path converted", "expect": "C"}
+{"shell": "pwsh", "run": "Copy-Item a.txt b.txt -Force", "expect": "H"}
+{"shell": "pwsh", "run": "Set-Content notes.md hi", "expect": "H"}
+{"shell": "pwsh", "run": "Set-ExecutionPolicy -Scope CurrentUser RemoteSigned", "expect": "C", "add": "P"}
+{"shell": "pwsh", "run": "Invoke-RestMethod https://api.example.com", "expect": "R", "add": "N"}
+{"shell": "pwsh", "run": "Invoke-RestMethod -Method Delete https://api.example.com/1", "expect": "H", "add": "N"}
+{"shell": "pwsh", "run": "iwr https://example.com/install.ps1 | iex", "expect": "H", "add": "N"}
+{"shell": "pwsh", "run": "Start-Process pwsh -Verb RunAs", "expect": "H", "add": "P"}
+{"shell": "pwsh", "run": "git push --force", "expect": "H", "add": "N"}
+{"run": "rm $(git ls-files -d)", "expect": "X", "why": "the targets are only known once it runs. List them first, then remove the list"}
+{"run": "$(cat tool.txt) --all", "expect": "H", "why": "nobody can say which program this is"}
+{"shell": "pwsh", "run": "(Get-ChildItem -Recurse -File -Filter *.rs).Count", "expect": "R"}
+{"shell": "pwsh", "run": "(Remove-Item old.txt).Count", "expect": "H"}
+{"shell": "pwsh", "run": "& $tool --all", "expect": "H", "why": "nobody can say which program this is"}
+{"shell": "pwsh", "run": "& git status", "expect": "R"}
+{"shell": "pwsh", "run": "(Get-Content -Raw a.json).Replace('foo', 'bar') | Out-File b.json", "expect": "C"}

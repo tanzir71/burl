@@ -1,0 +1,109 @@
+id = "set-up-repo"
+version = 1
+title = "Set up a cloned repo"
+group = "chain"
+phrases = [
+  "(get|set up|start|run) this (project|repo|app|thing) [running|going|up]",
+  "set this up",
+  "(get|set) this (running|going|up and running)",
+  "how do i (run|start) this [project|repo|app]",
+  "make this (project|repo|app) (run|work)",
+]
+
+[slots.manager]
+type = "choice"
+choices = ["npm", "pnpm", "yarn", "bun", "uv", "poetry", "pip", "cargo", "go"]
+from = ["project", "ask"]
+
+[slots.install_cmd]
+type = "command"
+from = ["project"]
+
+[slots.start_cmd]
+type = "command"
+from = ["project", "ask"]
+optional = true
+
+[slots.port]
+type = "port"
+from = ["project", "output"]
+optional = true
+
+[slots.runtime]
+type = "text"
+from = ["project"]
+optional = true
+
+[slots.wanted]
+type = "version"
+from = ["project"]
+optional = true
+
+[[steps]]
+id = "read"
+title = "Read what the repo needs"
+risk = "R"
+do = "project_info"
+save = "project"
+note = "Sets manager, install_cmd, start_cmd, port, runtime, wanted and env_missing. The lookup table is in handover/05-skills-and-taste.md."
+
+[[steps]]
+id = "runtime"
+title = "Switch {runtime} to {wanted}"
+if = "wanted is set and project.runtime_ok = no"
+risk = "C"
+ask = "Switch {runtime} from {project.have} to {wanted}?"
+do = "use_runtime"
+note = "Each step is its own process, so `fnm use` in one step does not reach the next. The harness finds the wanted version's folder and puts it first in PATH for the later steps and for this thread."
+
+[[steps]]
+id = "install"
+title = "Install packages"
+risk = "C"
+flags = ["N"]
+ask = "Install packages? Install scripts run other people's code."
+do = "command"
+command = "{install_cmd}"
+timeout_s = 900
+
+[[steps]]
+id = "env"
+title = "Copy .env.example to .env"
+if = "project.env_example = yes and project.env = no"
+risk = "C"
+ask = "Copy .env.example to .env? You fill in {project.env_missing}."
+do = "copy_new"
+source = ".env.example"
+target = ".env"
+note = "Only names are listed. Values never go to a model."
+
+[[steps]]
+id = "start"
+title = "Start the dev server in a new tab"
+if = "start_cmd is set"
+risk = "C"
+do = "new_tab"
+command = "{start_cmd}"
+
+[[done]]
+if = "port is set"
+text = "localhost:{port} answers"
+check = "http"
+url = "http://localhost:{port}/"
+max_s = 30
+
+[[done]]
+text = "Packages are in"
+check = "last_step_ok"
+
+[[undo]]
+if = "project.env = no and project.env_example = yes"
+text = "Move the new .env to the trash. Packages stay"
+do = "trash"
+target = ".env"
+
+[tested]
+linux = ""
+macos = ""
+windows = ""
+note = "The built-in actions this needs do not exist yet. Test with a small npm, pnpm, uv and cargo repo."

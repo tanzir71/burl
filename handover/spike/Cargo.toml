@@ -1,0 +1,19 @@
+[package]
+name = "burl-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+default-run = "burl-spike"
+
+[dependencies]
+alacritty_terminal = "=0.26.0"
+anyhow = "1"
+async-channel = "2"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "x11", "wayland"] }
+gpui-base = "=1.1.0"
+parking_lot = "0.12"
+portable-pty = "=0.9.0"
+
+# Keeps this folder out of the workspace above it.
+[workspace]
