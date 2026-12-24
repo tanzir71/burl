@@ -24,9 +24,19 @@ pub struct Part {
 }
 impl Part {
     pub fn line(&self, pwsh: bool) -> Result<String> {
+        self.with_arrays(pwsh, &[])
+    }
+    pub fn with_arrays(&self, pwsh: bool, commas: &[usize]) -> Result<String> {
         let mut line = self.name.clone();
-        for word in &self.args {
-            let arg = if word.starts_with('-')
+        for (i, word) in self.args.iter().enumerate() {
+            let arg = if pwsh && (commas.contains(&i) || commas.contains(&(i + 1))) {
+                let literal = quote(word, Mode::PowerShell)?;
+                if literal.starts_with('\'') {
+                    literal
+                } else {
+                    format!("'{literal}'")
+                }
+            } else if word.starts_with('-')
                 && word.len() > 1
                 && word
                     .bytes()
@@ -36,7 +46,11 @@ impl Part {
             } else {
                 quote(word, if pwsh { Mode::PowerShell } else { Mode::Bash })?
             };
-            line.push(' ');
+            line.push(if pwsh && commas.contains(&i) {
+                ','
+            } else {
+                ' '
+            });
             line.push_str(&arg);
         }
         Ok(line)
@@ -140,7 +154,22 @@ mod tests {
         let gate = Gate::new(true, "C:/work", "C:/home");
         assert!(parse(&gate, "Get-Content 'my file.txt' | Select-Object -First 1").is_ok());
         assert!(parse(&gate, "Get-Item .; Get-Process").is_err());
+        let list = Part {
+            name: "cat".into(),
+            args: vec!["first note.txt".into(), "second.txt".into()],
+        }
+        .with_arrays(true, &[1])
+        .unwrap();
+        assert!(!gate.check(&list).blocked(), "{list}");
         assert!(parse(&gate, "Invoke-Expression 'dir'").is_err());
         assert!(parse(&gate, "Remove-Item -Recurse C:/").is_err());
+        assert!(parse(&gate, "Remove-Item ./file -ea SilentlyContinue").is_err());
+        assert!(parse(&gate, "Remove-Item ./file -ErrorAction:SilentlyContinue").is_err());
+        assert_eq!(
+            gate.programs("Get-Process | Select-Object -First 1")
+                .unwrap()
+                .len(),
+            2
+        );
     }
 }

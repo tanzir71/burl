@@ -42,7 +42,11 @@ static LITERALS: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
 });
 
 #[derive(Clone, Default, Debug)]
-pub struct Programs(BTreeSet<String>);
+pub struct Programs {
+    names: BTreeSet<String>,
+    pub shell: String,
+    pub parameters: std::collections::BTreeMap<String, String>,
+}
 impl Programs {
     pub fn slash_commands() -> impl Iterator<Item = &'static str> {
         words("slash")
@@ -55,24 +59,42 @@ impl Programs {
         LazyLock::force(&LITERALS);
     }
     pub fn new() -> Self {
-        Self(words("builtins").map(String::from).collect())
+        Self {
+            names: words("builtins").map(String::from).collect(),
+            ..Default::default()
+        }
+    }
+    pub fn import_shell(&mut self, output: &str) {
+        let mut lines = output.lines();
+        let Some(shell) = lines.next().filter(|s| s.starts_with("PowerShell ")) else {
+            return;
+        };
+        self.shell = shell.into();
+        for line in lines {
+            if let Some((name, args)) = line.split_once(' ') {
+                self.add(name);
+                self.parameters.insert(name.to_lowercase(), args.into());
+            } else {
+                self.add(line);
+            }
+        }
     }
     pub fn add(&mut self, name: &str) {
-        self.0.insert(name.to_lowercase());
+        self.names.insert(name.to_lowercase());
     }
     pub fn contains(&self, name: &str) -> bool {
-        self.0.contains(&name.to_lowercase())
+        self.names.contains(&name.to_lowercase())
     }
     pub fn closest(&self, name: &str) -> Option<&str> {
         let name = name.to_lowercase();
-        self.0
+        self.names
             .iter()
             .find(|s| near(name.as_bytes(), s.as_bytes()))
             .map(String::as_str)
     }
     pub fn completions(&self, prefix: &str) -> Vec<String> {
         let prefix = prefix.to_lowercase();
-        self.0
+        self.names
             .range(prefix.clone()..)
             .take_while(|s| s.starts_with(&prefix))
             .cloned()
@@ -95,7 +117,7 @@ impl Programs {
         };
         let first = first.to_lowercase();
         let syntax = SHELL.is_match(line);
-        if self.0.contains(&first) {
+        if self.names.contains(&first) {
             let prose = !syntax
                 && rest.clone().nth(1).is_some()
                 && rest.any(|s| {
@@ -117,7 +139,11 @@ impl Programs {
         }
         if syntax
             || rest.next().is_none()
-            || rest.next().is_none() && self.0.iter().any(|s| near(first.as_bytes(), s.as_bytes()))
+            || rest.next().is_none()
+                && self
+                    .names
+                    .iter()
+                    .any(|s| near(first.as_bytes(), s.as_bytes()))
         {
             Command
         } else {

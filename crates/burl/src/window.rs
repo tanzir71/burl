@@ -154,6 +154,8 @@ impl AssetSource for Icons {
             "branch.svg" => include_bytes!("../../../assets/icons/git-branch.svg"),
             "ring-light.svg" => include_bytes!("../../../assets/mark/ring-shell-light.svg"),
             "skill-light.svg" => include_bytes!("../../../assets/mark/ring-skill-light.svg"),
+            "local.svg" => include_bytes!("../../../assets/mark/ring-local-dark.svg"),
+            "local-light.svg" => include_bytes!("../../../assets/mark/ring-local-light.svg"),
             "skill.svg" => include_bytes!("../../../assets/mark/ring-skill-dark.svg"),
             "ring.svg" => include_bytes!("../../../assets/mark/ring-shell-dark.svg"),
             _ => return Ok(None),

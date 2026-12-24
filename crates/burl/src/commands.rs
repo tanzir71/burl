@@ -12,6 +12,7 @@ pub(super) enum Dialog {
 pub(super) enum Action {
     Settings,
     Skills,
+    Models,
     Update,
     New,
     Away(Id),
@@ -41,6 +42,10 @@ impl Workspace {
             Update => {
                 self.install_update(cx);
                 cx.notify();
+                return;
+            }
+            Models => {
+                self.open_models("/model", w, cx);
                 return;
             }
             Skills => {
@@ -158,6 +163,9 @@ impl Workspace {
             }
             return true;
         }
+        if self.model_key(k, w, cx) {
+            return true;
+        }
         if self.picker_key(k, w, cx) {
             return true;
         }
@@ -212,6 +220,7 @@ impl Workspace {
             "e" if ctrl && m.shift => Split(Axis::Down),
             "u" if m.alt && m.shift && self.preferences.updates => Update,
             "k" if ctrl && m.shift => Skills,
+            "m" if ctrl && m.shift => Models,
             "," if ctrl => Settings,
             "p" if ctrl && m.shift => Show(Dialog::Palette),
             "b" if ctrl && !m.alt => Toggle,
@@ -369,6 +378,7 @@ impl Workspace {
             Some(Dialog::Palette) => [
                 ("New thread", "Ctrl Shift T", New),
                 ("Skills", "Ctrl Shift K", Skills),
+                ("Models", "Ctrl Shift M", Models),
                 ("Settings", "Ctrl ,", Settings),
                 ("Search threads", "", Show(Dialog::Search)),
                 ("Rename thread", "", Show(Dialog::Rename(t.id))),

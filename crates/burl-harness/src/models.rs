@@ -163,6 +163,41 @@ pub fn probe(kind: Kind, address: &str) -> Result<Server> {
         .collect();
     Ok(Server { kind, addr, models })
 }
+/// Load only the shell's own modules, away from the project and the UI.
+pub fn shell_inventory(programs: &mut burl_core::Programs) {
+    if !cfg!(windows) {
+        return;
+    }
+    let Ok(dir) = tempfile::tempdir() else { return };
+    if let Ok(out) = crate::process::run(
+        dir.path(),
+        &crate::process::Env::new(),
+        include_str!("../../../shell/programs.ps1"),
+        Duration::from_secs(8),
+        false,
+        |_| Ok(()),
+    ) && out.code == 0
+    {
+        programs.import_shell(&out.out);
+    }
+}
+pub fn downloads() -> Vec<(&'static str, &'static str)> {
+    let mut list = vec![(DEFAULT_MODEL, "4.0 GB")];
+    if let Ok(mut system) = sysinfo::System::new() {
+        system.refresh_memory();
+        let gb = system.total_memory() / 1_000_000_000;
+        if gb >= 16 {
+            list.push(("qwen3.5:9b", "7.6 GB"));
+        }
+        if cfg!(target_os = "macos") && gb >= 32 {
+            list.extend([("qwen3.6:27b", "19 GB"), ("gemma4:26b", "19 GB")]);
+        }
+        if cfg!(target_os = "macos") && gb >= 64 {
+            list.push(("qwen4:35b-a3b", "37 GB"));
+        }
+    }
+    list
+}
 pub fn discover() -> Vec<Server> {
     let host = std::env::var("OLLAMA_HOST").unwrap_or_else(|_| "127.0.0.1:11434".into());
     thread::scope(|scope| {
@@ -181,7 +216,7 @@ pub fn preferred(servers: &[Server]) -> Option<Model> {
     servers
         .iter()
         .flat_map(|s| &s.models)
-        .min_by_key(|m| m.name != DEFAULT_MODEL)
+        .find(|m| m.kind == Kind::Ollama && m.name == DEFAULT_MODEL)
         .cloned()
 }
 impl Server {
@@ -224,6 +259,12 @@ impl Model {
             self.window = Some(self.maximum.unwrap_or(WINDOW).min(WINDOW));
         } else {
             self.post("/v1/chat/completions",json!({"model":self.name,"messages":[{"role":"user","content":"."}],"max_tokens":1,"stream":false}))?;
+            if self.kind == Kind::Studio
+                && let Ok(s) = probe(Kind::Studio, &self.addr.to_string())
+                && let Some(loaded) = s.models.iter().find(|m| m.name == self.name)
+            {
+                self.window = loaded.window;
+            }
         }
         Ok(())
     }
@@ -367,6 +408,7 @@ mod tests {
             let server = probe(kind, &addr.to_string())?;
             job.join().unwrap();
             assert_eq!(server.models.len(), 1);
+            assert!(preferred(std::slice::from_ref(&server)).is_none());
             let m = &server.models[0];
             assert_eq!(m.name, "demo");
             if matches!(kind, Kind::Studio | Kind::Llama) {

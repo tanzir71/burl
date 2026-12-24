@@ -34,6 +34,7 @@ pub fn installed() -> Programs {
             }
         }
     }
+    burl_harness::models::shell_inventory(&mut result);
     result
 }
 

@@ -144,11 +144,20 @@ impl<'a> Session<'a> {
     }
     fn written(&mut self) -> Result<(V, V)> {
         self.sheet.written = true;
+        self.sheet.edit = Some(self.plan.proposals.join("\n"));
         self.sheet.checks = self.plan.notes.join("  ·  ");
         Ok((self.plan.recipe(), json!({})))
     }
     fn edit(&mut self, line: &str, why: &str) -> Result<(V, V)> {
-        self.sheet.edit = Some(line.into());
+        self.sheet.edit = Some(
+            self.plan
+                .proposals
+                .iter()
+                .map(String::as_str)
+                .chain([line])
+                .collect::<Vec<_>>()
+                .join("\n"),
+        );
         self.sheet.message = why.into();
         self.sheet.output = line.into();
         self.sheet.completed = Some(false);
@@ -177,11 +186,28 @@ impl<'a> Session<'a> {
         if req.line.starts_with('/') {
             bail!(NeedsModel)
         }
-        if let Some(lines) = check::recall(req, &self.key) {
-            let p = req.context.prompt(&req.line, Ask::Write, &[], "")?;
-            if lines.iter().all(|line| self.add(&p, line).is_ok()) {
-                self.sheet.source = "Recalled and checked · no model used".into();
-                return self.written();
+        if let Some(hit) = check::recall(req, &self.key) {
+            let p = req.context.prompt(&req.line, Ask::Pick, &[], "")?;
+            let source = "Recalled and checked · no model used";
+            match hit {
+                check::Hit::Written(lines)
+                    if lines.iter().all(|line| self.add(&p, line).is_ok()) =>
+                {
+                    self.sheet.source = source.into();
+                    return self.written();
+                }
+                check::Hit::Picked(answer) => {
+                    if let Ok(Some(choice)) = model::pick(&p, &answer)
+                        && choice.dropped == 0
+                        && choice.from_output.is_empty()
+                        && let Some(skill) = catalog::skill(&choice.id)
+                    {
+                        self.sheet.source = source.into();
+                        self.plan.pick = Some(answer);
+                        return Ok((skill.clone(), choice.slots));
+                    }
+                }
+                _ => {}
             }
             self.plan = Plan::default();
             req.store
@@ -226,6 +252,12 @@ impl<'a> Session<'a> {
                     "Stopped"
                 );
                 self.sheet.question = None;
+            } else if choice.dropped == 0
+                && choice.slots.as_object().is_some_and(|slots| {
+                    slots.values().all(|v| model::present(&text(v), &req.line))
+                })
+            {
+                self.plan.pick = Some(json!({"skill":choice.id,"slots":choice.slots}));
             }
             return Ok((skill.clone(), choice.slots));
         }
@@ -256,7 +288,8 @@ impl<'a> Session<'a> {
     }
     pub fn cache(&self) -> Option<Recall> {
         let req = self.request;
-        if self.plan.steps.is_empty()
+        if self.plan.steps.is_empty() && self.plan.pick.is_none()
+            || self.plan.steps.iter().any(|s| s["ask"].is_string())
             || !mask(&req.line, "").1.is_empty()
             || !mask(&self.plan.lines.join("\n"), "").1.is_empty()
         {
@@ -266,6 +299,7 @@ impl<'a> Session<'a> {
             store: req.store.clone()?,
             key: self.key.clone(),
             plan: self.plan.clone(),
+            path: req.path.clone(),
         })
     }
 }
@@ -273,11 +307,31 @@ pub(super) struct Recall {
     store: crate::history::Store,
     key: String,
     plan: Plan,
+    path: Option<String>,
 }
 impl Recall {
-    pub(super) fn record(&self, ok: bool) {
+    pub(super) fn record(&self, ok: bool, sheet: &Sheet) {
         if ok {
-            check::remember(&self.store, self.key.clone(), &self.plan)
+            let mut plan = self.plan.clone();
+            if plan.pick.is_some() {
+                let gate = Gate::new(cfg!(windows), "", "");
+                for row in sheet
+                    .rows
+                    .iter()
+                    .filter(|r| r.state == State::Passed && !r.detail.is_empty())
+                {
+                    let Some(programs) = gate.programs(&row.detail) else {
+                        return;
+                    };
+                    for program in programs {
+                        let Some(version) = check::version(&program, self.path.as_deref()) else {
+                            return;
+                        };
+                        plan.tools.insert(program, version);
+                    }
+                }
+            }
+            check::remember(&self.store, self.key.clone(), &plan)
         } else {
             self.store.cache(Cache::Recall, self.key.clone(), None)
         }

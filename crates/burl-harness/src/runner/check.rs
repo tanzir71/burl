@@ -13,6 +13,8 @@ use std::{collections::BTreeSet, sync::LazyLock, time::UNIX_EPOCH};
 #[derive(Default, Debug, Clone)]
 pub(super) struct Plan {
     pub lines: Vec<String>,
+    pub proposals: Vec<String>,
+    pub pick: Option<V>,
     pub steps: Vec<V>,
     pub tools: BTreeMap<String, String>,
     pub created: BTreeSet<PathBuf>,
@@ -83,6 +85,24 @@ fn help(req: &Request, name: &str, version: &str) -> Option<String> {
     }
     store.cache(Cache::Help, key, Some(output.clone()));
     Some(output)
+}
+fn cmdlet_flags(args: &[String], help: &str, name: &str) -> Result<()> {
+    for arg in args.iter().take_while(|v| v.as_str() != "--") {
+        let flag = arg.split(':').next().unwrap().to_ascii_lowercase();
+        if flag.starts_with('-') && flag.as_bytes().get(1).is_some_and(u8::is_ascii_alphabetic) {
+            let mut matches = help
+                .split_whitespace()
+                .map(str::to_ascii_lowercase)
+                .filter(|p| p.starts_with(&flag));
+            ensure!(
+                help.split_whitespace()
+                    .any(|p| p.eq_ignore_ascii_case(&flag))
+                    || matches.next().is_some() && matches.next().is_none(),
+                "{arg} is not a parameter of {name}"
+            );
+        }
+    }
+    Ok(())
 }
 fn flags(args: &[String], help: &str, name: &str) -> Result<()> {
     static FLAG: LazyLock<Regex> =
@@ -178,7 +198,9 @@ impl Plan {
             ensure!(!listed("indirect", &name), "Choose a direct program");
             let ver = version(&program, req.path.as_deref())
                 .context("Could not identify the program version")?;
-            if part.args.iter().any(|s| s.starts_with('-'))
+            if let Some(help) = programs.parameters.get(&name) {
+                cmdlet_flags(&part.args, help, &name)?;
+            } else if part.args.iter().any(|s| s.starts_with('-'))
                 && let Some(help) = help(req, &program, &ver)
             {
                 // Program-level help cannot validate options of a subcommand.
@@ -190,6 +212,7 @@ impl Plan {
                 }
             }
             self.tools.insert(program.clone(), ver);
+            let mut commas = vec![];
             let args = std::mem::take(&mut part.args);
             for (i, word) in args.iter().enumerate() {
                 let prev = i.checked_sub(1).map_or("", |n| args[n].as_str());
@@ -201,8 +224,16 @@ impl Plan {
                     !val.starts_with("\\\\") && !val.starts_with("//"),
                     "Use a local path"
                 );
-                if !val.is_empty() && present(val, &p.output) && !present(val, &p.request) {
-                    questions.push(val.to_string());
+                let host = val
+                    .split_once("://")
+                    .map(|(_, v)| v.split(['/', ':', '?', '#']).next().unwrap_or_default());
+                for target in std::iter::once(val).chain(host) {
+                    if !target.starts_with('-')
+                        && present(target, &p.output)
+                        && !present(target, &p.request)
+                    {
+                        questions.push(target.to_owned());
+                    }
                 }
                 let flag = word
                     .split_once('=')
@@ -231,6 +262,10 @@ impl Plan {
                     let files = glob_files(&req.cwd, word)?;
                     self.notes
                         .push(format!("{} files match {word}", files.len()));
+                    if cfg!(windows) && name.contains('-') {
+                        let offset = part.args.len();
+                        commas.extend(offset + 1..offset + files.len());
+                    }
                     inputs.extend(files.iter().cloned());
                     part.args.extend(files);
                     continue;
@@ -265,7 +300,7 @@ impl Plan {
                 part.args.push(word.clone());
             }
             self.notes.push(format!("{program} is installed"));
-            lines.push(part.line(cfg!(windows))?);
+            lines.push(part.with_arrays(cfg!(windows), &commas)?);
         }
         let line = lines.join(" | ");
         ensure!(line.len() <= 12000, "Too many matches to preview");
@@ -295,6 +330,7 @@ impl Plan {
         }
         self.steps.push(step);
         self.lines.push(line);
+        self.proposals.push(raw.to_string());
         Ok(())
     }
     pub(super) fn recipe(&self) -> V {
@@ -305,10 +341,15 @@ pub(super) fn remember(store: &Store, key: String, plan: &Plan) {
     store.cache(
         Cache::Recall,
         key,
-        Some(json!({"lines":plan.lines,"tools":plan.tools}).to_string()),
+        Some(json!({"lines":plan.proposals,"tools":plan.tools,"pick":plan.pick}).to_string()),
     );
 }
-pub(super) fn recall(req: &Request, key: &str) -> Option<Vec<String>> {
+#[derive(Debug, PartialEq)]
+pub(super) enum Hit {
+    Written(Vec<String>),
+    Picked(V),
+}
+pub(super) fn recall(req: &Request, key: &str) -> Option<Hit> {
     let hit = req.store.as_ref()?.lookup(Cache::Recall, key.into())?;
     let value: V = serde_json::from_str(&hit).ok()?;
     for (name, ver) in value["tools"].as_object()? {
@@ -316,16 +357,30 @@ pub(super) fn recall(req: &Request, key: &str) -> Option<Vec<String>> {
             return None;
         }
     }
+    if value["pick"].is_object() {
+        return Some(Hit::Picked(value["pick"].clone()));
+    }
     let lines: Vec<String> = serde_json::from_value(value["lines"].clone()).ok()?;
     (1..=burl_core::model::MAX_STEPS)
         .contains(&lines.len())
-        .then_some(lines)
+        .then_some(Hit::Written(lines))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use burl_core::model::{Ask, Context};
+    #[test]
+    #[cfg(windows)]
+    fn installed_powershell_inventory() {
+        let mut programs = Programs::new();
+        crate::models::shell_inventory(&mut programs);
+        assert!(programs.shell.starts_with("PowerShell 7"));
+        assert!(programs.contains("Sort-Object"));
+        let help = &programs.parameters["get-childitem"];
+        assert!(cmdlet_flags(&["-File".into(), "-r".into()], help, "Get-ChildItem").is_ok());
+        assert!(cmdlet_flags(&["-madeup".into()], help, "Get-ChildItem").is_err());
+    }
     #[test]
     fn paths_flags_output_and_recall() -> Result<()> {
         let tmp = tempfile::tempdir()?;
@@ -358,7 +413,7 @@ mod tests {
         }
         assert!(flags(&["--bad".into()], "-a --one --two", "example").is_err());
         remember(req.store.as_ref().unwrap(), "key".into(), &plan);
-        assert_eq!(recall(&req, "key"), Some(plan.lines));
+        assert_eq!(recall(&req, "key"), Some(Hit::Written(plan.proposals)));
         assert_eq!(recall(&req, "other"), None);
         Ok(())
     }

@@ -97,14 +97,19 @@ impl Workspace {
                             .text_color(rgb(t.faint))
                             .max_w(px(170.))
                             .truncate()
-                            .child(thread.project()),
+                            .child(if self.models.page.is_some() {
+                                String::from("Burl")
+                            } else {
+                                thread.project()
+                            }),
                     )
                     .child(div().text_color(rgb(t.strong)).child("/"))
                     .child(
-                        div()
-                            .truncate()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(thread.title.clone()),
+                        div().truncate().font_weight(FontWeight::SEMIBOLD).child(
+                            self.models
+                                .page
+                                .map_or_else(|| thread.title.clone(), |p| p.title().into()),
+                        ),
                     ),
             )
             .child(self.button(
@@ -452,8 +457,9 @@ impl Workspace {
                 .h(px(40.))
                 .border_t_1()
                 .border_color(rgb(t.soft))
-                .child(self.footer_link("Skills", "⇧ Ctrl K", Skills, cx))
-                .child(self.footer_link("Settings", "Ctrl ,", Settings, cx)),
+                .child(self.footer_link("Skills", "⇧⌃K", Skills, cx))
+                .child(self.footer_link("Models", "⇧⌃M", Models, cx))
+                .child(self.footer_link("Settings", "⌃,", Settings, cx)),
         )
         .children(self.update_row(cx))
     }
@@ -788,7 +794,7 @@ impl Render for Workspace {
                 .bg(rgb(t.colors.background))
                 .child(active.composer.view(
                     t,
-                    &active.title,
+                    active.local.as_ref().map_or(&active.title, |m| &m.name),
                     active.running.as_deref(),
                     width - left,
                     cx,
@@ -807,6 +813,18 @@ impl Render for Workspace {
             )
         {
             root = root.child(picker);
+        }
+        if let Some(page) = self.models.page {
+            root = root.child(self.model_view(
+                page,
+                Area {
+                    x: left,
+                    y: t.bar,
+                    w: width - left,
+                    h: bottom - t.bar,
+                },
+                cx,
+            ));
         }
         if let Some(p) = self.draft {
             root = root.child(self.preferences_view(

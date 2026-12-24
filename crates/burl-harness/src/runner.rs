@@ -37,6 +37,7 @@ pub fn typed_warning(line: &str, cwd: &str) -> bool {
 
 #[derive(Clone, Debug)]
 pub struct Request {
+    pub last_block: Option<std::sync::Arc<burl_term::Block>>,
     pub model: Option<crate::models::Model>,
     pub store: Option<crate::history::Store>,
     pub programs: std::sync::Arc<burl_core::Programs>,
@@ -49,8 +50,33 @@ pub struct Request {
     pub error: Option<(String, i32, String)>,
 }
 impl Request {
+    /// Take the potentially large transcript off the input path.
+    pub fn populate_context(&mut self) {
+        if let Some(b) = self.last_block.take() {
+            self.context.last = b.command.clone();
+            self.context.output = b.output.text();
+            self.context.exit = b.exit;
+        }
+        self.context.home = std::env::home_dir()
+            .unwrap_or_default()
+            .display()
+            .to_string();
+        self.context.folder = self.cwd.display().to_string();
+        self.context.pwsh = cfg!(windows);
+        if !self.programs.shell.is_empty() {
+            self.context.shell.clone_from(&self.programs.shell);
+        }
+        self.context.programs = self
+            .programs
+            .completions("")
+            .into_iter()
+            .filter(|s| burl_core::written::listed("help", s))
+            .take(25)
+            .collect();
+    }
     pub fn new(line: impl Into<String>, cwd: impl Into<PathBuf>) -> Self {
         Self {
+            last_block: None,
             model: None,
             store: None,
             programs: std::sync::Arc::new(burl_core::Programs::new()),
@@ -356,7 +382,10 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         created: vec![],
     })
 }
-fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+    if req.model.is_some() || req.edited.is_some() || req.store.is_some() {
+        req.populate_context();
+    }
     if req.line == "/explain" || req.line.starts_with("/explain ") {
         let line = req.line.trim_start_matches("/explain").trim();
         return inference::Session::new(&req, &events, &commands).explain(if line.is_empty() {
@@ -371,7 +400,7 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
         Ok(message)
     });
     if let Some(recall) = &worker.recall {
-        recall.record(result.is_ok())
+        recall.record(result.is_ok(), &worker.sheet)
     }
     worker.finish(result);
     if worker.sheet.undo {
@@ -382,7 +411,7 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
                 worker.sheet.message.clear();
                 worker.undoing = true;
                 if let Some(recall) = &worker.recall {
-                    recall.record(false)
+                    recall.record(false, &worker.sheet)
                 }
                 worker.start = Instant::now();
                 let result = worker.undo();

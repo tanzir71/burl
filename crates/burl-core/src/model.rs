@@ -104,14 +104,39 @@ fn fit(s: &str, n: usize) -> String {
         return s.into();
     }
     let mut kept = String::new();
+    let mut left = n;
     for line in s.lines() {
-        if tokens(&kept) + tokens(line) + 1 > n {
+        let cost = tokens(line) + 1;
+        if cost > left {
             break;
         }
+        left -= cost;
         kept.push_str(line);
         kept.push('\n');
     }
     kept.trim_end().into()
+}
+fn fit_output(s: &str, n: usize) -> String {
+    let selected = trim_output(s);
+    if tokens(&selected) <= n {
+        return selected;
+    }
+    if n < 8 {
+        return String::new();
+    }
+    // Save room for the end even if the log begins with a very long line.
+    let first = fit(&selected, n / 3);
+    let mut tail = Vec::new();
+    let mut left = n.saturating_sub(tokens(&first) + 6);
+    for line in selected.lines().rev() {
+        let cost = tokens(line) + 1;
+        if cost <= left {
+            tail.push(line);
+            left -= cost;
+        }
+    }
+    tail.reverse();
+    format!("{first}\n…\n{}", tail.join("\n"))
 }
 pub fn trim_output(s: &str) -> String {
     let lines: Vec<_> = s.lines().collect();
@@ -261,7 +286,7 @@ impl Context {
             .map(|t| {
                 (
                     clean(&format!("Request: {}\nRan: {}", t.request, t.command)),
-                    clean(&trim_output(&t.output)),
+                    trim_output(&clean(&t.output)),
                 )
             })
             .collect();
@@ -338,13 +363,17 @@ impl Context {
         };
         let fixed = tokens(&make(""));
         ensure!(fixed <= LIMITS[6], "Request too long for the local model");
-        let output = fit(
-            &trim_output(&output_raw),
-            LIMITS[6].saturating_sub(fixed + 8),
-        );
+        let output = fit_output(&output_raw, LIMITS[6].saturating_sub(fixed + 8));
         trimmed |= output != output_raw;
         parts[6] = make(&output);
-        let state = format!("{folder}\n{git}\n{last}\n{output}");
+        let state = format!(
+            "{folder}\n{git}\n{}\n{output}",
+            if self.exit.is_some() {
+                last.as_str()
+            } else {
+                ""
+            }
+        );
         let sizes = parts.each_ref().map(|s| tokens(s));
         ensure!(
             sizes.iter().sum::<usize>() + ANSWER <= WINDOW,
@@ -459,6 +488,18 @@ mod tests {
         assert_eq!(p.from_output, ["3000"]);
         assert_eq!(p.slots, json!({"port":3000}));
         assert!(pick(&a, &json!({"skill":"other"})).is_err());
+    }
+    #[test]
+    fn data_never_becomes_a_template() {
+        let c = Context {
+            last: "unseen".into(),
+            output: format!("{}\n{{request}}\nlast line", "verbose ".repeat(5000)),
+            ..Default::default()
+        };
+        let p = c.prompt("asked", Ask::Pick, &[], "").unwrap();
+        assert!(p.parts[6].contains("{request}\nlast line"));
+        assert!(!p.state.contains("unseen"));
+        assert!(p.sizes[6] <= LIMITS[6]);
     }
     #[test]
     fn shorten_before_dropping_commands() {

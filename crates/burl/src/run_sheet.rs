@@ -195,6 +195,36 @@ impl Shell {
             self.request(offer, Some(b), w, cx);
         }
     }
+    pub(super) fn model_request(&self, line: &str) -> Request {
+        let mut req = Request::new(line, &self.composer.folder);
+        req.store = self.history.clone();
+        req.model = self.local.clone();
+        req.programs = self.composer.programs.clone();
+        req.last_block = self.blocks.entries.last().map(|b| b.block.clone());
+        req.context.shell = self.title.clone();
+        req.context.git = self.composer.repo.clone();
+        req.context.conversation = self.turns.clone();
+        req
+    }
+    fn edit_written(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let Some(v) = self.task.take() else { return };
+        self.editing_plan = Some(v.sheet.line.clone());
+        let text = v.sheet.edit.clone().unwrap_or_else(|| {
+            v.sheet
+                .rows
+                .iter()
+                .map(|r| r.detail.as_str())
+                .collect::<Vec<_>>()
+                .join("\n")
+        });
+        let _ = v.send.try_send(Command::Cancel);
+        self.composer.set(text, w, cx);
+        self.composer.message =
+            Some("Edit commands · Enter checks them again · Esc cancels".into());
+        self.composer.focus(w, cx);
+        cx.emit(PaneEvent::State);
+        cx.notify();
+    }
     pub fn request(
         &mut self,
         line: String,
@@ -205,7 +235,19 @@ impl Shell {
         if self.task.as_ref().is_some_and(RunView::active) {
             return;
         }
-        let mut req = Request::new(&line, &self.composer.folder);
+        if matches!(
+            line.split_whitespace().next(),
+            Some("/context" | "/model" | "/compact" | "/local")
+        ) {
+            self.composer.set(String::new(), w, cx);
+            cx.emit(PaneEvent::Models(line));
+            return;
+        }
+        let mut req = self.model_request(&line);
+        if let Some(original) = self.editing_plan.take() {
+            req.edited = Some(line.lines().map(str::to_owned).collect());
+            req.line = original;
+        }
         req.path = self.runtime_path.clone();
         req.backup_root = window::storage().map(|p| p.with_file_name("backups"));
         if let Some(b) = error {
@@ -245,6 +287,16 @@ impl Shell {
                                 } else {
                                     None
                                 };
+                                if let Some(cached)=sheet.cached{this.cached=Some(cached);}
+                                if sheet.completed==Some(true)&&!sheet.rows.is_empty(){
+                                   let command=sheet.rows.iter().filter(|r|r.state==State::Passed).map(|r|r.detail.as_str()).collect::<Vec<_>>().join("\n");
+                                   this.turns.push(burl_core::model::Turn{request:sheet.line.clone(),command,output:sheet.output.chars().take(8192).collect()});
+                                   if this.turns.len()>48{this.turns.remove(0);}
+                                }
+                                if view.sheet.source.starts_with("Asking ")&&view.sheet.elapsed.as_secs()>=burl_core::model::SLOW_SECS&&!sheet.source.starts_with("Asking "){
+                                   this.slow+=1;
+                                   if this.slow>=3{this.composer.message=Some("Three slow replies. Choose a smaller model with /model.".into());}
+                                }
                                 view.receive(*sheet);
                                 cx.emit(PaneEvent::State);
                             }
@@ -268,6 +320,12 @@ impl Shell {
         .detach();
     }
     pub fn handle_submit(&mut self, line: &str, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.editing_plan.is_some() {
+            if !line.trim().is_empty() {
+                self.request(line.to_owned(), None, w, cx);
+            }
+            return true;
+        }
         if let Some(v) = self.task.as_mut()
             && v.sheet.question.as_ref().is_some_and(|q| q.input)
         {
@@ -323,6 +381,20 @@ impl Shell {
             self.composer.set(String::new(), w, cx);
             return true;
         }
+        if self.editing_plan.is_some() && key == "escape" {
+            self.editing_plan = None;
+            self.composer.set(String::new(), w, cx);
+            return true;
+        }
+        if key == "tab"
+            && self.task.as_ref().is_some_and(|v| {
+                v.sheet.edit.is_some() && v.sheet.completed == Some(false)
+                    || v.sheet.written && v.sheet.question.as_ref().is_some_and(|q| q.preview)
+            })
+        {
+            self.edit_written(w, cx);
+            return true;
+        }
         let Some(v) = self.task.as_mut() else {
             return false;
         };
@@ -333,7 +405,7 @@ impl Shell {
         }
         if !v.active() {
             if empty && key == "enter" && !m.shift && v.sheet.needs_model {
-                cx.emit(PaneEvent::Skills);
+                cx.emit(PaneEvent::Models("/model".into()));
             } else if empty && m.alt && key == "u" && v.sheet.undo {
                 v.answer(Command::Undo);
             } else if empty && m.alt && key == "v" && !v.sheet.needs_model {
@@ -484,8 +556,12 @@ impl RunView {
                         .child(key),
                 )
                 .on_click(cx.listener(move |this, _, w, cx| {
+                    if key == "Tab" {
+                        this.edit_written(w, cx);
+                        return;
+                    }
                     if key == "Enter" && this.task.as_ref().is_some_and(|v| v.sheet.needs_model) {
-                        cx.emit(PaneEvent::Skills);
+                        cx.emit(PaneEvent::Models("/model".into()));
                         return;
                     }
                     if key == "Enter"
@@ -547,7 +623,9 @@ impl RunView {
                 ));
         } else if let Some(q) = q {
             let hard = q.risk.level == Level::H;
-            let label = if q.input {
+            let label = if q.preview && s.written {
+                "Run"
+            } else if q.input {
                 "Continue"
             } else if q.preview {
                 "Run, stop where marked"
@@ -564,7 +642,9 @@ impl RunView {
                 true,
                 hard,
             ));
-            if q.preview {
+            if q.preview && s.written {
+                actions = actions.child(button("Edit", "Tab", false, false));
+            } else if q.preview {
                 actions = actions
                     .child(button("One step at a time", "S", false, false))
                     .child(button(
@@ -580,8 +660,10 @@ impl RunView {
             }
         }
         if s.needs_model {
-            actions = actions.child(button("Browse skills", "Enter", true, false));
-        } else if !disk && !q.is_some_and(|v| v.preview) {
+            actions = actions.child(button("Choose a model", "Enter", true, false));
+        } else if s.edit.is_some() && s.completed == Some(false) {
+            actions = actions.child(button("Edit", "Tab", true, false));
+        } else if !s.source.starts_with("Asking ") && !disk && !q.is_some_and(|v| v.preview) {
             actions = actions.child(button(
                 if self.expanded {
                     "Hide details"
@@ -603,7 +685,11 @@ impl RunView {
                 } else if q.is_some_and(|q| !q.preview) {
                     "No"
                 } else {
-                    "Cancel"
+                    if s.source.starts_with("Asking ") {
+                        "Stop"
+                    } else {
+                        "Cancel"
+                    }
                 },
                 "Esc",
                 false,
@@ -612,6 +698,10 @@ impl RunView {
         }
         let summary = if s.needs_model {
             "No command ran".to_owned()
+        } else if s.source.starts_with("Asking ") {
+            format!("{} · {} s", s.source, s.elapsed.as_secs())
+        } else if !s.source.is_empty() {
+            s.source.clone()
         } else if self.active() {
             format!("{} · no model used", s.title)
         } else {
@@ -664,6 +754,16 @@ impl RunView {
                         )
                     }),
             );
+        if s.source.starts_with("Asking ") && s.question.is_none() {
+            return body.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .child("Working on this computer")
+                    .child(actions),
+            );
+        }
         if self.active() || self.expanded {
             let count = self.rows().count();
             let input = q.is_some_and(|q| q.input);
@@ -693,7 +793,9 @@ impl RunView {
                         .h(px(44.))
                         .border_b_1()
                         .border_color(rgb(t.soft))
-                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if input {
+                        .child(div().font_weight(FontWeight::SEMIBOLD).child(if s.written {
+                            "Command preview".into()
+                        } else if input {
                             "One detail needed".into()
                         } else if let Some(free) = space {
                             format!("{:.1} GB free now", free as f64 / 1e9)
@@ -906,11 +1008,14 @@ impl RunView {
                             .child(svg().path(glyph).size(px(14.)).text_color(rgb(tone)))
                             .child(
                                 div()
-                                    .when(wide, |d| d.w(px(258.)))
-                                    .when(!wide, |d| d.flex_1())
+                                    .when(wide && !s.written, |d| d.w(px(258.)))
+                                    .when(!wide || s.written, |d| d.flex_1())
+                                    .when(s.written, |d| {
+                                        d.font_family("Lilex").font_weight(FontWeight::SEMIBOLD)
+                                    })
                                     .child(row.title.clone()),
                             )
-                            .when(wide || self.expanded, |d| {
+                            .when(!s.written && (wide || self.expanded), |d| {
                                 d.child(
                                     div()
                                         .flex_1()
@@ -974,6 +1079,16 @@ impl RunView {
                                 .text_size(px(t.small))
                                 .child(q.target.clone()),
                         ),
+                );
+            }
+            if !s.checks.is_empty() {
+                card = card.child(
+                    div()
+                        .px(px(16.))
+                        .py(px(8.))
+                        .text_size(px(t.small))
+                        .text_color(rgb(t.muted))
+                        .child(s.checks.clone()),
                 );
             }
             body = body.child(

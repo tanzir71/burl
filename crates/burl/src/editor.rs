@@ -52,6 +52,7 @@ impl Shell {
         match event {
             InputEvent::Change => {
                 self.composer.changed();
+                cx.emit(super::PaneEvent::Typing);
                 if self.pending_delete.is_some() {
                     self.composer.message =
                         Some("Protected target. Type delete to continue or press Esc.".into());

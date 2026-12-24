@@ -115,6 +115,39 @@ impl<'a> Gate<'a> {
     pub fn check(&self, line: &str) -> Risk {
         self.parse(line, 0)
     }
+    // Used only to invalidate recall when an executable changes. The
+    // command must still go through check() again on every run.
+    pub fn programs(&self, line: &str) -> Option<BTreeSet<String>> {
+        let mut parser = Parser::new();
+        let lang = if self.pwsh {
+            tree_sitter_powershell::LANGUAGE
+        } else {
+            tree_sitter_bash::LANGUAGE
+        };
+        parser.set_language(&lang.into()).ok()?;
+        let tree = parser.parse(line, None)?;
+        let root = tree.root_node();
+        if root.has_error() {
+            return None;
+        }
+        let mut names = BTreeSet::new();
+        let mut nodes = vec![root];
+        while let Some(node) = nodes.pop() {
+            if node.kind() == "command" {
+                let args = arguments(node, line, self.pwsh);
+                let name = self.name(args.first()?);
+                if !name
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-._+".contains(&c))
+                {
+                    return None;
+                }
+                names.insert(name);
+            }
+            nodes.extend(node.named_children(&mut node.walk()));
+        }
+        Some(names)
+    }
     fn parse(&self, line: &str, depth: usize) -> Risk {
         if depth > 24 || line.len() > 262144 || line.contains('\0') {
             return Risk::invalid();
@@ -313,9 +346,13 @@ impl<'a> Gate<'a> {
             risk.level = Level::X;
         }
         if self.pwsh
-            && args.windows(2).any(|p| {
-                "-erroraction".starts_with(&p[0].to_lowercase())
-                    && p[1].eq_ignore_ascii_case("SilentlyContinue")
+            && args.iter().enumerate().any(|(i, arg)| {
+                let (flag, value) = arg
+                    .split_once(':')
+                    .unwrap_or((arg, args.get(i + 1).map_or("", String::as_str)));
+                (flag.eq_ignore_ascii_case("-ea")
+                    || (flag.len() >= 3 && "-erroraction".starts_with(&flag.to_lowercase())))
+                    && value.eq_ignore_ascii_case("SilentlyContinue")
             })
         {
             risk.hidden_errors = true;

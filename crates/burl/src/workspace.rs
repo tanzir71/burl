@@ -6,6 +6,8 @@ use std::{collections::BTreeMap, sync::mpsc::Sender, time::Duration};
 
 #[path = "commands.rs"]
 mod commands;
+#[path = "models.rs"]
+mod models;
 #[path = "picker.rs"]
 mod picker;
 #[path = "preferences.rs"]
@@ -18,6 +20,7 @@ use commands::{Action, Dialog};
 
 pub struct Workspace {
     theme: Theme,
+    models: models::Local,
     preferences: settings::Preferences,
     bindings: settings::Bindings,
     update: update_notice::Notice,
@@ -155,6 +158,7 @@ impl Workspace {
         .detach();
         let mut this = Self {
             theme: t.zoomed(book.zoom_steps),
+            models: Default::default(),
             update: Default::default(),
             bindings: Default::default(),
             preferences: settings::Preferences {
@@ -185,6 +189,7 @@ impl Workspace {
             _keys: keys,
         };
         this.activate(w, cx);
+        this.look_again(cx);
         this
     }
 
@@ -206,6 +211,7 @@ impl Workspace {
         self.panes[&self.book.current().focus].clone()
     }
     fn activate(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.models.page = None;
         self.dialog = None;
         self.card = None;
         self.hover = None;
@@ -217,6 +223,10 @@ impl Workspace {
                 let path = self.launch_path.take();
                 let entity =
                     cx.new(|cx| Shell::new(w, cx, self.theme, &p, self.programs.clone(), path));
+                entity.update(cx, |s, _| {
+                    s.local = self.models.current.clone();
+                    s.history = self.store.clone();
+                });
                 cx.subscribe_in(&entity, w, move |this, entity, event: &PaneEvent, w, cx| {
                     if this.panes.get(&id) == Some(entity) {
                         this.event(tid, id, event, w, cx);
@@ -301,9 +311,9 @@ impl Workspace {
                 self.book.open(was);
                 self.activate(w, cx);
             }
-            PaneEvent::Skills => {
+            PaneEvent::Models(line) => {
                 if current && t.focus == id {
-                    self.open_skills(w, cx);
+                    self.open_models(line, w, cx);
                 }
             }
             PaneEvent::Focus => {
@@ -337,9 +347,12 @@ impl Workspace {
                 let p = t.panes.iter().find(|p| p.id == id).unwrap().clone();
                 self.load(p, Some(self.panes[&id].read(cx).before), cx);
             }
-            PaneEvent::View => {
+            PaneEvent::View | PaneEvent::Typing => {
                 if !current {
                     return;
+                }
+                if t.focus == id && matches!(event, PaneEvent::Typing) {
+                    self.warm_if_needed(cx);
                 }
             }
             PaneEvent::State | PaneEvent::Block(_) => {

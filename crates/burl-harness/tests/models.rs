@@ -215,3 +215,80 @@ fn measure_local_model() -> anyhow::Result<()> {
     }
     Ok(())
 }
+#[test]
+fn glob_rechecked_and_help_cached() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = Request::new("present each matching note creatively", dir.path());
+    req.store = Some(Store::start(&dir.path().join("db")).unwrap().0);
+    std::fs::write(dir.path().join("first note.txt"), "one").unwrap();
+    std::fs::write(dir.path().join("second.txt"), "two").unwrap();
+    req.edited = Some(vec!["cat *.txt".into()]);
+    let first = run(req.clone(), true);
+    assert_eq!(first.completed, Some(true), "{first:?}");
+    assert!(first.output.contains("one") && first.output.contains("two"));
+    std::fs::write(dir.path().join("third.txt"), "three").unwrap();
+    req.edited = None;
+    let next = run(req.clone(), true);
+    assert!(
+        next.source.contains("Recalled") && next.output.contains("three"),
+        "{next:?}"
+    );
+    req.edited = Some(vec!["git --version".into()]);
+    std::sync::Arc::make_mut(&mut req.programs).add("git");
+    req.line = "check the git version".into();
+    for _ in 0..2 {
+        let s = run(req.clone(), true);
+        assert!(s.output.contains("git version"), "{s:?}");
+    }
+    let db = rusqlite::Connection::open(dir.path().join("db")).unwrap();
+    let n: i64 = db
+        .query_row(
+            "SELECT count(*) FROM help WHERE key LIKE 'git/%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(n, 1);
+}
+#[test]
+fn recall_an_inferred_skill_and_check_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = Request::new("which file did I call budget something", dir.path());
+    req.store = Some(Store::start(&dir.path().join("db")).unwrap().0);
+    std::fs::write(dir.path().join("budget.md"), "one").unwrap();
+    let (m, job) = scripted(vec![r#"{"skill":"find-file","slots":{"name":"budget"}}"#]);
+    req.model = Some(m);
+    let first = run(req.clone(), true);
+    job.join().unwrap();
+    assert!(first.output.contains("budget.md"), "{first:?}");
+    req.model = None;
+    std::fs::write(dir.path().join("budget-two.txt"), "two").unwrap();
+    let next = run(req.clone(), true);
+    assert!(
+        next.source.contains("Recalled") && next.output.contains("budget-two.txt"),
+        "{next:?}"
+    );
+}
+#[test]
+fn invented_port_requires_input_and_nothing_executes_on_cancel() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut req = Request::new("my dev server says the port is busy", dir.path());
+    let (m, job) = scripted(vec![r#"{"skill":"free-port","slots":{"port":3000}}"#]);
+    req.model = Some(m);
+    let (tx, rx) = start(req);
+    loop {
+        let Event::Sheet(sheet) = rx.recv_blocking().unwrap() else {
+            panic!()
+        };
+        assert!(sheet.rows.is_empty());
+        if let Some(q) = sheet.question {
+            assert!(q.input && q.text.contains("port"));
+            tx.send_blocking(Command::Cancel).unwrap();
+        }
+        if let Some(ok) = sheet.completed {
+            assert!(!ok);
+            break;
+        }
+    }
+    job.join().unwrap();
+}

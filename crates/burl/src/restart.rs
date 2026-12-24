@@ -112,6 +112,10 @@ fn rendered_restart() {
             "skills",
             "narrow",
             "unmatched",
+            "models",
+            "context",
+            "exact",
+            "written",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -174,6 +178,10 @@ fn rendered_restart() {
             | "slash"
             | "narrow"
             | "unmatched"
+            | "models"
+            | "context"
+            | "exact"
+            | "written"
     );
     if !preview {
         assert_eq!(book.current().panes.len(), 3);
@@ -237,7 +245,22 @@ fn rendered_restart() {
                     }
                 });
             }
-            if preview && stage != "welcome" {
+            if matches!(stage.as_str(), "models" | "context" | "exact") {
+                workspace.update(cx, |this, cx| {
+                    this.open_models(
+                        if stage == "models" {
+                            "/model"
+                        } else {
+                            "/context find the largest files in the project"
+                        },
+                        w,
+                        cx,
+                    );
+                    if stage == "exact" {
+                        this.models.page = Some(models::Page::Exact);
+                    }
+                });
+            } else if preview && stage != "welcome" {
                 let active = workspace.read(cx).active();
                 active.update(cx, |shell, cx| {
                     if matches!(stage.as_str(), "slash" | "skills" | "narrow") {
@@ -246,6 +269,13 @@ fn rendered_restart() {
                             w,
                             cx,
                         );
+                    } else if stage == "written" {
+                        shell.editing_plan =
+                            Some("show the latest three commits on one line each".into());
+                        let mut programs = burl_core::Programs::new();
+                        programs.add("git");
+                        shell.composer.programs = Arc::new(programs);
+                        shell.request("git log --oneline -3".into(), None, w, cx);
                     } else if stage == "unmatched" {
                         shell.request("fix the failing test".into(), None, w, cx);
                     } else if matches!(stage.as_str(), "sheet" | "light") {
@@ -272,6 +302,18 @@ fn rendered_restart() {
                     if matches!(stage.as_str(), "slash" | "skills" | "narrow") {
                         let shell = view.active().read(cx);
                         assert!(shell.composer.input.read(cx).value().starts_with('/'));
+                    } else if stage == "written" {
+                        let task = view.active().read(cx).task.as_ref().unwrap();
+                        assert!(
+                            task.sheet.written
+                                && task.sheet.question.as_ref().is_some_and(|q| q.preview),
+                            "{:?}",
+                            task.sheet
+                        );
+                    } else if stage == "models" {
+                        assert!(matches!(view.models.page, Some(models::Page::Models)));
+                    } else if matches!(stage.as_str(), "context" | "exact") {
+                        assert!(view.models.prompt.is_some());
                     } else if stage == "unmatched" {
                         let task = view.active().read(cx).task.as_ref().unwrap();
                         assert!(task.sheet.needs_model && !task.active());
@@ -321,6 +363,10 @@ fn rendered_restart() {
                                 image
                                     .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
                                         match stage.as_str() {
+                                            "models" => "../../target/burl-models.png",
+                                            "context" => "../../target/burl-context.png",
+                                            "exact" => "../../target/burl-exact.png",
+                                            "written" => "../../target/burl-written.png",
                                             "cleanup" => "../../target/burl-cleanup.png",
                                             "done" => "../../target/burl-done.png",
                                             "sheet" => "../../target/burl-run-sheet.png",

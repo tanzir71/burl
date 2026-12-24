@@ -38,9 +38,14 @@ impl Pick {
             "undo" => "Put back what the last run changed",
             "split" => "Open a pane beside this one",
             "resume" => "Reopen a past session",
-            "explain" | "context" | "compact" | "model" | "local" | "usage" => "Needs a model",
+            "explain" => "Explain a command without running it",
+            "context" => "See exactly what the model would read",
+            "compact" => "Shorten old outputs",
+            "model" => "Find or switch a local model",
+            "local" => "Only use this computer",
+            "usage" => "No paid models connected",
             "trust" => "See when Burl asks",
-            "redact" => "No models connected",
+            "redact" => "Known secrets are hidden automatically",
             _ => "Not available in this version",
         }
     }
@@ -111,7 +116,9 @@ impl Workspace {
         let pane = self.active();
         let shell = pane.read(cx);
         let c = &shell.composer;
-        if self.draft.is_some()
+        if shell.editing_plan.is_some()
+            || self.models.page.is_some()
+            || self.draft.is_some()
             || self.dialog.is_some()
             || shell.direct
             || shell.frame.modes.alternate
@@ -166,6 +173,11 @@ impl Workspace {
             return;
         }
         let name = pick.name();
+        if matches!(name, "model" | "context" | "compact" | "local") {
+            self.close_menu(w, cx);
+            self.open_models(&format!("/{name}"), w, cx);
+            return;
+        }
         if name == "skill" {
             self.open_skills(w, cx);
             return;
@@ -206,9 +218,7 @@ impl Workspace {
                         "Changes and network steps ask first. Refused steps stay blocked.".into(),
                     )
                 }
-                Pick::Slash(_) if pick.detail() == "Needs a model" => {
-                    s.request(format!("/{name}"), None, w, cx)
-                }
+                Pick::Slash("explain") => s.request(format!("/{name}"), None, w, cx),
                 _ => s.composer.message = Some(pick.detail().into()),
             }
             cx.notify();
