@@ -227,7 +227,14 @@ fn shell_smoke() {
                 .join("\n");
             if last.lines().any(|s| s.trim() == "55044") {
                 s.write(b"exit\r".to_vec());
-                return;
+                while Instant::now() < until {
+                    match events.try_recv() {
+                        Ok(Notice::Closed) => return,
+                        Ok(Notice::Failed(message)) => panic!("{message}"),
+                        _ => std::thread::sleep(Duration::from_millis(20)),
+                    }
+                }
+                panic!("The shell did not report a normal exit");
             }
         }
         std::thread::sleep(Duration::from_millis(30));

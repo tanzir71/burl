@@ -21,6 +21,7 @@ enum Control {
     Update(Update),
     Copy(bool),
     Stop,
+    Exited,
 }
 pub enum Notice {
     Started(String),
@@ -119,14 +120,18 @@ impl Session {
                     }
                 });
                 let mut killer = child.clone_killer();
-                let finished = events.clone();
                 thread::spawn(move || {
                     let _ = child.wait();
-                    let _ = finished.try_send(Notice::Closed);
-                    let _ = control.send(Control::Stop);
+                    let _ = control.send(Control::Exited);
                 });
                 for action in commands {
                     match action {
+                        Control::Exited => {
+                            // The child has already been reaped. Its PID may be
+                            // reused on Unix, so never signal it on normal exit.
+                            let _ = events.try_send(Notice::Closed);
+                            return Ok(());
+                        }
                         Control::Stop => break,
                         Control::Snapshot => {
                             let _ = publish.try_send(screen.lock().frame());
