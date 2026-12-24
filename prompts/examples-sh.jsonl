@@ -11,11 +11,11 @@
 {"ask": "WRITE", "say": "make every png in assets half the size, keep the originals", "planned": ["mkdir assets/half"], "answer": "magick mogrify -path assets/half -resize 50% assets/*.png"}
 {"ask": "WRITE", "say": "make every png in assets half the size, keep the originals", "planned": ["mkdir assets/half", "magick mogrify -path assets/half -resize 50% assets/*.png"], "answer": "DONE"}
 {"ask": "WRITE", "say": "what branch am I on", "answer": "git branch --show-current"}
-{"ask": "WRITE", "say": "who changed session.rs last", "answer": "git log -3 --format='%h %an %ar %s' -- src/session.rs"}
+{"ask": "WRITE", "say": "who changed session.rs last", "answer": "git log -3 --oneline -- src/session.rs"}
 {"ask": "WRITE", "say": "show what I changed since yesterday", "answer": "git log --since=yesterday --oneline --stat"}
 {"ask": "WRITE", "say": "stage everything except the lockfile", "answer": "git add -A -- . ':!pnpm-lock.yaml'"}
 {"ask": "WRITE", "say": "count the lines in main.rs", "answer": "wc -l src/main.rs"}
-{"ask": "WRITE", "say": "replace foo with bar in config.json but in a copy", "answer": "sed 's/foo/bar/g' config.json > config.new.json"}
+{"ask": "WRITE", "say": "make a copy of config.json", "answer": "cp config.json config.new.json"}
 {"ask": "WRITE", "say": "which scripts does this project have", "answer": "jq .scripts package.json"}
 {"ask": "WRITE", "say": "is node running", "answer": "ps -Ao pid,etime,args | grep '[n]ode'"}
 {"ask": "WRITE", "say": "what is using my swap", "answer": "free -h"}

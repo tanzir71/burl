@@ -193,8 +193,13 @@ fn examples(pwsh: bool) -> String {
     let mut lines = vec!["Examples".to_owned()];
     for line in file.lines() {
         let e: V = serde_json::from_str(line).unwrap();
+        let plan = if e["planned"].is_array() {
+            format!(" Planned so far: {}", text(&e["planned"]))
+        } else {
+            String::new()
+        };
         lines.push(format!(
-            "{} {} → {}",
+            "{}{plan} {} → {}",
             text(&e["say"]),
             text(&e["ask"]),
             text(&e["answer"])
@@ -331,7 +336,21 @@ impl Context {
         let feedback = clean(correction);
         let output_raw = clean(&self.output);
         let suffix = match ask {
-            Ask::Pick => format!("Choose only from: {}, none.\nPICK", shortlist.join(", ")),
+            Ask::Pick => {
+                let mut options = String::from(
+                    "Choose only a listed id that does the entire job, or none. Examples of what each skill covers:",
+                );
+                for id in &shortlist {
+                    let s = catalog::skill(id).unwrap();
+                    options.push_str(&format!(
+                        "\n{}: {}. {}",
+                        id,
+                        text(&s["title"]),
+                        text(&s["phrases"][0])
+                    ));
+                }
+                format!("{options}\nPICK")
+            }
             Ask::Write => "WRITE".into(),
             Ask::Explain => include_str!("../../../prompts/explain.md").trim().into(),
         };
@@ -434,7 +453,12 @@ pub fn pick(prompt: &Prompt, answer: &V) -> Result<Option<Pick>> {
         let choice = s["choices"]
             .as_array()
             .is_some_and(|list| list.contains(raw));
-        let in_request = present(&v, &prompt.request);
+        let in_request = present(&v, &prompt.request)
+            || (s["type"] == "ext" && {
+                let source = prompt.request.to_ascii_lowercase();
+                let ext = v.to_ascii_lowercase();
+                present(&ext, &source) || present(&format!("{ext}s"), &source)
+            });
         if !s.is_null()
             && (raw.is_string() || raw.is_u64())
             && (choice || in_request || present(&v, &prompt.state))
@@ -468,6 +492,18 @@ mod tests {
         assert!(!a.messages().to_string().contains("private"));
         assert_eq!(a.hidden, 2);
         assert_eq!(a.parts[2].lines().count(), 26);
+        assert!(a.parts[2].contains("Planned so far: New-Item"));
+        assert!(a.sizes[2] <= LIMITS[2]);
+        let p = c
+            .prompt("convert all MOVs to mp4", Ask::Pick, &[], "")
+            .unwrap();
+        let result = pick(
+            &p,
+            &json!({"skill":"batch-convert","slots":{"from":"mov","to":"mp4"}}),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(result.dropped, 0);
         assert_eq!(
             a.schema()["properties"]["skill"]["enum"]
                 .as_array()

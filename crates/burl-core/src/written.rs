@@ -107,8 +107,11 @@ pub fn parse(gate: &Gate<'_>, raw: &str) -> Result<Vec<Part>> {
                     "Use an installed program name"
                 );
                 let canonical = gate.name(&name);
+                let info_only = listed("help", &canonical)
+                    && matches!(words.as_slice(),[arg] if matches!(arg.as_str(),"--version"|"--help"));
                 ensure!(
-                    !crate::risk::indirect(&canonical) && !listed("indirect", &canonical),
+                    info_only
+                        || !crate::risk::indirect(&canonical) && !listed("indirect", &canonical),
                     "Use a direct program, without a shell or interpreter"
                 );
                 parts.push(Part {
@@ -148,6 +151,8 @@ mod tests {
         ] {
             assert!(parse(&gate, line).is_err(), "{line}");
         }
+        assert!(parse(&gate, "python --version").is_ok());
+        assert!(parse(&gate, "python -c 'print(1)'").is_err());
         let parts = parse(&gate, "cat 'my file' | head -n 3").unwrap();
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].line(false).unwrap(), "cat 'my file'");

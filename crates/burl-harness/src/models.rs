@@ -145,7 +145,8 @@ pub fn probe(kind: Kind, address: &str) -> Result<Server> {
             {
                 return None;
             }
-            let maximum = size(&v["max_context_length"]);
+            let maximum =
+                size(&v["max_context_length"]).or_else(|| size(&v["details"]["context_length"]));
             let window = if kind == Kind::Ollama {
                 Some(WINDOW)
             } else {
@@ -245,7 +246,9 @@ impl Server {
 }
 impl Model {
     fn post(&self, path: &str, body: V) -> Result<V> {
-        request(self.addr, path, Some(body), Duration::from_secs(90))
+        // A cold GPU can take longer than 90 seconds to initialize.
+        // The run sheet remains cancellable while the server loads.
+        request(self.addr, path, Some(body), Duration::from_secs(300))
     }
     pub fn warm(&mut self) -> Result<()> {
         if self.kind == Kind::Ollama {

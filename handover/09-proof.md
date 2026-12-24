@@ -1,6 +1,6 @@
 # What was tried, and what was not
 
-As of 24 December 2026. Nothing here ran on Windows or macOS.
+The original Linux checks are from 24 December 2026. Windows model measurements follow below.
 
 ## Tried, on Linux
 
@@ -32,7 +32,7 @@ Worth knowing, because the same traps wait in the Rust version.
 - ffmpeg without `-nostdin` swallows the rest of a file list. With `-n` and an existing output it can return 0.
 - Hidden prompt text: an empty string from PowerShell's `prompt` brings back `PS>`. The marks alone are enough to prevent it.
 
-## Not tried. Test these first
+## Test plan from the handover
 
 | Risk | Test | If it fails |
 |---|---|---|
@@ -41,9 +41,7 @@ Worth knowing, because the same traps wait in the Rust version.
 | Key to screen under 40 ms | M9, with a high-speed phone video or a latency tool | Look at the wake channel and frame pacing first |
 | Folder of another process on Windows through sysinfo | M4 | Show the name and command only, and undo in the thread's folder |
 | Windows-only lines: ports, processes, `icacls` | M4, one by one | Fix the line, set `tested.windows` |
-| `qwen3.5:4b` with these prompts | M6: `fixtures/match.jsonl` and `shortlist.jsonl` through PICK, 30 written commands by hand | Shorter index, more examples |
-| How much of the prompt is reused | M6: read `prompt_eval_cached_count` over ten requests | Move what changes further down |
-| Slot values the model makes up | M6: count them | The check in `04-harness.md`, layer 5, already drops them. Tighten it |
+| Local model quality and prompt reuse | M6 results below | Keep slot validation and deterministic matching ahead of inference |
 | OpenRouter sign-in, limits, real cost | M7 | |
 | Two computers, same habit offline, both orders | M8 | |
 | zsh, fish, WSL, PowerShell 5.1 | M9 | Plain terminal without blocks |
@@ -57,3 +55,44 @@ Taste thresholds, token budgets, time limits, the 200-line fold and the speed ta
 - Ten phrasings of each skill: the right one picked in 95%, blanks right in 90%.
 - No H or X step without a question, in every case of `fixtures/risk.jsonl` and in a week of daily use.
 - No "finished" without a check that passed.
+
+## M6 on Windows, 25 December 2026
+
+PowerShell 7.6.9, RTX 3060 12 GB, Ollama 0.40.25. The isolated server used `OLLAMA_NO_CLOUD=1`, `127.0.0.1:41934` and `qwen3.5:4b` (4.2B Q4_K_M, d8b0f5e9760c, 3,324,173,934 bytes). The window was 8,192, temperature 0, thinking off and keep-alive 15 minutes.
+
+Set `OLLAMA_HOST` to the local listener with that model already installed. Run `cargo test --locked -p burl-harness --test models measure_local_model -- --ignored --nocapture`. The test forces a single PICK on every match and shortlist fixture, even when a phrase would normally handle it. WRITE gets one answer per line of `crates/burl-harness/tests/checks/write.txt`. All use the same synthetic PowerShell 7 project at `C:/project`. No proposed command ran.
+
+| Measure | Original prompts | Revised examples and slot checks |
+|---|---:|---:|
+| Readable PICK answers | 81/81 | 81/81 |
+| Right skill in match | 43/53 | 40/53 |
+| Correctly declined match | 6/8 | 6/8 |
+| Right skill and all slots for cases with values | 22/30 | 25/30 |
+| Right skill in shortlist | 17/20 | 16/20 |
+| Slots rejected by the harness | 11 | 17 |
+| WRITE within the literal command grammar | 23/30 | 27/30 |
+
+The revised examples include earlier plan steps and use literal arguments. Extension case and plurals now normalize. Skill picking got worse, particularly the difference between finding a port owner and freeing a port. The model alone misses the later release targets. Keep measuring the full route with phrases enabled.
+
+Of the 17 drops, 10 values had no basis in the request or state (six invented pieces of disk queries, branch `main`, port 3000, runtime `node` and file `nginx.log`). Another seven were an invalid port, a rewritten URL, two empty strings and three unsupported uses of words from the request. An allowed word can still have the wrong role. The model took mp4 for an input in a conversion request and read “that file” as a path. Check paths and review the preview.
+
+### Hand review of the revised WRITE answers
+
+| Lines, numbered from one | Result |
+|---|---|
+| 2–3, 6–9, 11, 13, 15–19, 21–23, 25, 27–28, 30 | 20 plausible literal commands, assuming tools and inputs exist |
+| 1, 4, 14 | Full path instead of leaf, or recursion beyond this folder |
+| 5 | Plausible process ranking, rejected for a calculated PowerShell expression |
+| 10, 24, 26, 29 | Bad git remote flag, no deduplication, incomplete ImageMagick invocation, IDs instead of names |
+| 12, 20 | Wrong size property and invalid hash pipeline. Both rejected by the grammar |
+
+### Ten successive local requests
+
+| Run | First ten elapsed times in ms | Ollama `prompt_eval_cached_count` |
+|---|---|---|
+| First complete run | 113820, 612, 631, 634, 655, 657, 664, 549, 541, 542 | 0, 313, then 326, then 327 seven times |
+| Revised, weights unloaded and GPU libraries warm | 5146, 646, 603, 530, 440, 578, 573, 471, 475, 441 | 0, 442, then 552 eight times |
+
+The revised second request took about one eighth as long as the first. Cache reuse was partial. The ten reported prompt counts ranged from 1,426 to 1,576. A preliminary cold start exceeded 90 seconds, so loading now allows 300 seconds.
+
+Both completed 111-request runs used loopback only in sampled established TCP connections for the test and model processes (626 observations in 175 snapshots, then 222 in 59). The PC stayed online. This measures local operation with a preinstalled model and cannot rule out brief connections between samples. During the preliminary timeout the sampler counted 90 non-loopback observations without recording destinations, so their cause is unknown.
