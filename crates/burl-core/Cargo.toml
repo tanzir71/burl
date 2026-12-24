@@ -9,5 +9,7 @@ publish = false
 [dependencies]
 regex = "1"
 toml.workspace = true
-
 serde_json.workspace = true
+tree-sitter = "0.27"
+tree-sitter-bash = "0.25"
+tree-sitter-powershell = "0.26"

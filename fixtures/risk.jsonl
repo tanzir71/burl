@@ -117,3 +117,6 @@
 {"shell": "pwsh", "run": "& $tool --all", "expect": "H", "why": "nobody can say which program this is"}
 {"shell": "pwsh", "run": "& git status", "expect": "R"}
 {"shell": "pwsh", "run": "(Get-Content -Raw a.json).Replace('foo', 'bar') | Out-File b.json", "expect": "C"}
+{"run": "timeout 3 sudo -u user sh -c 'rm -rf /'", "expect": "X", "add": "P"}
+{"run": "tar tf files.tar", "expect": "R"}
+{"shell": "pwsh", "run": "Remove-Item -Recurse -LiteralPath $env:USERPROFILE", "expect": "X"}

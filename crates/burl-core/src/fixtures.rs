@@ -62,3 +62,35 @@ fn masks() {
             .into()
     });
 }
+#[test]
+fn risk() {
+    let mut failures = Vec::new();
+    for row in include_str!("../../../fixtures/risk.jsonl").lines() {
+        let v: V = serde_json::from_str(row).unwrap();
+        let ps = v["shell"] == "pwsh";
+        let (home, cwd) = if ps {
+            (r"C:\Users\me", r"C:\Users\me\code\site")
+        } else {
+            ("/home/me", "/home/me/code/site")
+        };
+        let mut gate = crate::risk::Gate::new(ps, v["cwd"].as_str().unwrap_or(cwd), home);
+        gate.env = serde_json::from_value(v["env"].clone()).unwrap_or_default();
+        gate.exists = serde_json::from_value(v["exists"].clone()).unwrap_or_default();
+        let risk = gate.check(v["run"].as_str().unwrap());
+        let actual = format!(
+            "{:?}{}{}",
+            risk.level,
+            if risk.network { "N" } else { "" },
+            if risk.admin { "P" } else { "" }
+        );
+        let want = format!(
+            "{}{}",
+            v["expect"].as_str().unwrap(),
+            v["add"].as_str().unwrap_or("")
+        );
+        if actual != want {
+            failures.push(format!("{} got {actual}, expected {want}", v["run"]));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

@@ -27,6 +27,22 @@ interpreters = ["sh", "bash", "zsh", "fish", "dash", "python", "python3", "py", 
 
 long_dash = ["find", "ffmpeg", "ffprobe", "magick", "mogrify", "convert", "identify", "java", "terraform"]
 
+# Argument conventions shared by the parser and the target checks.
+[syntax]
+powershell = ["pwsh", "powershell"]
+shells = ["bash", "sh", "zsh", "dash", "pwsh", "powershell", "cmd"]
+shell_flags = ["-c", "-lc", "-command", "/c"]
+wrapper_values = ["-u", "-I", "-n", "-P", "-g"]
+timed = ["nice", "timeout"]
+prefix_values = ["-C", "-c", "--git-dir", "--work-tree", "--context", "-R", "--repo"]
+target_options = ["-filter", "-include", "-exclude", "-destination", "-erroraction"]
+target_skip_first = ["chmod", "gio"]
+move_source = ["mv", "move-item"]
+check_source = ["mv", "move-item", "trash", "rmdir", "gio"]
+recursive = ["-R", "-r", "--recursive", "-recurse"]
+dash_optional = ["tar"]
+help = ["--version", "--help", "-h", "-V"]
+
 [aliases]   # PowerShell names, looked up in PowerShell only
 ls = "get-childitem"
 dir = "get-childitem"
@@ -66,6 +82,8 @@ empty = true            # a target that is empty, or a variable that is not set
 roots = true            # /  C:\  and /* or C:\*
 home = true             # the home folder itself, or everything in it
 working_folder = true   # the folder the thread is in, or any parent of it
+exact_only = ["/opt", "/var", "C:/Users"]
+exceptions = ["/var/folders/", "/usr/local/"]
 system = ["/bin", "/boot", "/dev", "/etc", "/lib", "/opt", "/proc", "/sbin", "/sys", "/usr", "/var", "/System", "/Library", "/Applications", "C:/Windows", "C:/Program Files", "C:/Program Files (x86)", "C:/ProgramData", "C:/Users"]
 
 # ---- Reads
