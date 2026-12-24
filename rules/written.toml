@@ -1,0 +1,12 @@
+# Only these well-known, installed CLI programs are safe to ask for static
+# help. Never start an arbitrary program named by model output to probe it.
+help = ["git", "rg", "fd", "magick", "ffmpeg", "ffprobe", "cargo", "node", "python", "python3", "ls", "cat", "grep", "sort", "head", "tail", "wc", "du", "df", "cp", "mv", "mkdir", "tar", "zip", "unzip", "docker", "rustc", "gh"]
+# Path roles in a literal argument list, after resolving shell aliases.
+inputs = ["cat","head","tail","du","ls","stat","file","wc","get-childitem","get-content","get-item","get-filehash","test-path","get-acl","resolve-path","identify","ffprobe","remove-item","rm"]
+outputs = ["mkdir","new-item","touch","out-file","set-content"]
+last_output = ["cp","mv","copy-item","move-item","convert","ffmpeg","magick","compress-archive","expand-archive"]
+input_flag = ["-i","-literalpath","-filepath","--file","--input","-source"]
+output_flag = ["-o","--out","--output","-destination","-destinationpath","-outfile","-out"]
+patterns = ["-filter","-include","-exclude","-pattern","-name","-iname","--glob","-g"]
+# These change the meaning of the remainder to another programming language.
+indirect = ["start-process","invoke-command","invoke-item","start","call","eval","source","wscript","cscript","mshta","powershell_ise","cmdlet","runas","iex"]

@@ -165,6 +165,31 @@ impl Worker {
                     "Output folder is a link"
                 );
             }
+            for name in s["inputs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(V::as_str)
+            {
+                ensure!(
+                    self.cwd.join(name).try_exists()?,
+                    "Input disappeared · {name}"
+                );
+            }
+            for name in s["outputs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(V::as_str)
+            {
+                let path = self.cwd.join(name);
+                ensure!(
+                    !path.try_exists()?
+                        && !path.is_symlink()
+                        && path.parent().is_some_and(|p| p.is_dir() && !p.is_symlink()),
+                    "Output changed · {name}"
+                );
+            }
             let value = match self.one(s, line.as_deref(), item) {
                 Ok(v) => v,
                 Err(e) => {
@@ -181,6 +206,17 @@ impl Worker {
                     return Err(e);
                 }
             };
+            for name in s["outputs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(V::as_str)
+            {
+                ensure!(
+                    self.cwd.join(name).try_exists()?,
+                    "Expected output missing · {name}"
+                );
+            }
             if let Some(path) = output {
                 let meta = fs::symlink_metadata(&path)?;
                 let bytes = meta.len();
@@ -222,7 +258,7 @@ impl Worker {
             if let Some(goal) = self.goal() {
                 self.sheet.goal = goal;
             }
-            if !self.recipe["steps"].is_array() {
+            if !self.recipe["steps"].is_array() || self.sheet.written {
                 if !self.sheet.output.is_empty() && s["streams"] != true {
                     self.sheet.output.push('\n');
                     self.sheet.output.push_str(&text(&value));

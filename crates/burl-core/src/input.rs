@@ -41,7 +41,7 @@ static LITERALS: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
     phrases
 });
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct Programs(BTreeSet<String>);
 impl Programs {
     pub fn slash_commands() -> impl Iterator<Item = &'static str> {
@@ -59,6 +59,16 @@ impl Programs {
     }
     pub fn add(&mut self, name: &str) {
         self.0.insert(name.to_lowercase());
+    }
+    pub fn contains(&self, name: &str) -> bool {
+        self.0.contains(&name.to_lowercase())
+    }
+    pub fn closest(&self, name: &str) -> Option<&str> {
+        let name = name.to_lowercase();
+        self.0
+            .iter()
+            .find(|s| near(name.as_bytes(), s.as_bytes()))
+            .map(String::as_str)
     }
     pub fn completions(&self, prefix: &str) -> Vec<String> {
         let prefix = prefix.to_lowercase();

@@ -36,7 +36,7 @@ fn drive(req: Request, mut answer: impl FnMut(&Question) -> bool, undo: bool) ->
                 undoing = true;
                 send.try_send(Command::Undo).unwrap();
             } else {
-                return sheet;
+                return *sheet;
             }
         } else if let Some(q) = &sheet.question {
             let choice = if !answer(q) {

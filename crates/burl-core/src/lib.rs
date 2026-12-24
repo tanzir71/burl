@@ -8,6 +8,8 @@ pub use input::{InputMode, Programs};
 pub const FOLD_AFTER: usize = 200;
 pub const SKILL_FILES: &[&str] = include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 pub mod answers;
+pub mod model;
 pub mod release;
 pub mod risk;
 pub mod template;
+pub mod written;

@@ -18,7 +18,9 @@ use std::{
 };
 
 mod actions;
+mod check;
 mod cleanup;
+mod inference;
 mod project;
 mod restore;
 
@@ -35,6 +37,11 @@ pub fn typed_warning(line: &str, cwd: &str) -> bool {
 
 #[derive(Clone, Debug)]
 pub struct Request {
+    pub model: Option<crate::models::Model>,
+    pub store: Option<crate::history::Store>,
+    pub programs: std::sync::Arc<burl_core::Programs>,
+    pub context: burl_core::model::Context,
+    pub edited: Option<Vec<String>>,
     pub line: String,
     pub cwd: PathBuf,
     pub backup_root: Option<PathBuf>,
@@ -44,6 +51,11 @@ pub struct Request {
 impl Request {
     pub fn new(line: impl Into<String>, cwd: impl Into<PathBuf>) -> Self {
         Self {
+            model: None,
+            store: None,
+            programs: std::sync::Arc::new(burl_core::Programs::new()),
+            context: Default::default(),
+            edited: None,
             line: line.into(),
             cwd: cwd.into(),
             backup_root: None,
@@ -105,6 +117,12 @@ pub struct Row {
 }
 #[derive(Debug, Clone, Default)]
 pub struct Sheet {
+    pub source: String,
+    pub prompt: Option<std::sync::Arc<burl_core::model::Prompt>>,
+    pub cached: Option<u64>,
+    pub checks: String,
+    pub edit: Option<String>,
+    pub written: bool,
     pub needs_model: bool,
     pub line: String,
     pub title: String,
@@ -121,7 +139,7 @@ pub struct Sheet {
 }
 #[derive(Debug)]
 pub enum Event {
-    Sheet(Sheet),
+    Sheet(Box<Sheet>),
     NewTab {
         command: String,
         cwd: PathBuf,
@@ -133,9 +151,7 @@ pub enum Event {
 struct NeedsModel;
 impl std::fmt::Display for NeedsModel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            "No skill matched. This request needs a model, which this version doesn’t include.",
-        )
+        f.write_str("This needs a model. Choose a local server or download a model.")
     }
 }
 impl std::error::Error for NeedsModel {}
@@ -146,13 +162,16 @@ pub fn start(request: Request) -> (Sender<Command>, Receiver<Event>) {
     thread::spawn(move || {
         let line = request.line.clone();
         if let Err(e) = run(request, commands, events.clone()) {
-            let _ = events.try_send(Event::Sheet(Sheet {
+            if e.is::<inference::Handled>() {
+                return;
+            }
+            let _ = events.try_send(Event::Sheet(Box::new(Sheet {
                 line,
                 completed: Some(false),
                 needs_model: e.is::<NeedsModel>(),
                 message: e.to_string(),
                 ..Sheet::default()
-            }));
+            })));
         }
     });
     (send, recv)
@@ -201,7 +220,11 @@ fn steps(recipe: &V) -> &[V] {
         .unwrap_or(std::slice::from_ref(recipe))
 }
 fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<Worker> {
-    let (recipe, mut slots) = resolve(&req)?;
+    let mut session = inference::Session::new(&req, &events, &commands);
+    let (recipe, mut slots) = session.resolve()?;
+    let recall = session.cache();
+    let mut sheet = session.sheet;
+    let picked = !sheet.source.is_empty();
     if req.error.is_none() || recipe["steps"].is_array() {
         validate(&recipe)?;
     }
@@ -237,7 +260,7 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
             && s["optional"] != true
             && s["type"] != "command"
             && (s["ask"].is_string()
-                || (req.line.starts_with("/skill ")
+                || ((picked || req.line.starts_with("/skill "))
                     && (recipe["group"] != "chain"
                         || s["from"].as_array().is_some_and(|a| {
                             a.iter().any(|v| v == "ask") && !a.iter().any(|v| v == "project")
@@ -264,12 +287,12 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
                 target: String::new(),
                 risk: Risk::default(),
             };
-            events.try_send(Event::Sheet(Sheet {
+            events.try_send(Event::Sheet(Box::new(Sheet {
                 title: text(&recipe["title"]),
                 line: req.line.clone(),
                 question: Some(question),
-                ..Sheet::default()
-            }))?;
+                ..sheet.clone()
+            })))?;
             loop {
                 match commands.recv_blocking()? {
                     Command::Fill(value) if !value.trim().is_empty() => {
@@ -306,7 +329,9 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     if let Some(path) = req.path {
         env.insert("PATH".into(), path.into());
     }
+    sheet.title = text(&recipe["title"]);
     Ok(Worker {
+        recall,
         _temp: temp,
         backups,
         guard_after: None,
@@ -318,11 +343,7 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         events,
         recipe: recipe.clone(),
         b: Bindings::new(slots),
-        sheet: Sheet {
-            line: req.line,
-            title: text(&recipe["title"]),
-            ..Sheet::default()
-        },
+        sheet,
         start: Instant::now(),
         single: false,
         review: vec![],
@@ -336,11 +357,22 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     })
 }
 fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+    if req.line == "/explain" || req.line.starts_with("/explain ") {
+        let line = req.line.trim_start_matches("/explain").trim();
+        return inference::Session::new(&req, &events, &commands).explain(if line.is_empty() {
+            &req.context.last
+        } else {
+            line
+        });
+    }
     let mut worker = prepare(req, commands, events)?;
     let result = worker.execute().and_then(|message| {
         worker.backups.finish()?;
         Ok(message)
     });
+    if let Some(recall) = &worker.recall {
+        recall.record(result.is_ok())
+    }
     worker.finish(result);
     if worker.sheet.undo {
         while let Ok(c) = worker.commands.recv_blocking() {
@@ -349,6 +381,9 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
                 worker.sheet.completed = None;
                 worker.sheet.message.clear();
                 worker.undoing = true;
+                if let Some(recall) = &worker.recall {
+                    recall.record(false)
+                }
                 worker.start = Instant::now();
                 let result = worker.undo();
                 worker.finish(result);
@@ -363,6 +398,7 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
 }
 
 struct Worker {
+    recall: Option<inference::Recall>,
     _temp: tempfile::TempDir,
     backups: restore::Backups,
     guard_after: Option<String>,
@@ -396,7 +432,9 @@ impl Worker {
     }
     fn notify(&mut self) {
         self.sheet.elapsed = self.start.elapsed();
-        let _ = self.events.try_send(Event::Sheet(self.sheet.clone()));
+        let _ = self
+            .events
+            .try_send(Event::Sheet(Box::new(self.sheet.clone())));
     }
     fn finish(&mut self, result: Result<String>) {
         self.sheet.question = None;
@@ -672,6 +710,9 @@ impl Worker {
         gate.check(line)
     }
     fn command(&self, s: &V) -> Result<Option<String>> {
+        if let Some(line) = s["written"].as_str() {
+            return Ok(Some(line.to_string()));
+        }
         match string(s, "do") {
             "github_pages" => {
                 let key = if s["branch"].is_string() {

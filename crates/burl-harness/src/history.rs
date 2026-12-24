@@ -17,13 +17,28 @@ pub struct Page {
 }
 const PAGE: usize = 64;
 type Addition = Option<(Id, Arc<Block>)>;
+#[derive(Debug, Clone, Copy)]
+pub enum Cache {
+    Recall,
+    Help,
+}
+impl Cache {
+    fn table(self) -> &'static str {
+        match self {
+            Self::Recall => "recall",
+            Self::Help => "help",
+        }
+    }
+}
 enum Work {
+    Lookup(Cache, String, Sender<Result<Option<String>>>),
+    Cache(Cache, String, Option<String>),
     Write(Book, Addition),
     Read(Id, Option<usize>, Sender<Result<Page>>),
     Flush(Sender<Result<()>>),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Store(mpsc::Sender<Work>);
 impl Store {
     /// Called before the window loop. A failed open never replaces an existing database.
@@ -33,7 +48,7 @@ impl Store {
         }
         let db = Connection::open(path)?;
         let version: i32 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        ensure!(version <= 1, "History needs a newer Burl");
+        ensure!(version <= 2, "History needs a newer Burl");
         db.execute_batch(
             "PRAGMA journal_mode=WAL;
             PRAGMA foreign_keys=ON;
@@ -41,7 +56,9 @@ impl Store {
             CREATE TABLE IF NOT EXISTS workspace(id INTEGER PRIMARY KEY, state TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS blocks(pane INTEGER NOT NULL, seq INTEGER NOT NULL,
                 body BLOB NOT NULL, PRIMARY KEY(pane, seq));
-            PRAGMA user_version=1;
+            CREATE TABLE IF NOT EXISTS recall(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS help(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            PRAGMA user_version=2;
             COMMIT;",
         )?;
         let json: Option<String> = db
@@ -64,6 +81,15 @@ impl Store {
         let _ = self.0.send(Work::Read(id, before, tx));
         rx
     }
+    // The model worker is the only caller that waits for these reads.
+    pub(crate) fn lookup(&self, table: Cache, key: String) -> Option<String> {
+        let (tx, rx) = async_channel::bounded(1);
+        self.0.send(Work::Lookup(table, key, tx)).ok()?;
+        rx.recv_blocking().ok()?.ok()?
+    }
+    pub(crate) fn cache(&self, table: Cache, key: String, value: Option<String>) {
+        let _ = self.0.send(Work::Cache(table, key, value));
+    }
     pub fn flush(&self) -> Receiver<Result<()>> {
         let (tx, rx) = async_channel::bounded(1);
         let _ = self.0.send(Work::Flush(tx));
@@ -82,6 +108,29 @@ fn worker(mut db: Connection, rx: mpsc::Receiver<Work>, errors: Sender<String>) 
             }
             Work::Read(id, before, tx) => {
                 let _ = tx.try_send(read(&db, id, before));
+            }
+            Work::Lookup(table, key, tx) => {
+                let sql = format!("SELECT value FROM {} WHERE key=?1", table.table());
+                let _ = tx.try_send(
+                    db.query_row(&sql, [key], |row| row.get(0))
+                        .optional()
+                        .map_err(Into::into),
+                );
+            }
+            Work::Cache(table, key, value) => {
+                let t = table.table();
+                let result = if let Some(value) = value {
+                    db.execute(
+                        &format!("INSERT OR REPLACE INTO {t} VALUES(?1,?2)"),
+                        [key, value],
+                    )
+                } else {
+                    db.execute(&format!("DELETE FROM {t} WHERE key=?1"), [key])
+                };
+                if let Err(e) = result {
+                    let _ = errors.try_send(format!("Could not save model cache: {e}"));
+                    failure = Some(e.into());
+                }
             }
             Work::Flush(tx) => {
                 let _ = tx.try_send(failure.take().map_or(Ok(()), Err));

@@ -20,6 +20,11 @@ fn list(v: &Value) -> impl Iterator<Item = &str> {
 fn has(v: &Value, s: &str) -> bool {
     list(v).any(|n| n == s)
 }
+pub(crate) fn indirect(name: &str) -> bool {
+    ["interpreters", "wrappers"]
+        .iter()
+        .any(|k| has(&RULES[*k], name))
+}
 fn syntax(k: &str, s: &str) -> bool {
     has(&RULES["syntax"][k], s)
 }
@@ -192,7 +197,7 @@ impl<'a> Gate<'a> {
         }
         result
     }
-    fn name(&self, raw: &str) -> String {
+    pub fn name(&self, raw: &str) -> String {
         let mut name = if self.pwsh {
             raw.to_lowercase()
         } else {

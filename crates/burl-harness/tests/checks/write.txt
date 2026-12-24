@@ -1,0 +1,30 @@
+show just the current folder name
+display the first ten lines of README.md
+show the last 30 lines of app.log
+list hidden files in this folder
+list the five processes using the most memory
+print the version of git
+show the latest three commits on one line each
+list the tracked files with git
+show which git branch is active
+show the names of remote repositories
+count the lines in notes.txt
+report the size of build.zip in bytes
+show all files ending in .rs below src
+sort the files here by size largest first
+show the beginning of sample.csv without its header
+show the current date as year-month-day
+read the contents of the file named my notes.txt
+create a folder called reports
+copy notes.txt to a new file called draft.txt
+calculate the SHA256 hash of archive.zip
+show the differences for just README.md
+list the names of the local git branches
+look for the literal word TODO in all rust files
+count distinct lines in tags.txt
+tell me how long video.mp4 lasts
+show the image dimensions of cover.png
+print the python version
+list the installed npm packages at depth zero
+list just the names of running docker containers
+show the working tree status in short format

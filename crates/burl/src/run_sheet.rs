@@ -245,7 +245,7 @@ impl Shell {
                                 } else {
                                     None
                                 };
-                                view.receive(sheet);
+                                view.receive(*sheet);
                                 cx.emit(PaneEvent::State);
                             }
                             Event::NewTab { command, cwd, path } => {
