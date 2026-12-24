@@ -5,6 +5,7 @@ use parking_lot::Mutex;
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 use std::{
     io::{Read, Write},
+    path::PathBuf,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -67,7 +68,10 @@ impl Session {
                 let mut launched = None;
                 let mut failure = None;
                 for (name, args) in shells() {
-                    let mut command = CommandBuilder::new(name);
+                    let Some(executable) = shell_path(name) else {
+                        continue;
+                    };
+                    let mut command = CommandBuilder::new(executable);
                     // portable-pty refreshes PATH from the registry on Windows.
                     // Keep overrides from the parent shell, including toolchains.
                     if let Some(path) = std::env::var_os("PATH") {
@@ -89,7 +93,8 @@ impl Session {
                     }
                 }
                 let Some((name, mut child)) = launched else {
-                    return Err(failure.unwrap()).context("starting the shell");
+                    return Err(failure.unwrap_or_else(|| anyhow::anyhow!("no shell found")))
+                        .context("starting the shell");
                 };
                 drop(pty.slave);
                 let _ = events.try_send(Notice::Started(name.to_string()));
@@ -205,6 +210,24 @@ fn pty_size(size: Size) -> PtySize {
         pixel_width: size.cell_width.saturating_mul(size.cols),
         pixel_height: size.cell_height.saturating_mul(size.rows),
     }
+}
+
+fn shell_path(name: &str) -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return Some(PathBuf::from(name));
+    }
+    // A project directory should never supply the shell. Windows PowerShell
+    // ships with the OS, even on machines with a minimal PATH.
+    if name == "powershell.exe" {
+        let root = PathBuf::from(std::env::var_os("SystemRoot")?);
+        return root
+            .is_absolute()
+            .then(|| root.join(r"System32\WindowsPowerShell\v1.0").join(name));
+    }
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(name))
+        .find(|exe| exe.is_file())
 }
 
 fn shells() -> Vec<(&'static str, Vec<&'static str>)> {
