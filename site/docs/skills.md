@@ -1,6 +1,6 @@
 # Run a skill
 
-Burl recognizes requests using local phrase rules. Try `free port 3000`, `undo my last commit`, or `get this project running`. Use Ctrl I to treat a line as a request when it starts with a program name. Review the [run sheet](../terminal/) before pressing Enter. An unmatched request stops for you to reword it.
+Burl recognizes requests using local phrase rules. Try `free port 3000`, `undo my last commit`, or `get this project running`. Use Ctrl I to treat a line as a request when it starts with a program name. Review the [run sheet](../terminal/) before pressing Enter. An unmatched request stops. Select Browse skills to see what this build can do or try different words. Use `/skill` to pick a skill without guessing its phrase.
 
 ## What runs
 

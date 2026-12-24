@@ -37,6 +37,9 @@ header .button { min-height: 30px }
 .primary:hover { filter: brightness(1.08) }
 .hero { display: grid; grid-template-columns: 50% 45%; justify-content: space-between; align-items: end; padding: 72px 0 44px }
 .hero h1 { max-width: 515px }
+.hero > div { position: relative }
+.unsigned { display: block; position: absolute; left: 0; top: calc(100% + 6px); line-height: 16px }
+.unsigned a { text-decoration: underline }
 .actions { margin-top: 18px; gap: 8px; flex-wrap: wrap }
 .actions span { gap: 8px }
 .actions small { margin-left: 8px }
@@ -68,6 +71,9 @@ footer small:last-child { grid-column: -2; text-align: right }
   .hero { grid-template-columns: 48% 48% }
   footer .wrap { grid-template-columns: 1fr 1fr auto auto; gap: 24px }
   .picker small { display: none }
+}
+@media (min-width: 900px) and (max-width: 1190px) {
+  .unsigned { position: static; margin-top: 8px }
 }
 @media (max-width: 899px) {
   .desktop { display: none !important }

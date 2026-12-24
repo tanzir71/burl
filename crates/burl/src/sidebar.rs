@@ -455,6 +455,7 @@ impl Workspace {
                 .child(self.footer_link("Skills", "⇧ Ctrl K", Skills, cx))
                 .child(self.footer_link("Settings", "Ctrl ,", Settings, cx)),
         )
+        .children(self.update_row(cx))
     }
 
     fn footer_link(

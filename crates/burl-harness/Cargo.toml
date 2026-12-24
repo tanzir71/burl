@@ -22,5 +22,7 @@ toml.workspace = true
 sysinfo = "0.40"
 trash = "5"
 ureq = "3"
+semver.workspace = true
+sha2.workspace = true
 
 process-wrap = { version = "11", features = ["std"] }

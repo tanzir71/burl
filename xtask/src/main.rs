@@ -1,3 +1,4 @@
+mod release;
 mod skills;
 use anyhow::{Context, Result, ensure};
 use html5gum::{Token, Tokenizer};
@@ -5,9 +6,14 @@ use serde_json::Value;
 use std::{env, fs, path::Path};
 
 fn main() -> Result<()> {
-    ensure!(env::args().skip(1).eq(["site"]), "Usage: cargo xtask site");
     env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())?;
-    build()
+    match env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [cmd] if cmd == "site" => build(),
+        [cmd, version] if matches!(cmd.as_str(), "release" | "package") => {
+            release::release(version, cmd == "release")
+        }
+        _ => anyhow::bail!("Usage: cargo xtask site | package VERSION | release VERSION"),
+    }
 }
 
 fn escape(text: &str) -> String {
@@ -81,8 +87,33 @@ fn slug(s: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-fn markdown(path: impl AsRef<Path>) -> Result<String> {
-    let md = fs::read_to_string(path)?;
+fn downloads(html: &str, windows: bool) -> Result<String> {
+    let mut output = String::new();
+    let mut rest = html;
+    while let Some((before, tail)) = rest.split_once("@windows@") {
+        output.push_str(before);
+        let (published, tail) = tail
+            .split_once("@else@")
+            .context("Missing download fallback")?;
+        let (fallback, after) = tail
+            .split_once("@end@")
+            .context("Missing end of download fallback")?;
+        output.push_str(if windows { published } else { fallback });
+        rest = after;
+    }
+    output.push_str(rest);
+    Ok(output.replace(
+        "@installer@",
+        &format!(
+            "{}/releases/latest/download/{}",
+            burl_core::release::REPO,
+            burl_core::release::WINDOWS
+        ),
+    ))
+}
+
+fn markdown(path: impl AsRef<Path>, windows: bool) -> Result<String> {
+    let md = downloads(&fs::read_to_string(path)?, windows)?;
     let mut html = String::new();
     pulldown_cmark::html::push_html(&mut html, pulldown_cmark::Parser::new(&md));
     Ok(html)
@@ -113,6 +144,12 @@ fn rings() -> String {
 }
 
 fn build() -> Result<()> {
+    let published = Path::new("site/windows.json");
+    let windows = published.try_exists()?;
+    if windows {
+        let manifest: burl_core::release::Release = serde_json::from_slice(&fs::read(published)?)?;
+        manifest.windows()?;
+    }
     fs::create_dir_all("docs/assets")?;
     fs::write("docs/.nojekyll", "")?;
     let mut shared_bytes = 0;
@@ -144,10 +181,10 @@ fn build() -> Result<()> {
     fs::write("docs/assets/site.css", css)?;
     shared_bytes += fs::copy("site/site.js", "docs/assets/site.js")? as usize;
     let site = Site {
-        layout: fs::read_to_string("site/page.html")?,
+        layout: downloads(&fs::read_to_string("site/page.html")?, windows)?,
         shared_bytes,
     };
-    let mut index = fs::read_to_string("site/index.html")?;
+    let mut index = downloads(&fs::read_to_string("site/index.html")?, windows)?;
     let mut chips = String::new();
     let mut runs = String::new();
     for (i, run) in ["project", "port", "undo", "space", "test"]
@@ -182,7 +219,7 @@ fn build() -> Result<()> {
                 "privacy" => name.to_string(),
                 _ => format!("docs/{name}"),
             };
-            let body = markdown(&path)?;
+            let body = markdown(&path, windows)?;
             let title = body
                 .split_once("<h1>")
                 .and_then(|(_, s)| s.split_once("</h1>"))
@@ -195,7 +232,7 @@ fn build() -> Result<()> {
             )?;
         }
     }
-    let log = markdown("CHANGELOG.md")?;
+    let log = markdown("CHANGELOG.md", windows)?;
     site.page(
         "changelog",
         "Changelog · Burl",
@@ -208,6 +245,22 @@ fn build() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn homepage_only_offers_a_published_windows_file() {
+        let page = include_str!("../../site/index.html");
+        let source = downloads(page, false).unwrap();
+        let release = downloads(page, true).unwrap();
+        assert!(!source.contains("burl-setup.exe"));
+        assert!(source.contains("Build from source"));
+        assert_eq!(
+            release
+                .matches("/releases/latest/download/burl-setup.exe")
+                .count(),
+            2
+        );
+        assert!(release.contains("Not signed yet"));
+        assert!(!release.contains("@installer@"));
+    }
     #[test]
     fn homepage_sections_and_replays() {
         let page = include_str!("../../site/index.html");

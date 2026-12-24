@@ -12,6 +12,7 @@ pub(super) enum Dialog {
 pub(super) enum Action {
     Settings,
     Skills,
+    Update,
     New,
     Away(Id),
     BringBack,
@@ -37,6 +38,11 @@ impl Workspace {
             return;
         }
         match a {
+            Update => {
+                self.install_update(cx);
+                cx.notify();
+                return;
+            }
             Skills => {
                 self.open_skills(w, cx);
                 return;
@@ -136,10 +142,7 @@ impl Workspace {
         if self.preferences_key(k, w, cx) {
             return true;
         }
-        let m = k.modifiers;
         let key = k.key.as_str();
-        let mac = cfg!(target_os = "macos") && m.platform;
-        let ctrl = m.control || mac;
         if let Some(d) = self.dialog {
             if self.input.read(cx).is_composing() {
                 return false;
@@ -158,6 +161,13 @@ impl Workspace {
         if self.picker_key(k, w, cx) {
             return true;
         }
+        let Some(mapped) = self.bindings.map(k) else {
+            return false;
+        };
+        let key = mapped.key.as_str();
+        let m = mapped.modifiers;
+        let mac = cfg!(target_os = "macos") && m.platform;
+        let ctrl = m.control || mac;
         if self.active().read(cx).frame.modes.alternate
             && ctrl
             && !m.shift
@@ -200,6 +210,7 @@ impl Workspace {
             "w" if ctrl && (m.shift || mac) => Away(t.id),
             "d" if ctrl && (m.shift || mac) => Split(Axis::Right),
             "e" if ctrl && m.shift => Split(Axis::Down),
+            "u" if m.alt && m.shift && self.preferences.updates => Update,
             "k" if ctrl && m.shift => Skills,
             "," if ctrl => Settings,
             "p" if ctrl && m.shift => Show(Dialog::Palette),
@@ -226,7 +237,7 @@ impl Workspace {
             }
             _ => {
                 return self.active().update(cx, |s, cx| {
-                    let handled = s.shortcut(k, w, cx);
+                    let handled = s.shortcut(mapped, w, cx);
                     if handled {
                         cx.notify();
                     }

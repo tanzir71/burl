@@ -8,9 +8,15 @@ A native terminal with threads, slash commands and a harness built for small mod
 
 Use the latest stable Rust and the Visual Studio C++ build tools on Windows. Run `cargo build --locked` to build the workspace and `cargo run -p burl` to start the terminal.
 
-The current build supports threads, split panes, a multiline composer, saved command blocks and [guided requests](site/docs/skills.md) that work without a model. On Windows the guided steps use PowerShell 7. See the [terminal controls](site/docs/terminal.md) for history, completion, filtering, bookmarks and keyboard shortcuts. The design below also shows planned features.
+Open the Skills screen with Ctrl Shift K or `/skill`. Open Settings with Ctrl comma. The current build supports threads, split panes, a multiline composer, saved command blocks and [guided requests](site/docs/skills.md) that work without a model. On Windows the guided steps use PowerShell 7. See the [terminal controls](site/docs/terminal.md) for history, completion, filtering, bookmarks and keyboard shortcuts. The design below also shows planned features.
 
 Run `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the shared assets or the skill files and regenerate before committing.
+
+## Package a Windows release
+
+Use Windows x64, the latest stable Rust, [cargo-packager](https://crates.io/crates/cargo-packager) 0.11.8 and the GitHub CLI. Set the workspace version and the first changelog heading to the same version, regenerate the site and commit. Run `cargo xtask package 0.1.0` to produce the installer, SHA256SUMS and latest.json under `dist/0.1.0`. Test that installer on a clean machine.
+
+On the same commit, `cargo xtask release 0.1.0` verifies the prepared files, pushes the tag and creates the GitHub release. Without an existing package it builds one first. Verify the public files, copy the published latest.json to `site/windows.json` and regenerate the site to enable Windows downloads. [Signing and checksums](site/docs/signing.md) explains the unsigned release.
 
 ## Design
 

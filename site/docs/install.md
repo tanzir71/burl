@@ -1,6 +1,10 @@
-# Build from source
+# Get Burl
 
-There is no installer yet. You need Git, the latest stable Rust and the build tools for your operating system. On Windows, use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK.
+@windows@[Download for Windows x64](@installer@). The installer is unsigned. [Verify the checksum](../signing/) before opening it. It installs for your Windows user. Open Burl from Start. Choose Save and start or press Esc for the terminal. PowerShell 7 is required for guided steps.
+
+## Build from source
+
+macOS and Linux are source builds only.@else@There is no installer yet.@end@ You need Git, the latest stable Rust and the build tools for your operating system. On Windows, use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK.
 
 ```sh
 git clone https://github.com/tanzir71/burl.git

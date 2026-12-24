@@ -20,10 +20,12 @@ impl Workspace {
         match config {
             Ok(Settings {
                 prefs,
+                bindings,
                 writer,
                 errors,
                 flushed,
             }) => {
+                self.bindings = bindings;
                 self.preferences = prefs;
                 self.writer = Some(writer.clone());
                 cx.on_app_quit(move |_, _| {
@@ -55,6 +57,7 @@ impl Workspace {
             self.draft = Some(self.preferences);
         }
         self.appearance(w, cx);
+        self.check_updates(cx);
         cx.observe_window_appearance(w, |this, w, cx| this.appearance(w, cx))
             .detach();
     }
@@ -96,6 +99,7 @@ impl Workspace {
                 next.welcomed = true;
                 if next != self.preferences {
                     self.preferences = next;
+                    self.check_updates(cx);
                     if let Some(writer) = &self.writer {
                         let _ = writer.send(Some(next));
                     }

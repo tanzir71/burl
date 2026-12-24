@@ -12,11 +12,15 @@ mod picker;
 mod preferences;
 #[path = "sidebar.rs"]
 mod sidebar;
+#[path = "update_notice.rs"]
+mod update_notice;
 use commands::{Action, Dialog};
 
 pub struct Workspace {
     theme: Theme,
     preferences: settings::Preferences,
+    bindings: settings::Bindings,
+    update: update_notice::Notice,
     draft: Option<settings::Preferences>,
     writer: Option<settings::Writer>,
     book: Book,
@@ -133,6 +137,7 @@ impl Workspace {
                     .await;
                 if this
                     .update(cx, |this, cx| {
+                        this.check_updates(cx);
                         let count = this.book.visible().len();
                         this.book.archive_idle();
                         if this.book.visible().len() != count {
@@ -150,6 +155,8 @@ impl Workspace {
         .detach();
         let mut this = Self {
             theme: t.zoomed(book.zoom_steps),
+            update: Default::default(),
+            bindings: Default::default(),
             preferences: settings::Preferences {
                 welcomed: true,
                 ..Default::default()

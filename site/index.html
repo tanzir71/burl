@@ -4,10 +4,12 @@
     <div>
       <p class="site-lead">A native terminal with threads, slash commands and skills that check their work on your machine.</p>
       <div class="actions">
-        <a class="button primary" href="#get"><span class="desktop">@icon:windows-logo@ Build from source</span><span class="phone">See how to install</span></a>
-        <a class="button desktop" href="docs/">Read the docs</a>
+        <a class="button primary desktop" href="@windows@@installer@@else@#get@end@">@icon:windows-logo@ @windows@Download for Windows@else@Build from source@end@</a>
+        <a class="button primary phone" href="#get">See how to install</a>
+        <a class="button desktop" href="@windows@#get@else@docs/@end@">@windows@macOS and Linux@else@Read the docs@end@</a>
         <small>Free, open source, no account</small>
-      </div>
+      </div>@windows@
+      <small class="unsigned desktop">Not signed yet, so Windows will ask once. <a href="docs/signing/">Check the file</a>, then choose More info and Run anyway.</small>@else@@end@
     </div>
   </section>
   <section aria-label="Design previews" class="showcase">
@@ -152,11 +154,12 @@
 </div></section>
 <section id="get" class="feature"><div class="wrap">
   <div><h2 class="site-headline">Get Burl</h2>
-  <p class="desktop">There are no installers yet. <a href="docs/install/">Clone the repository</a> and build from source. Windows is the first supported platform.</p>
-  <p class="phone">Send this page to your computer to build Burl from source.</p></div>
+  @windows@<p class="desktop">The installer and <a href="@repo@/releases/latest/download/SHA256SUMS">checksums</a> come from GitHub Releases. <a href="docs/signing/">Not signed yet</a>, so Windows will ask once. Choose More info, then Run anyway.</p>
+  <p class="phone">Windows, macOS and Linux. Send this page to your computer.</p>@else@<p class="desktop">There are no installers yet. <a href="docs/install/">Clone the repository</a> and build from source. Windows is the first supported platform.</p>
+  <p class="phone">Send this page to your computer to build Burl from source.</p>@end@</div>
   <div class="platforms desktop">
-    <div>@icon:windows-logo@<strong>Windows<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
-    <div>@icon:apple-logo@<strong>macOS<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
+    @windows@<div>@icon:windows-logo@<strong>Windows<small>10 and 11 · x64</small></strong><a class="copy" href="@installer@" aria-label="Download Burl for Windows"><code>burl-setup.exe</code> @icon:download-simple@</a></div>@else@<div>@icon:windows-logo@<strong>Windows<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
+    @end@<div>@icon:apple-logo@<strong>macOS<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
     <div>@icon:linux-logo@<strong>Linux<small>Build from source</small></strong><button class="copy" data-copy title="Copy command"><code>cargo build --locked</code> @icon:copy@</button></div>
   </div>
   <button class="phone button primary" data-copy data-url>@icon:copy@ Copy link</button>

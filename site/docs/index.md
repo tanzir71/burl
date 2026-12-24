@@ -1,9 +1,10 @@
 # Burl docs
 
-Burl is a native terminal in development. The site shows interactive design previews and a catalogue of the skill files.
+Burl runs commands in your shell and recognizes requests using local rules. You can use it without a model or an account.
 
-- [Build from source](install/) and generate this site locally.
+- [Get Burl](install/) and [verify a Windows installer](signing/).
+- [Use the slash menu](commands/) or [change settings and shortcuts](settings/).
 - [Use the terminal](terminal/) with PowerShell on Windows.
 - [Read a skill file](skills/) and see where the test results come from.
 - [Browse the catalogue](../skills/) or read the [changelog](../changelog/).
-- [Privacy](../privacy/) describes what the site sends.
+- [Privacy](../privacy/) describes local history, web requests and update checks.

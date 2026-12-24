@@ -29,7 +29,7 @@
   </nav>
 </div></header>
 <main><article class="prose"><h1>Run a skill</h1>
-<p>Burl recognizes requests using local phrase rules. Try <code>free port 3000</code>, <code>undo my last commit</code>, or <code>get this project running</code>. Use Ctrl I to treat a line as a request when it starts with a program name. Review the <a href="../terminal/">run sheet</a> before pressing Enter. An unmatched request stops for you to reword it.</p>
+<p>Burl recognizes requests using local phrase rules. Try <code>free port 3000</code>, <code>undo my last commit</code>, or <code>get this project running</code>. Use Ctrl I to treat a line as a request when it starts with a program name. Review the <a href="../terminal/">run sheet</a> before pressing Enter. An unmatched request stops. Select Browse skills to see what this build can do or try different words. Use <code>/skill</code> to pick a skill without guessing its phrase.</p>
 <h2>What runs</h2>
 <p>Each chain has a human-readable <code>SKILL.md</code> and a <code>steps.toml</code> file. Everyday commands share <code>everyday.toml</code>. You can browse <a href="../../skills/">the catalogue</a> or inspect <a href="https://github.com/tanzir71/burl/tree/main/skills">the source files</a>.</p>
 <p>The shell switch in the catalogue shows templates. Burl fills their blanks and checks the resulting commands. A step can become riskier after the values are filled in. Some steps use built-in actions, such as reading project files or checking a server response.</p>
@@ -41,8 +41,8 @@
 <p>The catalogue records where the commands ran. The Windows checks use PowerShell 7 and disposable projects. The Linux checks used the reference scripts. The test notes identify simulated services and pending live checks. No installation or background service is required to browse the catalogue.</p>
 </article></main>
 <footer><div class="wrap">
-  <section><a href="../../privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>
-  <section><strong>About the build</strong><p>Burl is under development. The source is public and there are no installers yet.</p></section>
+  <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
+  <section><a href="../../docs/signing/"><strong>About the installers</strong></a><p>The source is public. There are no installers yet.</p></section>
   <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
   <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
   <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>

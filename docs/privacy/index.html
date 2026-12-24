@@ -31,10 +31,14 @@
 <main><article class="prose"><h1>Privacy</h1>
 <p>The replays run in your browser. They do not execute shell commands or send anything to a model. The site loads its assets from the same host and sets no cookies. There are no analytics or usage reports.</p>
 <p>GitHub Pages serves the files and receives normal web requests. Following a link to another site takes you to that site. Copy buttons write to your clipboard only when you use them.</p>
+<h2>The application</h2>
+<p>Burl stores thread names, folders, commands, output and bookmarks in a local database. On Windows it lives in <code>%LOCALAPPDATA%\Burl</code>. Terminal output can include secrets. Putting a thread away keeps its history. Preferences are stored in <code>~/.burl/settings.toml</code>. The learning switches only record your choices in this version.</p>
+<p>Burl sends no usage reports and uploads no crashes. Commands you run can use the network. Review destinations and the steps marked “Leaves this machine” before approving a skill.</p>
+<p>Daily update checks are off initially. If you turn them on, Burl requests release metadata from GitHub and caches it locally. GitHub receives your IP address and ordinary request headers. Only choosing an update downloads its installer. No command history or project text is included. <a href="../docs/signing/">Read about verification</a>.</p>
 </article></main>
 <footer><div class="wrap">
-  <section><a href="../privacy/"><strong>Privacy</strong></a><p>The previews run in your browser. No cookies, tracking or usage reports.</p></section>
-  <section><strong>About the build</strong><p>Burl is under development. The source is public and there are no installers yet.</p></section>
+  <section><a href="../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
+  <section><a href="../docs/signing/"><strong>About the installers</strong></a><p>The source is public. There are no installers yet.</p></section>
   <nav><a href="../skills/">Skills</a><a href="../docs/">Docs</a><a href="../changelog/">Changelog</a></nav>
   <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
   <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>

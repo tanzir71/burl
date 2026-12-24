@@ -75,9 +75,67 @@ fn save(path: &Path, prefs: Preferences) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Map a user's chord to a workspace shortcut. Never remap an approval,
+/// an editor submission, or an unmodified character.
+#[derive(Default)]
+pub struct Bindings(Vec<(gpui::Keystroke, gpui::Keystroke)>);
+
+impl Bindings {
+    fn parse(text: &str) -> anyhow::Result<Self> {
+        let table: toml::Table = toml::from_str(text)?;
+        let Some(keys) = table.get("keys") else {
+            return Ok(Self::default());
+        };
+        let os = if cfg!(target_os = "macos") {
+            gpui::OperatingSystem::Mac
+        } else if cfg!(windows) {
+            gpui::OperatingSystem::Windows
+        } else {
+            gpui::OperatingSystem::Linux
+        };
+        let mut entries = Vec::new();
+        for (original, new) in keys
+            .as_table()
+            .ok_or_else(|| anyhow::anyhow!("Expected a keys table"))?
+        {
+            let chord = |text: &str| -> anyhow::Result<gpui::Keystroke> {
+                let key = gpui::Keystroke::parse_with_os(text, os)
+                    .map_err(|_| anyhow::anyhow!("Invalid shortcut {text}"))?;
+                anyhow::ensure!(
+                    (key.modifiers.control || key.modifiers.platform)
+                        && !matches!(key.key.as_str(), "enter" | "escape" | "space" | "tab"),
+                    "Expected a modified shortcut, got {text}"
+                );
+                Ok(key)
+            };
+            let original = chord(original)?;
+            let new = chord(
+                new.as_str()
+                    .ok_or_else(|| anyhow::anyhow!("Expected a key combination"))?,
+            )?;
+            anyhow::ensure!(
+                !entries.iter().any(|(_, other)| Self::same(other, &new)),
+                "Duplicate shortcut"
+            );
+            entries.push((original, new));
+        }
+        Ok(Self(entries))
+    }
+
+    fn same(a: &gpui::Keystroke, b: &gpui::Keystroke) -> bool {
+        a.modifiers == b.modifiers && a.key == b.key
+    }
+    pub fn map<'a>(&'a self, key: &'a gpui::Keystroke) -> Option<&'a gpui::Keystroke> {
+        if let Some((original, _)) = self.0.iter().find(|(_, new)| Self::same(key, new)) {
+            return Some(original);
+        }
+        (!self.0.iter().any(|(original, _)| Self::same(key, original))).then_some(key)
+    }
+}
 pub type Writer = mpsc::Sender<Option<Preferences>>;
 pub struct Settings {
     pub prefs: Preferences,
+    pub bindings: Bindings,
     pub writer: Writer,
     pub errors: async_channel::Receiver<String>,
     pub flushed: async_channel::Receiver<()>,
@@ -87,7 +145,9 @@ pub fn start() -> anyhow::Result<Settings> {
     let root = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .ok_or_else(|| anyhow::anyhow!("No home folder"))?;
     let path = PathBuf::from(root).join(".burl/settings.toml");
-    let prefs = toml::from_str(&contents(&path)?)?;
+    let text = contents(&path)?;
+    let prefs = toml::from_str(&text)?;
+    let bindings = Bindings::parse(&text)?;
     let (writer, queue) = mpsc::channel::<Option<Preferences>>();
     let (tx, errors) = async_channel::unbounded();
     let (done, flushed) = async_channel::bounded(1);
@@ -101,6 +161,7 @@ pub fn start() -> anyhow::Result<Settings> {
     });
     Ok(Settings {
         prefs,
+        bindings,
         writer,
         errors,
         flushed,
@@ -110,6 +171,23 @@ pub fn start() -> anyhow::Result<Settings> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn custom_shortcuts_never_remap_confirmations() {
+        let bindings = Bindings::parse("[keys]\nctrl-shift-t='ctrl-n'").unwrap();
+        assert_eq!(
+            bindings
+                .map(&gpui::Keystroke::parse("ctrl-n").unwrap())
+                .unwrap()
+                .key,
+            "t"
+        );
+        assert!(
+            bindings
+                .map(&gpui::Keystroke::parse("ctrl-shift-t").unwrap())
+                .is_none()
+        );
+        assert!(Bindings::parse("[keys]\nctrl-enter='ctrl-t'").is_err());
+    }
     #[test]
     fn defaults_and_existing_settings_survive() {
         let file = tempfile::tempdir().unwrap();
