@@ -220,7 +220,7 @@ fn follow_log() {
             assert_eq!(sheet.message, "Stopped");
             break;
         }
-        if let Some(q) = sheet.question {
+        if let Some(q) = &sheet.question {
             assert!(q.preview);
             send.try_send(Command::Run).unwrap();
         } else if sheet.output.contains("second") && !cancelled {
@@ -524,4 +524,274 @@ if ($args[1] -eq "$endpoint/builds/latest") {
         git(&dir.join("../hub.git"), &["show", "gh-pages:index.html"]),
         "one"
     );
+}
+
+/// Exercise the destructive branches in a child with substitute tools. The
+/// child has no Docker endpoint and never selects a real filesystem item.
+#[test]
+#[ignore = "uses local CLI fixtures for Docker and squash-merge detection"]
+fn isolated_tools() {
+    if std::env::var_os("BURL_ISOLATED_TOOLS").is_none() {
+        let root = tempfile::tempdir().unwrap();
+        let tools = root.path().join("tools");
+        fs::create_dir(&tools).unwrap();
+        fs::write(tools.join("docker.ps1"),r#"
+$call = $args -join ' '
+switch ($call) {
+    'desktop start' { 'started' }
+    'system df --format json' { '{"Type":"Build Cache","Reclaimable":"16MB"}' }
+    'system df -v --format json' { '{"Volumes":[{"Name":"burl-test-volume","Links":0,"Size":"16MB"}]}' }
+    'builder prune -f' { Set-Content -LiteralPath build.bin -Value '' }
+    'volume rm burl-test-volume' { Set-Content -LiteralPath volume.bin -Value '' }
+    default { throw 'Unexpected Docker call' }
+}
+"#).unwrap();
+        fs::write(tools.join("gh.ps1"),r#"
+if (($args -join ' ') -ne 'pr list --state merged --head finished --limit 1 --json number --jq length') { throw 'Unexpected gh call' }
+'1'
+"#).unwrap();
+        let paths = std::env::var_os("PATH").unwrap();
+        let path =
+            std::env::join_paths(std::iter::once(tools).chain(std::env::split_paths(&paths)))
+                .unwrap();
+        let status = Process::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "windows::isolated_tools",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("PATH", path)
+            .env("BURL_ISOLATED_TOOLS", root.path())
+            .env("GIT_ALLOW_PROTOCOL", "file")
+            .env("NPM_CONFIG_CACHE", root.path().join("cache"))
+            .env("NPM_CONFIG_OFFLINE", "true")
+            .env("DOCKER_HOST", "npipe:////./pipe/burl-test-missing")
+            .env("DOCKER_CONFIG", root.path().join("docker-config"))
+            .env_remove("DOCKER_CONTEXT")
+            .env("GH_CONFIG_DIR", root.path().join("gh-config"))
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN")
+            .current_dir(root.path())
+            .status()
+            .unwrap();
+        assert!(status.success());
+        root.close().unwrap();
+        return;
+    }
+    let root = std::env::current_dir().unwrap();
+    assert!(root.starts_with(std::env::temp_dir()));
+    assert_eq!(std::env::var_os("BURL_ISOLATED_TOOLS").unwrap(), root);
+    for name in ["docker", "gh"] {
+        let probe = Process::new("pwsh")
+            .args([
+                "-NoProfile",
+                "-Command",
+                &format!("(Get-Command {name}).Source"),
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(
+            Path::new(String::from_utf8_lossy(&probe.stdout).trim()),
+            root.join(format!("tools/{name}.ps1"))
+        );
+    }
+    let dir = root.join("site");
+    fs::create_dir(&dir).unwrap();
+    repo(&dir);
+    remote(&dir);
+    git(&dir, &["switch", "-c", "finished"]);
+    fs::write(dir.join("feature"), "new").unwrap();
+    git(&dir, &["add", "feature"]);
+    git(&dir, &["commit", "-qm", "feature"]);
+    let sha = git(&dir, &["rev-parse", "HEAD"]);
+    git(&dir, &["push", "-u", "origin", "finished"]);
+    git(&dir, &["switch", "main"]);
+    git(&dir.join("../hub.git"), &["branch", "-D", "finished"]);
+    for allow in [false, true] {
+        let (send, events) = start(Request::new("tidy branches", &dir));
+        let mut undoing = false;
+        loop {
+            let Event::Sheet(sheet) = events.recv_blocking().unwrap() else {
+                panic!()
+            };
+            if let Some(done) = sheet.completed {
+                assert_eq!(done, allow, "{sheet:?}");
+                if !done || undoing {
+                    break;
+                }
+                assert!(git(&dir, &["branch", "--list", "finished"]).is_empty());
+                undoing = true;
+                send.try_send(Command::Undo).unwrap();
+            } else if let Some(q) = &sheet.question {
+                send.try_send(if q.preview {
+                    Command::Run
+                } else if !q.choices.is_empty() {
+                    assert_eq!(q.choices.len(), 1);
+                    assert_eq!(q.choices[0].label, "finished");
+                    assert!(!q.choices[0].checked);
+                    Command::Pick(vec![0])
+                } else if q.risk.level == Level::H {
+                    assert!(q.target.contains("finished"));
+                    if allow {
+                        Command::ConfirmHard
+                    } else {
+                        Command::No
+                    }
+                } else {
+                    Command::Approve
+                })
+                .unwrap();
+            }
+        }
+        assert_eq!(git(&dir, &["rev-parse", "finished"]), sha);
+    }
+    let mut req = Request::new("fix", &dir);
+    req.error = Some((
+        "Cannot connect to the Docker daemon".into(),
+        1,
+        "docker ps".into(),
+    ));
+    assert_eq!(drive(req, |_| true, false).completed, Some(true));
+    for (name, marker) in [
+        ("Docker build cache", "build.bin"),
+        ("Docker volumes", "volume.bin"),
+    ] {
+        let marker = dir.join(marker);
+        fs::write(&marker, vec![1u8; 16_000_000]).unwrap();
+        for allow in [false, true] {
+            let (send, events) = start(Request::new("clean up disk space", &dir));
+            let mut asks = 0;
+            loop {
+                let Event::Sheet(sheet) = events.recv_blocking().unwrap() else {
+                    panic!()
+                };
+                if let Some(done) = sheet.completed {
+                    assert_eq!(done, allow, "{sheet:?}");
+                    assert_eq!(asks, if name == "Docker volumes" { 2 } else { 1 });
+                    assert_eq!(fs::metadata(&marker).unwrap().len() < 16_000_000, allow);
+                    break;
+                }
+                if let Some(q) = &sheet.question {
+                    let cmd = if q.preview {
+                        Command::Run
+                    } else if !q.choices.is_empty() {
+                        let i = q
+                            .choices
+                            .iter()
+                            .position(|v| v.label.starts_with(name))
+                            .unwrap();
+                        Command::Pick(vec![i])
+                    } else {
+                        assert!(
+                            q.target == "docker builder prune -f" || q.target == "burl-test-volume"
+                        );
+                        assert_eq!(q.risk.level, Level::H);
+                        asks += 1;
+                        if allow || (name == "Docker volumes" && asks == 1) {
+                            Command::ConfirmHard
+                        } else {
+                            Command::No
+                        }
+                    };
+                    send.try_send(cmd).unwrap();
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "runs the optional CIM lookup and forced stop against a second child owned by this test"]
+fn force_stop() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut child = Process::new(std::env::current_exe().unwrap())
+        .args(["--exact", "listener_child"])
+        .current_dir(temp.path())
+        .env("BURL_TEST_LISTEN", temp.path().join("port"))
+        .spawn()
+        .unwrap();
+    let steps = burl_core::catalog::skill("free-port").unwrap()["steps"]
+        .as_array()
+        .unwrap();
+    let mut b = burl_core::template::Bindings::new(serde_json::json!({}));
+    b.prepare(&serde_json::json!({}), Some(&child.id().to_string()))
+        .unwrap();
+    for id in ["show", "force"] {
+        let step = steps.iter().find(|s| s["id"] == id).unwrap();
+        let cmd = b
+            .fill(
+                step["pwsh"].as_str().unwrap(),
+                burl_core::template::Mode::PowerShell,
+            )
+            .unwrap();
+        assert!(child.try_wait().unwrap().is_none());
+        if id == "force" {
+            assert_eq!(cmd, format!("Stop-Process -Id {} -Force", child.id()))
+        }
+        let out = Process::new("pwsh")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &cmd])
+            .current_dir(temp.path())
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        if id == "show" {
+            assert!(String::from_utf8_lossy(&out.stdout).contains(&child.id().to_string()))
+        }
+    }
+    assert!(!child.wait().unwrap().success());
+}
+
+#[test]
+#[ignore = "checks the routed retry and HTTP verification against a loopback server"]
+fn retry_port() {
+    let temp = tempfile::tempdir().unwrap();
+    let port = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut req = Request::new("Free it and start again", temp.path());
+    req.error = Some((
+        format!("EADDRINUSE: address already in use :{port}"),
+        1,
+        "npm run dev".into(),
+    ));
+    let (send, events) = start(req);
+    let mut http = None;
+    loop {
+        match events.recv_blocking().unwrap() {
+            Event::Sheet(sheet) => {
+                if let Some(q) = &sheet.question {
+                    assert!(!q.input);
+                    send.try_send(if q.preview {
+                        Command::Run
+                    } else {
+                        Command::Approve
+                    })
+                    .unwrap();
+                }
+                if let Some(done) = sheet.completed {
+                    assert!(done, "{sheet:?}");
+                    assert_eq!(sheet.message, format!("Port {port} answers"));
+                    break;
+                }
+            }
+            Event::NewTab { command, cwd, .. } => {
+                assert_eq!(command, "npm run dev");
+                assert_eq!(cwd, temp.path());
+                let server = TcpListener::bind(("127.0.0.1", port)).unwrap();
+                http = Some(thread::spawn(move || {
+                    let (mut socket, _) = server.accept().unwrap();
+                    let mut buf = [0; 2048];
+                    assert!(socket.read(&mut buf).unwrap() > 0);
+                    socket
+                        .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+                        .unwrap();
+                }));
+            }
+            _ => panic!(),
+        }
+    }
+    http.unwrap().join().unwrap();
 }

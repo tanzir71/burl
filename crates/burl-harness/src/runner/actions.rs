@@ -51,6 +51,8 @@ impl Worker {
             self.b.prepare(s, each.map(|_| item.as_str()))?;
             if let Some(proc) = self.processes.get(item) {
                 self.b.vars["procs"] = proc.clone();
+            } else if each.is_some() && !self.processes.is_empty() && s["do"] != "process_info" {
+                bail!("A different process now holds the port. Check again.");
             }
             let line = self.command(s)?;
             let mut risk = Risk::declared(s);
@@ -113,6 +115,7 @@ impl Worker {
                 };
                 if self.ask(q)?.is_none() {
                     if s["optional"] == true {
+                        self.sheet.rows[i].state = State::Skipped;
                         return Ok(());
                     }
                     bail!("Stopped before {title}")

@@ -286,7 +286,6 @@ fn run(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Resu
     };
     let result = worker.execute().and_then(|message| {
         worker.backups.finish()?;
-        worker.guard_after = worker.guard()?;
         Ok(message)
     });
     worker.finish(result);
@@ -548,7 +547,8 @@ impl Worker {
         self.cleaning = false;
         result?;
         self.ready()?;
-        if before.is_some() && before == self.guard()? {
+        self.guard_after = self.guard()?;
+        if before.is_some() && before == self.guard_after {
             self.undo_disabled = true;
         }
         if !self.recipe["steps"].is_array() {
@@ -683,7 +683,9 @@ impl Worker {
         } else {
             self.each(i, s)
         };
-        self.sheet.rows[i].state = if res.is_ok() {
+        self.sheet.rows[i].state = if self.sheet.rows[i].state == State::Skipped {
+            State::Skipped
+        } else if res.is_ok() {
             State::Passed
         } else {
             State::Failed
