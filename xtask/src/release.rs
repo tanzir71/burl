@@ -44,6 +44,9 @@ fn notes(log: &str, v: &Version) -> Result<String> {
     );
     Ok(body.trim().to_string())
 }
+fn github_notes(notes: &str) -> String {
+    format!("{notes}\n\n[Code signing policy](https://tanzir71.github.io/burl/docs/signing/)\n")
+}
 fn checksum(path: &Path) -> Result<String> {
     Ok(hex(&Sha256::digest(fs::read(path)?)))
 }
@@ -80,17 +83,17 @@ fn windows_version(path: &Path, version: &Version) -> Result<()> {
     );
     Ok(())
 }
-fn binaries() -> std::path::PathBuf {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+fn binaries(root: &Path) -> std::path::PathBuf {
     env::var_os("CARGO_TARGET_DIR")
         .map_or_else(|| root.join("target"), |p| root.join(p))
         .join("release")
 }
 fn package(dir: &Path, version: &Version, notes: &str, commit: &str) -> Result<()> {
     run(Command::new("cargo").args(["build", "--release", "--locked", "-p", "burl"]))?;
-    let bin = binaries();
+    let root = env::current_dir()?;
+    let bin = binaries(&root);
     windows_version(&bin.join("burl.exe"), version)?;
-    let out = env::current_dir()?.join(dir).join("nsis");
+    let out = root.join(dir).join("nsis");
     fs::create_dir_all(&out)?;
     let config = serde_json::json!({
         "productName":"Burl", "identifier":"com.tanziro.burl","publisher":"tanziro.com",
@@ -127,7 +130,7 @@ fn package(dir: &Path, version: &Version, notes: &str, commit: &str) -> Result<(
         serde_json::to_vec_pretty(&release)?,
     )?;
     fs::write(dir.join("SHA256SUMS"), format!("{hash}  {WINDOWS}\n"))?;
-    fs::write(dir.join("notes.md"), notes)?;
+    fs::write(dir.join("notes.md"), github_notes(notes))?;
     fs::write(dir.join("commit"), commit)?;
     Ok(())
 }
@@ -136,7 +139,7 @@ fn check(dir: &Path, version: &Version, notes: &str, commit: &str) -> Result<()>
     ensure!(
         manifest.version == *version
             && manifest.notes == notes
-            && fs::read_to_string(dir.join("notes.md"))? == notes,
+            && fs::read_to_string(dir.join("notes.md"))? == github_notes(notes),
         "Release notes do not match"
     );
     ensure!(
@@ -220,12 +223,24 @@ pub fn release(input: &str, publish: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn release_and_download_pages_link_to_the_signing_policy() {
+        let notes = github_notes("Windows release");
+        assert!(notes.starts_with("Windows release\n\n"));
+        assert!(
+            notes.contains("[Code signing policy](https://tanzir71.github.io/burl/docs/signing/)")
+        );
+        let page = crate::downloads(include_str!("../../site/page.html"), true).unwrap();
+        assert!(page.contains(r#"href="@base@docs/signing/">Code signing policy</a>"#));
+        assert!(include_str!("../../site/docs/signing.md").starts_with("# Code signing policy"));
+    }
     #[cfg(windows)]
     #[test]
     #[ignore = "requires cargo build --release -p burl"]
     fn windows_product_metadata() {
         let v = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
-        let binary = binaries().join("burl.exe");
+        let cwd = env::current_dir().unwrap();
+        let binary = binaries(crate::workspace_root(&cwd).unwrap()).join("burl.exe");
         windows_version(&binary, &v).unwrap();
         assert!(windows_version(&binary, &Version::new(v.major, v.minor, v.patch + 1)).is_err());
         assert!(windows_version(&env::current_exe().unwrap(), &v).is_err());

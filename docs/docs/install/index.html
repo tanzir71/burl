@@ -29,20 +29,20 @@
   </nav>
 </div></header>
 <main><article class="prose"><h1>Get Burl</h1>
-<p><a href="https://github.com/tanzir71/burl/releases/latest/download/burl-setup.exe">Download for Windows x64</a>. The installer is unsigned. <a href="../signing/">Verify the checksum</a> before opening it. It installs for your Windows user. Open Burl from Start. Choose Save and start or press Esc for the terminal. PowerShell 7 is required for guided steps.</p>
+<p><a href="https://github.com/tanzir71/burl/releases/latest/download/burl-setup.exe">Download for Windows x64</a>. The installer is unsigned. Follow the <a href="../signing/">Code signing policy</a> to check its SHA-256 before opening it. It installs for your Windows user. Open Burl from Start. Choose Save and start or press Esc for the terminal. PowerShell 7 is required for guided steps.</p>
 <h2>Build from source</h2>
 <p>macOS and Linux are source builds only. You need Git, the latest stable Rust and the build tools for your operating system. On Windows, use the MSVC toolchain with the Visual Studio C++ build tools and Windows SDK.</p>
 <pre><code class="language-sh">git clone https://github.com/tanzir71/burl.git
 cd burl
 cargo build --locked
 </code></pre>
-<p>On Windows, run <code>cargo run -p burl</code> from the repository to open a <a href="../terminal/">terminal window</a> with threads, split panes and saved command blocks. Install PowerShell 7 for guided requests. The runner starts each step in a fresh process without loading your profile. The full macOS and Linux builds have yet to be tested.</p>
+<p>On Windows, run <code>cargo run -p burl</code> from the repository to open a <a href="../terminal/">terminal window</a> with threads, split panes and saved command blocks. Install PowerShell 7 for guided requests. The runner starts each step in a fresh process without loading your profile. The Linux build passed on Ubuntu 24.04 under WSL2. Building and launching the full app on macOS remains unverified.</p>
 <h2>Preview the site</h2>
 <p>Run <code>cargo xtask site</code> in the repository. If you have Python 3, run <code>python -m http.server 8000 --bind 127.0.0.1 --directory docs</code> and open localhost on port 8000.</p>
 </article></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
-  <section><a href="../../docs/signing/"><strong>About the installers</strong></a><p>Not signed yet, so Windows will ask once. Each release lists a checksum for every file, and the source is public.</p></section>
+  <section><strong>About the installers</strong><p>Not signed yet, so Windows will ask once. See the <a href="../../docs/signing/">Code signing policy</a> for checksums and source.</p></section>
   <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
   <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
   <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>

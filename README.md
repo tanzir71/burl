@@ -18,7 +18,9 @@ Run `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the
 
 Use Windows x64, the latest stable Rust, [cargo-packager](https://crates.io/crates/cargo-packager) 0.11.8 and the GitHub CLI. Set the workspace version and the first changelog heading to the same version, regenerate the site and commit. Run `cargo xtask package 0.1.0` to produce the installer, SHA256SUMS and latest.json under `dist/0.1.0`. Test that installer on a clean machine.
 
-On the same commit, `cargo xtask release 0.1.0` verifies the prepared files, pushes the tag and creates the GitHub release. Without an existing package it builds one first. Verify the public files, copy the published latest.json to `site/windows.json` and regenerate the site to enable Windows downloads. [Signing and checksums](site/docs/signing.md) explains the unsigned release.
+Packaging checks the Windows product name and both file and product versions of the app and installer against the workspace release. These fields identify the build. The files remain unsigned. See the [Code signing policy](https://tanzir71.github.io/burl/docs/signing/).
+
+On the same commit, `cargo xtask release 0.1.0` verifies the prepared files, pushes the tag and creates the GitHub release. Without an existing package it builds one first. Verify the public files, copy the published latest.json to `site/windows.json` and regenerate the site to enable Windows downloads.
 
 ## Design
 

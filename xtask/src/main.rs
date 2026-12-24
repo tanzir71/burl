@@ -5,8 +5,18 @@ use html5gum::{Token, Tokenizer};
 use serde_json::Value;
 use std::{env, fs, path::Path};
 
+// Two checkouts can share a Cargo target directory. A cached executable's
+// compile-time manifest path may point at the other checkout.
+fn workspace_root(from: &Path) -> Result<&Path> {
+    from.ancestors()
+        .find(|p| {
+            p.join("xtask/Cargo.toml").is_file() && p.join("crates/burl/Cargo.toml").is_file()
+        })
+        .context("Run xtask from the Burl workspace")
+}
+
 fn main() -> Result<()> {
-    env::set_current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap())?;
+    env::set_current_dir(workspace_root(&env::current_dir()?)?)?;
     match env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [cmd] if cmd == "site" => build(),
         [cmd, version] if matches!(cmd.as_str(), "release" | "package") => {
@@ -294,8 +304,9 @@ mod tests {
             assert!(diagram.contains(&format!("<g class=\"{layer}\"")));
         }
         for run in ["project", "port", "undo", "space", "test"] {
-            let path =
-                Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../site/replays/{run}.json"));
+            let path = workspace_root(&env::current_dir().unwrap())
+                .unwrap()
+                .join(format!("site/replays/{run}.json"));
             let data: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
             let steps = data["steps"].as_array().unwrap();
             assert_eq!(steps.is_empty(), data["needsModel"].is_string());

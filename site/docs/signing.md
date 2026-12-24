@@ -1,6 +1,8 @@
-# Signing and checksums
+# Code signing policy
 
-Burl’s Windows installer is unsigned. Windows may show a publisher warning. Only proceed if you trust the source and have checked the file.
+The Windows installer and Burl itself are **unsigned**. Windows may show a publisher warning. Only proceed if you trust the source and have checked the file.
+
+## Check a download
 
 @windows@Download [burl-setup.exe](@installer@) and [SHA256SUMS](https://github.com/tanzir71/burl/releases/latest/download/SHA256SUMS) from the same [GitHub release](https://github.com/tanzir71/burl/releases/latest).@else@There is no published Windows installer yet. Each release will include a file named SHA256SUMS.@end@
 
@@ -18,6 +20,8 @@ Update checks are optional. If enabled in [Settings](../settings/), Burl checks 
 
 The checksum comes from the same GitHub release. It can detect a broken download. Someone who takes over the GitHub account could replace both the installer and its checksum.
 
-## Source
+## Who publishes Burl
 
-Burl is released under [Apache 2.0](https://github.com/tanzir71/burl/blob/main/LICENSE). Each Windows release is built from a tagged version of the [public source](https://github.com/tanzir71/burl). [Privacy](../../privacy/) describes what the app stores and sends.
+[tanzir71](https://github.com/tanzir71) maintains the [repository](https://github.com/tanzir71/burl) and publishes Windows releases on GitHub. The build runs locally. The release tag identifies the source commit. Burl has no code signing provider or signing certificate.
+
+Burl uses the [Apache 2.0 licence](https://github.com/tanzir71/burl/blob/main/LICENSE). The [privacy policy](../../privacy/) describes what the app stores and sends.

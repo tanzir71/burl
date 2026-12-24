@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>Signing and checksums · Burl</title>
+  <title>Code signing policy · Burl</title>
   <link rel="icon" href="../../assets/app-icon.svg">
   <link rel="stylesheet" href="../../assets/tokens.css">
   <link rel="stylesheet" href="../../assets/site.css">
@@ -28,8 +28,9 @@
     <a class="button primary" href="../../#get">Download</a>
   </nav>
 </div></header>
-<main><article class="prose"><h1>Signing and checksums</h1>
-<p>Burl’s Windows installer is unsigned. Windows may show a publisher warning. Only proceed if you trust the source and have checked the file.</p>
+<main><article class="prose"><h1>Code signing policy</h1>
+<p>The Windows installer and Burl itself are <strong>unsigned</strong>. Windows may show a publisher warning. Only proceed if you trust the source and have checked the file.</p>
+<h2>Check a download</h2>
 <p>Download <a href="https://github.com/tanzir71/burl/releases/latest/download/burl-setup.exe">burl-setup.exe</a> and <a href="https://github.com/tanzir71/burl/releases/latest/download/SHA256SUMS">SHA256SUMS</a> from the same <a href="https://github.com/tanzir71/burl/releases/latest">GitHub release</a>.</p>
 <p>Open PowerShell in the download folder and run this command.</p>
 <pre><code class="language-powershell">Get-FileHash .\burl-setup.exe -Algorithm SHA256
@@ -38,12 +39,13 @@
 <h2>Updates</h2>
 <p>Update checks are optional. If enabled in <a href="../settings/">Settings</a>, Burl checks GitHub for a newer version once a day. Selecting the version in the thread list downloads the installer, verifies the file size and SHA-256, then opens the installer for you. Save your work before installing.</p>
 <p>The checksum comes from the same GitHub release. It can detect a broken download. Someone who takes over the GitHub account could replace both the installer and its checksum.</p>
-<h2>Source</h2>
-<p>Burl is released under <a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Apache 2.0</a>. Each Windows release is built from a tagged version of the <a href="https://github.com/tanzir71/burl">public source</a>. <a href="../../privacy/">Privacy</a> describes what the app stores and sends.</p>
+<h2>Who publishes Burl</h2>
+<p><a href="https://github.com/tanzir71">tanzir71</a> maintains the <a href="https://github.com/tanzir71/burl">repository</a> and publishes Windows releases on GitHub. The build runs locally. The release tag identifies the source commit. Burl has no code signing provider or signing certificate.</p>
+<p>Burl uses the <a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Apache 2.0 licence</a>. The <a href="../../privacy/">privacy policy</a> describes what the app stores and sends.</p>
 </article></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
-  <section><a href="../../docs/signing/"><strong>About the installers</strong></a><p>Not signed yet, so Windows will ask once. Each release lists a checksum for every file, and the source is public.</p></section>
+  <section><strong>About the installers</strong><p>Not signed yet, so Windows will ask once. See the <a href="../../docs/signing/">Code signing policy</a> for checksums and source.</p></section>
   <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
   <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
   <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>

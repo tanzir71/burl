@@ -51,7 +51,7 @@ header .button { min-height: 30px }
 .feature, footer { border-top: 1px solid var(--line-soft) }
 .feature .wrap { display: grid; grid-template-columns: var(--site-text-column) 1fr; gap: var(--site-gap); padding: var(--site-section-padding) 0 }
 .feature p { margin-top: 14px }
-#get p a, .prose a, dl a:hover { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
+#get p a, footer p a, .prose a, dl a:hover { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
 .platforms > div { display: grid; grid-template-columns: auto 30% 1fr; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); gap: 16px }
 .platforms > div:last-child { border-bottom: 1px solid var(--line-soft) }
 .platforms small { display: block }
@@ -59,6 +59,7 @@ header .button { min-height: 30px }
 .copy svg { color: var(--text-faint); width: 14px }
 footer .wrap { display: grid; grid-template-columns: 304px 1fr 130px 130px; column-gap: var(--site-gap); row-gap: 40px; padding: 40px 0; font-size: 13px; line-height: 20px }
 footer p { margin-top: 4px }
+footer p a { white-space: nowrap }
 footer nav a { display: block; color: var(--text-muted); margin-bottom: 6px }
 footer small:last-child { grid-column: -2; text-align: right }
 .prose { padding: 56px 0 100px; margin: auto; width: min(680px,100% - 40px); font-size: 17px; line-height: 27px; overflow-wrap: anywhere }
