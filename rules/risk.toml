@@ -203,6 +203,11 @@ sub = ["fetch", "ls-remote"]
 [[rule]]
 level = "C"
 program = ["git"]
+sub = ["symbolic-ref HEAD refs/worktree/burl-pages"]
+
+[[rule]]
+level = "C"
+program = ["git"]
 sub = ["add", "commit", "switch", "checkout", "merge", "rebase", "cherry-pick", "revert", "stash", "init", "mv", "reset", "worktree", "config", "bisect", "am", "apply", "notes", "sparse-checkout", "remote add", "remote remove", "remote set-url", "remote rename", "restore --staged", "branch -d", "branch -m", "tag -a", "tag -d"]
 
 [[rule]]

@@ -7,8 +7,8 @@ description: Publish a built static site to GitHub Pages from a gh-pages branch.
 
 1. Build the site and check there is an `index.html`.
 2. A project site lives under `/<repo>/`, so links that start with `/` break. Check them before publishing.
-3. Commit the build to `gh-pages` in a git worktree outside the project. The working folder is never touched.
-4. Ask before pushing, because it goes public.
+3. Commit the build in a temporary worktree outside the project. Start from the previous remote commit when available. Leave local branches alone.
+4. Ask before pushing that commit to the remote `gh-pages` branch, because it goes public.
 5. Remove the worktree, also when something failed or the person said no.
 6. Turn on Pages if it is off, wait for the build, then open the live address.
 

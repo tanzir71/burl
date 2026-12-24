@@ -200,7 +200,12 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     };
     let home = std::env::home_dir().context("No home directory")?;
     let temp = tempfile::Builder::new().prefix("burl-").tempdir()?;
-    slots["temp"] = json!(temp.path().join("copy"));
+    // The first Pages worktree uses the folder name as its unborn branch.
+    let name = temp
+        .path()
+        .file_name()
+        .context("Missing temporary folder name")?;
+    slots["temp"] = json!(temp.path().join(name));
     slots["projects"] = json!(cwd.parent().unwrap_or(&cwd));
     slots["downloads"] = json!(home.join("Downloads"));
     slots["trash_name"] = json!(if cfg!(windows) {
@@ -479,9 +484,9 @@ impl Worker {
                 self.b.vars.get(name).is_some() || recipe["slots"].get(name).is_some()
             });
             let skip = fixed && !self.b.condition(condition)?;
-            if step["each"].is_null() {
-                self.b.prepare(step, None)?;
-            } else {
+            // A binding can use an earlier step's output (for example the
+            // exact commit to publish). Resolve it again, strictly, in each().
+            if !step["each"].is_null() || self.b.prepare(step, None).is_err() {
                 self.b.prepare(&json!({}), None)?;
             }
             let line = self.command(step).ok().flatten().unwrap_or_default();

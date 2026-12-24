@@ -299,12 +299,42 @@ fn pages_local() {
     fs::create_dir(dir.join("dist")).unwrap();
     let html = dir.join("dist/index.html");
     let req = Request::new("publish this site to github pages", &dir);
+    let main = git(&dir, &["rev-parse", "HEAD"]);
+    let local = git(&dir, &["rev-parse", "HEAD~1"]);
+    let mut first = String::new();
+    for stage in ["Run, stop", "Look for an earlier version"] {
+        fs::write(&html, "unpublished").unwrap();
+        let declined = drive(req.clone(), |q| !q.text.starts_with(stage), false);
+        assert_eq!(declined.completed, Some(false), "{declined:?}");
+        assert_eq!(git(&dir, &["branch", "--list"]), "* main");
+        assert!(git(&hub, &["branch", "--list", "gh-pages"]).is_empty());
+        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
+    }
     for (allow, value) in [
         (false, "no"),
         (true, "one"),
         (true, "two"),
         (false, "declined"),
     ] {
+        if value == "one" {
+            // A different local branch can even be checked out in another worktree.
+            git(
+                &dir,
+                &["worktree", "add", "-b", "gh-pages", "../unrelated", &local],
+            );
+            fs::write(dir.join("../unrelated/file.txt"), "local edits").unwrap();
+            fs::write(dir.join("dist/only-in-first.txt"), "old").unwrap();
+        }
+        if value == "two" {
+            fs::remove_file(dir.join("dist/only-in-first.txt")).unwrap();
+            let declined = drive(
+                req.clone(),
+                |q| !q.text.starts_with("Fetch the earlier version"),
+                false,
+            );
+            assert_eq!(declined.completed, Some(false), "{declined:?}");
+            assert_eq!(git(&hub, &["rev-parse", "gh-pages"]), first);
+        }
         fs::write(&html, format!(r#"<a href="/hub/">{value}</a>"#)).unwrap();
         let mut offered = false;
         let mut api = false;
@@ -312,6 +342,7 @@ fn pages_local() {
             req.clone(),
             |q| {
                 if q.text.starts_with("Push gh-pages") {
+                    assert!(q.target.ends_with(":refs/heads/gh-pages"));
                     offered = true;
                     return allow;
                 }
@@ -326,13 +357,30 @@ fn pages_local() {
         assert!(offered, "{result:?}");
         assert_eq!(result.completed, Some(false));
         assert_eq!(api, allow, "{result:?}");
-        assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
+        assert_eq!(git(&dir, &["rev-parse", "HEAD"]), main);
         if value == "no" {
+            assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 1);
+            assert_eq!(git(&dir, &["branch", "--list"]), "* main");
             assert!(git(&hub, &["branch", "--list", "gh-pages"]).is_empty());
         } else {
+            assert_eq!(git(&dir, &["worktree", "list"]).lines().count(), 2);
+            assert_eq!(git(&dir, &["rev-parse", "gh-pages"]), local);
+            assert_eq!(
+                fs::read_to_string(dir.join("../unrelated/file.txt")).unwrap(),
+                "local edits"
+            );
             let expect = if allow { value } else { "two" };
             assert!(git(&hub, &["show", "gh-pages:index.html"]).contains(expect));
-            assert!(git(&hub, &["ls-tree", "--name-only", "gh-pages"]).contains(".nojekyll"));
+            let files = git(&hub, &["ls-tree", "--name-only", "gh-pages"]);
+            assert!(files.contains(".nojekyll"));
+            if value == "one" {
+                first = git(&hub, &["rev-parse", "gh-pages"]);
+                assert_eq!(git(&hub, &["rev-list", "--parents", "gh-pages"]), first);
+                assert!(files.contains("only-in-first.txt"));
+            } else {
+                assert_eq!(git(&hub, &["rev-parse", "gh-pages~1"]), first);
+                assert!(!files.contains("only-in-first.txt"));
+            }
         }
     }
 }

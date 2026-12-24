@@ -75,45 +75,29 @@ save = "old_sha"
 
 [[steps]]
 id = "tree_next"
-title = "Open a copy of gh-pages outside the project"
+title = "Prepare a clean worktree at the earlier commit"
 hidden = true
 if = "earlier is set"
 risk = "C"
-both = "git worktree add --force -B gh-pages {temp} FETCH_HEAD"
-
-[[steps]]
-id = "local"
-title = "Look for an unfinished try"
-hidden = true
-if = "earlier is empty"
-risk = "R"
-both = "git rev-parse --verify --quiet refs/heads/gh-pages"
-ok_exits = [0, 1]
-save = "local_sha"
-
-[[steps]]
-id = "tree_again"
-title = "Open the unfinished try outside the project"
-hidden = true
-if = "earlier is empty and local_sha is set"
-risk = "C"
-both = "git worktree add --force {temp} gh-pages"
+both = "git worktree add --detach --no-checkout {temp} {old_sha}"
 
 [[steps]]
 id = "tree_first"
 title = "Start gh-pages outside the project"
 hidden = true
-if = "earlier is empty and local_sha is empty"
+if = "earlier is empty"
 risk = "C"
-both = "git worktree add --orphan -b gh-pages {temp}"
+both = "git worktree add --orphan -b {temp.name} {temp}"
 note = "Needs git 2.42 or later."
 
 [[steps]]
-id = "clear"
-title = "Clear the old files"
+id = "private_head"
+title = "Keep the first commit inside the temporary worktree"
 hidden = true
+if = "earlier is empty"
 risk = "C"
-both = "git -C {temp} rm -rfq --ignore-unmatch ."
+both = "git -C {temp} symbolic-ref HEAD refs/worktree/burl-pages"
+note = "Git removes this private reference with the worktree. Local branches stay untouched."
 
 [[steps]]
 id = "copy"
@@ -134,7 +118,7 @@ both = "git -C {temp} add -A"
 
 [[steps]]
 id = "commit"
-title = "Commit it to gh-pages"
+title = "Commit the site in the temporary worktree"
 risk = "C"
 both = "git -C {temp} commit --allow-empty -m {message}"
 
@@ -152,8 +136,9 @@ title = "Push gh-pages. This makes it public"
 risk = "C"
 flags = ["N"]
 public = true
-ask = "Push gh-pages? It goes public"
-both = "git push origin gh-pages"
+ask = "Push gh-pages to {repo}? It goes public"
+let = { refspec = "{new_sha}:refs/heads/gh-pages" }
+both = "git push origin {refspec}"
 
 [[steps]]
 id = "close"
