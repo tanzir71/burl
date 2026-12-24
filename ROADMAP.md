@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M3 is on main. M4 is committed locally. The last Windows check is open for the three cases below.
+**Now:** M4 passed the agreed Windows checks. Next is M5, the first release.
 
 ## M0. Repo and landing page
 
@@ -77,13 +77,13 @@ Read: `04-harness.md`, the skill parts of `05-skills-and-taste.md`, screens 05, 
 - [x] The runner with all conditions and built-in actions
 - [x] The error router, with the offer inside the failed block
 - [x] Skills in this order: free a port, undo the last commit, batch convert, tidy branches, set up a repo, publish to Pages, clean up disk space
-- [ ] Every line for Windows was run on Windows, and `tested.windows` and `ran` say so
+- [x] Every line for Windows was run on Windows, and `tested.windows` and `ran` say so
 
 Check: each skill once for real, then once with a no at every question. Nothing is left behind.
 
 **2026-12-24** — All 319 Rust fixture cases passed. Windows checks covered 24 commands, seven workflows, refusals, undo, native renders, real squash-merge detection and cleanup of disposable Docker, npm and Recycle Bin data.
 Pages checked the live build and HTTP 200. Local publishing, rollback and refusals preserved an edited gh-pages checkout. Burl stops before pushing if the destination changes or Pages uses a different source such as main /docs.
-Pending before push — first-time Pages activation used the GitHub CLI against a loopback server, Docker Desktop startup used a stand-in and the CurrentUser policy command ran with WhatIf. Verify those side effects in a disposable environment or confirm that the isolated checks suffice.
+The user accepted three isolated checks. First-time Pages activation used the GitHub CLI against a loopback server, Docker Desktop startup used a stand-in and the CurrentUser policy command ran with WhatIf.
 
 ## M5. First release, 0.1
 
