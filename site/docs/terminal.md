@@ -22,6 +22,14 @@ Ctrl Shift T opens a thread in the current folder. The first command other than 
 
 Burl saves thread titles, folders, layout, completed command blocks and bookmarks locally in `%LOCALAPPDATA%\Burl\burl.db` on Windows. Commands and output can contain sensitive text. Putting a thread away keeps its history. Reopening a thread starts a fresh shell without rerunning its commands.
 
+### Thread groups in source builds
+
+Press **Ctrl Shift G** to group the current thread. Type a name and press Enter to create a group, or use the arrow keys to choose an existing one. New threads opened with Ctrl Shift T inherit the current group.
+
+Click a group heading to fold or expand its open threads. Use Ctrl Shift P to rename, fold or leave the current group. Search by group name to find a thread again. Opening a thread expands its group.
+
+Group names and folds stay on this computer across restarts. Questions and failures stay visible above the groups. Running and Done keep their usual places. Windows 0.2.0 predates this feature.
+
 ## Write a command
 
 Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves the text there for review, including line breaks. The folder, Git branch and active shell appear below your text.

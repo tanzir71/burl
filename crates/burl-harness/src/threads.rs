@@ -1,5 +1,6 @@
 //! The thread list has a stable identity independent of sort order and GPUI.
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub type Id = u64;
@@ -127,6 +128,8 @@ impl Pane {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Thread {
     pub id: Id,
+    #[serde(default)]
+    pub tab_group: String,
     pub title: String,
     pub named: bool,
     pub updated: u64,
@@ -193,6 +196,7 @@ impl Thread {
     }
     pub fn matches(&self, needle: &str) -> bool {
         self.title.to_lowercase().contains(needle)
+            || self.tab_group.to_lowercase().contains(needle)
             || self.panes.iter().any(|p| {
                 [&p.folder, &p.branch, &p.last]
                     .iter()
@@ -210,6 +214,8 @@ pub struct Book {
     pub zoom_steps: i8,
     pub running_open: bool,
     pub done_open: bool,
+    #[serde(default)]
+    pub folded_groups: BTreeSet<String>,
     next: Id,
 }
 impl Book {
@@ -230,6 +236,7 @@ impl Book {
         let id = self.id();
         self.list.push(Thread {
             id,
+            tab_group: String::new(),
             title: "New thread".into(),
             named: false,
             updated: now(),
@@ -244,6 +251,64 @@ impl Book {
         });
         self.active = id;
         id
+    }
+    pub fn new_in_group(&mut self, folder: String) -> Id {
+        let group = self.current().tab_group.clone();
+        let id = self.new_thread(folder);
+        self.set_group(id, &group);
+        id
+    }
+
+    pub fn groups(&self) -> BTreeMap<&str, Id> {
+        self.list
+            .iter()
+            .filter(|t| !t.tab_group.is_empty())
+            .map(|t| (t.tab_group.as_str(), t.id))
+            .collect()
+    }
+
+    pub fn set_group(&mut self, id: Id, name: &str) {
+        let name = self.group_name(name);
+        self.folded_groups.remove(&name);
+        let old = std::mem::replace(&mut self.thread_mut(id).tab_group, name);
+        if !self.list.iter().any(|t| t.tab_group == old) {
+            self.folded_groups.remove(&old);
+        }
+    }
+
+    fn group_name(&self, name: &str) -> String {
+        let clean = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        let name = clean
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(48)
+            .collect::<String>();
+        self.list
+            .iter()
+            .find(|t| t.tab_group.eq_ignore_ascii_case(&name))
+            .map_or(name, |t| t.tab_group.clone())
+    }
+
+    pub fn rename_group(&mut self, id: Id, name: &str) {
+        let old = self.thread(id).tab_group.clone();
+        let name = self.group_name(name);
+        if old.is_empty() || name.is_empty() {
+            return;
+        }
+        for thread in &mut self.list {
+            if thread.tab_group == old {
+                thread.tab_group.clone_from(&name)
+            }
+        }
+        self.folded_groups.remove(&old);
+        self.folded_groups.remove(&name);
+    }
+
+    pub fn toggle_group(&mut self, id: Id) {
+        let name = self.thread(id).tab_group.clone();
+        if !name.is_empty() && !self.folded_groups.remove(&name) {
+            self.folded_groups.insert(name);
+        }
     }
     pub fn split(&mut self, axis: Axis) -> Id {
         let id = self.id();
@@ -260,6 +325,8 @@ impl Book {
         t.snooze = 0;
         t.stopped = None;
         t.updated = now();
+        let group = t.tab_group.clone();
+        self.folded_groups.remove(&group);
         self.active = id;
     }
     pub fn order(&self, query: &str) -> Vec<Id> {
@@ -281,7 +348,25 @@ impl Book {
                 std::cmp::Reverse(t.id),
             )
         });
-        items.into_iter().map(|t| t.id).collect()
+        if !items.iter().any(|t| !t.tab_group.is_empty()) {
+            return items.into_iter().map(|t| t.id).collect();
+        }
+        // Only group open rows. A pending answer or a failure always rises
+        // above the named groups, even when the group is folded.
+        let mut groups = BTreeMap::new();
+        let mut rows = Vec::<Vec<Id>>::new();
+        for t in items {
+            let index = if t.group(self.active) == Group::Open && !t.tab_group.is_empty() {
+                *groups.entry(t.tab_group.as_str()).or_insert(rows.len())
+            } else {
+                rows.len()
+            };
+            if index == rows.len() {
+                rows.push(Vec::new());
+            }
+            rows[index].push(t.id);
+        }
+        rows.into_iter().flatten().collect()
     }
     pub fn visible(&self) -> Vec<Id> {
         self.order("")
@@ -339,6 +424,49 @@ impl Book {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn named_groups_keep_priority_search_and_archive_state() {
+        let mut b = Book::default();
+        let a = b.new_thread("first".into());
+        b.set_group(a, "  Web   Tools ");
+        let other = b.new_thread("second".into());
+        let c = b.new_thread("third".into());
+        b.set_group(c, "web tools");
+        assert_eq!(b.order(""), [c, a, other]);
+        b.toggle_group(c);
+        let mut b: Book = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
+        assert!(b.folded_groups.contains("Web Tools"));
+        assert_eq!(b.order("tools"), [c, a]);
+        b.thread_mut(a).question = Some("Approve?".into());
+        b.thread_mut(other).stopped = Some("Failed".into());
+        assert_eq!(b.order(""), [a, other, c]);
+        b.thread_mut(a).question = None;
+        b.open(a);
+        assert!(b.folded_groups.is_empty());
+        let d = b.new_in_group("fourth".into());
+        b.away(c, None);
+        b.rename_group(a, "Services");
+        for id in [a, c, d] {
+            assert_eq!(b.thread(id).tab_group, "Services");
+        }
+        b.open(c);
+        b.set_group(c, "");
+        assert_eq!(b.order("services"), [d, a]);
+        assert!(b.thread(c).tab_group.is_empty());
+    }
+    #[test]
+    fn pre_group_books_still_load() {
+        let mut b = Book::default();
+        b.new_thread("old".into());
+        let mut previous = serde_json::to_value(b).unwrap();
+        previous.as_object_mut().unwrap().remove("folded_groups");
+        previous["list"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("tab_group");
+        let b: Book = serde_json::from_value(previous).unwrap();
+        assert!(b.current().tab_group.is_empty() && b.groups().is_empty());
+    }
     #[test]
     fn priorities_and_titles() {
         let mut b = Book::default();

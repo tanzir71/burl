@@ -251,6 +251,9 @@ mod tests {
             }
             let id = book.split(Axis::Right);
             book.split(Axis::Down);
+            book.set_group(1, "Build");
+            book.set_group(4, "Build");
+            book.toggle_group(1);
             book.thread_mut(8).panes[0].running = Some("do not restart".into());
             for i in 0..70 {
                 store.save(&book, Some((id, block(i))));
@@ -268,6 +271,8 @@ mod tests {
         let (store, book, _) = Store::start(&file)?;
         assert_eq!(book.list.len(), 8);
         assert_eq!(book.active, 8);
+        assert!(book.folded_groups.contains("Build"));
+        assert_eq!(book.order("build"), [4, 1]);
         for (n, t) in book.list.iter().enumerate() {
             assert_eq!(t.title, format!("task {n}"));
             assert_eq!(t.panes[0].folder, format!("folder {n}"));

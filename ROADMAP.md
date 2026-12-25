@@ -217,6 +217,11 @@ Seven Windows cases ran on disposable PostgreSQL 16.16 with loopback HTTP. They 
 Five Windows scenarios covered a full stable minute, undo, a restart, a changed engine or file and a declined rebuild. The installed Docker and Compose clients read a loopback test API. Build and lifecycle changes were simulated. Live workloads remain untested.
 All 116 default workspace checks, 474 reference cases, strict Clippy and 51 site pages passed. This requires a local engine and a single Compose replica for repair. Windows 0.2.0 predates these chains. Tab groups are next.
 
-- [ ] Tab groups
+- [x] Tab groups
+
+**2026-12-25** — In source builds, Ctrl Shift G groups a thread. New threads inherit the current group. Search finds groups and the palette renames, folds or leaves them. The sidebar follows the existing Running and Done style, with failures and questions above the groups.
+Five thread tests, an eight-thread restart across processes, eight app tests, strict Clippy and 51 site pages passed. Native Windows previews checked the sidebar and group picker with Ctrl Shift G and Enter.
+Groups stay local and support names up to 48 characters. Older saved sessions open ungrouped. [Controls](site/docs/terminal.md#thread-groups-in-source-builds) describe the source feature. Windows 0.2.0 predates it.
+
 - [ ] Snippets of output as links
 - [ ] Test `libghostty-vt` as the engine

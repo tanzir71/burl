@@ -241,6 +241,9 @@ impl Workspace {
             .flex_none()
             .rounded(px(6.))
             .px(px(10.))
+            .when(g == Group::Open && !thread.tab_group.is_empty(), |v| {
+                v.pl(px(26.))
+            })
             .flex()
             .flex_col()
             .justify_center()
@@ -326,10 +329,69 @@ impl Workspace {
             .flex()
             .flex_col()
             .gap(px(2.));
+        let mut groups = std::collections::BTreeMap::new();
         for &(id, g) in &items {
-            if g < Group::Running {
-                rows = rows.child(self.row(id, g, cx));
+            let name = &self.book.thread(id).tab_group;
+            if g == Group::Open && !name.is_empty() {
+                *groups.entry(name).or_insert(0usize) += 1;
             }
+        }
+        for &(id, g) in &items {
+            if g >= Group::Running {
+                continue;
+            }
+            let thread = self.book.thread(id);
+            let name = &thread.tab_group;
+            if g == Group::Open && !name.is_empty() {
+                let folded = self.book.folded_groups.contains(name);
+                if let Some(count) = groups.remove(name) {
+                    let active = folded && self.book.current().tab_group == *name;
+                    rows = rows.child(
+                        div()
+                            .id(("thread-group", id))
+                            .role(gpui::Role::Button)
+                            .aria_label(format!(
+                                "{} {name}, {count} threads",
+                                if folded { "Expand" } else { "Collapse" }
+                            ))
+                            .w(px(t.row))
+                            .h(px(t.shelf))
+                            .px(px(10.))
+                            .flex_none()
+                            .rounded(px(6.))
+                            .flex()
+                            .items_center()
+                            .gap(px(7.))
+                            .text_size(px(t.small))
+                            .text_color(rgb(t.muted))
+                            .when(active, |v| {
+                                v.bg(rgb(t.hover)).text_color(rgb(t.colors.foreground))
+                            })
+                            .cursor_pointer()
+                            .hover(move |v| v.bg(rgb(t.hover)))
+                            .child(icon(
+                                if folded { "right.svg" } else { "down.svg" },
+                                t.faint,
+                                12.,
+                            ))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .truncate()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(name.clone()),
+                            )
+                            .child(count.to_string())
+                            .on_click(cx.listener(move |this, _, w, cx| {
+                                this.action(ToggleGroup(id), w, cx)
+                            })),
+                    );
+                }
+                if folded && thread.group(self.book.active) == Group::Open {
+                    continue;
+                }
+            }
+            rows = rows.child(self.row(id, g, cx));
         }
         let mut shelf = div()
             .id("shelf")

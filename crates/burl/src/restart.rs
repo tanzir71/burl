@@ -140,6 +140,8 @@ fn rendered_restart() {
             "sync",
             "memory",
             "zoom",
+            "groups",
+            "group-picker",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -222,6 +224,8 @@ fn rendered_restart() {
             | "learned"
             | "memory"
             | "zoom"
+            | "groups"
+            | "group-picker"
     );
     if stage == "zoom" {
         book.zoom_steps = 10;
@@ -346,7 +350,35 @@ fn rendered_restart() {
                     }
                 });
             }
-            if matches!(stage.as_str(), "taste" | "sync" | "memory" | "learned") {
+            if matches!(stage.as_str(), "groups" | "group-picker") {
+                workspace.update(cx, |this, cx| {
+                    for (id, name, group) in [
+                        (8, "Fix the failing test", "Release"),
+                        (7, "Check the site build", ""),
+                        (6, "Review changes", "Website"),
+                        (5, "Check mobile styles", "Website"),
+                        (4, "Update the docs", "Website"),
+                        (3, "Prepare notes", "Release"),
+                        (2, "Start the server", "Local"),
+                        (1, "Inspect logs", "Local"),
+                    ] {
+                        this.book.thread_mut(id).rename(name);
+                        this.book.set_group(id, group);
+                    }
+                    this.book.toggle_group(2);
+                    let key = Keystroke::parse("ctrl-shift-g").unwrap();
+                    assert!(this.shortcut(&key, w, cx));
+                    assert_eq!(this.dialog, Some(Dialog::GroupThread(7)));
+                    this.input
+                        .update(cx, |field, cx| field.set_value("Website", w, cx));
+                    this.action(Action::Accept, w, cx);
+                    assert_eq!(this.book.current().tab_group, "Website");
+                    if stage == "group-picker" {
+                        this.shortcut(&key, w, cx);
+                    }
+                    cx.notify();
+                });
+            } else if matches!(stage.as_str(), "taste" | "sync" | "memory" | "learned") {
                 workspace.update(cx, |this, cx| {
                     use burl_harness::learning::{
                         Event,
@@ -527,6 +559,10 @@ fn rendered_restart() {
                     } else if stage == "unmatched" {
                         let task = view.active().read(cx).task.as_ref().unwrap();
                         assert!(task.sheet.needs_model && !task.active());
+                    } else if matches!(stage.as_str(), "groups" | "group-picker") {
+                        assert_eq!(view.book.groups().len(), 3);
+                        assert!(view.book.folded_groups.contains("Local"));
+                        assert_eq!(view.dialog.is_some(), stage == "group-picker");
                     } else if stage == "welcome" {
                         assert!(view.draft.is_some());
                     } else if preview {
@@ -575,7 +611,7 @@ fn rendered_restart() {
                             .values()
                             .filter(|s| s.read(cx).active.get())
                             .count(),
-                        1
+                        usize::from(stage != "group-picker")
                     );
                     let window = cx.windows()[0];
                     window
@@ -589,6 +625,8 @@ fn rendered_restart() {
                                     .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
                                         match stage.as_str() {
                                             "zoom" => "../../target/burl-zoom.png",
+                                            "groups" => "../../target/burl-groups.png",
+                                            "group-picker" => "../../target/burl-group-picker.png",
                                             "taste" => "../../target/burl-taste.png",
                                             "memory" => "../../target/burl-memory.png",
                                             "sync" => "../../target/burl-sync.png",

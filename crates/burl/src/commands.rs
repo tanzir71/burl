@@ -5,6 +5,8 @@ pub(super) enum Dialog {
     Search,
     Palette,
     Rename(Id),
+    GroupThread(Id),
+    RenameGroup(Id),
     Find,
     Confirm(Id),
 }
@@ -26,6 +28,10 @@ pub(super) enum Action {
     Show(Dialog),
     Pin(Id),
     Snooze(Id),
+    CreateGroup(Id),
+    JoinGroup(Id, Id),
+    LeaveGroup(Id),
+    ToggleGroup(Id),
     Jump(Id, usize),
     Cancel,
     Accept,
@@ -65,7 +71,7 @@ impl Workspace {
             }
             New => {
                 self.book
-                    .new_thread(self.book.current().focused().folder.clone());
+                    .new_in_group(self.book.current().focused().folder.clone());
             }
             Away(n) => {
                 if self.book.thread(n).busy() && self.dialog != Some(Dialog::Confirm(n)) {
@@ -108,6 +114,27 @@ impl Workspace {
                 t.pinned = !t.pinned;
             }
             Snooze(n) => self.book.away(n, Some(now() + 3600)),
+            CreateGroup(n) => {
+                self.book.set_group(n, &self.input.read(cx).value());
+                self.order = None;
+            }
+            JoinGroup(n, member) => {
+                let group = self.book.thread(member).tab_group.clone();
+                self.book.set_group(n, &group);
+                self.order = None;
+            }
+            LeaveGroup(n) => {
+                self.book.set_group(n, "");
+                self.order = None;
+            }
+            ToggleGroup(n) => {
+                self.book.toggle_group(n);
+                if self.dialog.is_none() {
+                    self.save();
+                    cx.notify();
+                    return;
+                }
+            }
             Show(d) => {
                 self.dialog = Some(d);
                 self.hits.clear();
@@ -115,9 +142,19 @@ impl Workspace {
                 self.active().read(cx).active.set(false);
                 let value = match d {
                     Dialog::Rename(n) => self.book.thread(n).title.clone(),
+                    Dialog::RenameGroup(n) => self.book.thread(n).tab_group.clone(),
                     _ => String::new(),
                 };
                 self.input.update(cx, |field, cx| {
+                    field.set_placeholder(
+                        if matches!(d, Dialog::GroupThread(_)) {
+                            "Find or create a group"
+                        } else {
+                            ""
+                        },
+                        w,
+                        cx,
+                    );
                     field.set_value(value, w, cx);
                     field.focus(w, cx);
                     field.select_all(w, cx);
@@ -130,6 +167,10 @@ impl Workspace {
             Accept => match self.dialog {
                 Some(Dialog::Rename(n)) => {
                     self.book.thread_mut(n).rename(&self.input.read(cx).value())
+                }
+                Some(Dialog::RenameGroup(n)) => {
+                    self.book.rename_group(n, &self.input.read(cx).value());
+                    self.order = None;
                 }
                 Some(Dialog::Confirm(n)) => return self.action(Away(n), w, cx),
                 _ => {
@@ -231,6 +272,7 @@ impl Workspace {
             "s" if ctrl && m.shift => Sync,
             "," if ctrl => Settings,
             "p" if ctrl && m.shift => Show(Dialog::Palette),
+            "g" if ctrl && m.shift => Show(Dialog::GroupThread(t.id)),
             "b" if ctrl && !m.alt => Toggle,
             "f" if ctrl && !m.alt => Show(Dialog::Find),
             "left" | "right" | "up" | "down" if ctrl && m.alt => {
@@ -392,6 +434,22 @@ impl Workspace {
                 ("Settings", "Ctrl ,", Settings),
                 ("Search threads", "", Show(Dialog::Search)),
                 ("Rename thread", "", Show(Dialog::Rename(t.id))),
+                (
+                    "Group this thread",
+                    "Ctrl Shift G",
+                    Show(Dialog::GroupThread(t.id)),
+                ),
+                ("Rename group", "", Show(Dialog::RenameGroup(t.id))),
+                ("Leave group", "", LeaveGroup(t.id)),
+                (
+                    if self.book.folded_groups.contains(&t.tab_group) {
+                        "Expand group"
+                    } else {
+                        "Collapse group"
+                    },
+                    "",
+                    ToggleGroup(t.id),
+                ),
                 ("Split right", "Ctrl Shift D", Split(Axis::Right)),
                 ("Split down", "Ctrl Shift E", Split(Axis::Down)),
                 ("Find in thread", "Ctrl F", Show(Dialog::Find)),
@@ -402,6 +460,13 @@ impl Workspace {
                 (if t.pinned { "Unpin" } else { "Pin" }, "", Pin(t.id)),
             ]
             .into_iter()
+            .filter(|(_, _, a)| {
+                !t.tab_group.is_empty()
+                    || !matches!(
+                        a,
+                        Show(Dialog::RenameGroup(_)) | LeaveGroup(_) | ToggleGroup(_)
+                    )
+            })
             .filter(|(label, _, _)| label.to_lowercase().contains(&q))
             .map(|(label, key, a)| (label.into(), key.into(), a))
             .collect(),
@@ -411,9 +476,40 @@ impl Workspace {
                 .into_iter()
                 .map(|n| {
                     let thread = self.book.thread(n);
-                    (thread.title.clone(), thread.project(), Open(n))
+                    let mut detail = thread.project();
+                    if !thread.tab_group.is_empty() {
+                        detail = format!("{} · {detail}", thread.tab_group);
+                    }
+                    (thread.title.clone(), detail, Open(n))
                 })
                 .collect(),
+            Some(Dialog::GroupThread(id)) => {
+                let input = self.input.read(cx).value();
+                let name = input.split_whitespace().collect::<Vec<_>>().join(" ");
+                let current = &self.book.thread(id).tab_group;
+                let groups = self.book.groups();
+                let mut options = Vec::new();
+                if !name.is_empty()
+                    && name.chars().count() <= 48
+                    && !groups.keys().any(|v| v.eq_ignore_ascii_case(&name))
+                {
+                    options.push((format!("Create “{name}”"), String::new(), CreateGroup(id)));
+                }
+                for (label, member) in groups {
+                    if label.to_lowercase().contains(&q) {
+                        let detail = if label == current {
+                            "Current"
+                        } else {
+                            "Move here"
+                        };
+                        options.push((label.into(), detail.into(), JoinGroup(id, member)));
+                    }
+                }
+                if !current.is_empty() && q.is_empty() {
+                    options.push(("Leave group".into(), current.clone(), LeaveGroup(id)));
+                }
+                options
+            }
             Some(Dialog::Find) => self.hits.clone(),
             _ => Vec::new(),
         }
@@ -428,6 +524,8 @@ impl Workspace {
         let t = self.theme;
         let title = match d {
             Dialog::Rename(_) => "Rename thread".to_owned(),
+            Dialog::GroupThread(_) => "Group this thread".into(),
+            Dialog::RenameGroup(_) => "Rename group".into(),
             Dialog::Search => "Search threads".into(),
             Dialog::Find => "Find in this thread".into(),
             Dialog::Palette => "Command palette".into(),
@@ -456,15 +554,29 @@ impl Workspace {
                 div()
                     .h(px(32.))
                     .line_height(px(21.))
+                    .when(
+                        matches!(d, Dialog::GroupThread(_) | Dialog::RenameGroup(_)),
+                        |field| {
+                            field
+                                .bg(rgb(t.sunken))
+                                .rounded(px(5.))
+                                .px(px(8.))
+                                .pt(px(4.))
+                        },
+                    )
                     .child(Input::new(&self.input)),
             );
-            if !matches!(d, Dialog::Rename(_)) {
+            if !matches!(d, Dialog::Rename(_) | Dialog::RenameGroup(_)) {
                 let results = self.results(cx);
                 let count =
                     ((f32::from(w.viewport_size().height) - 200.) / 36.).clamp(1., 10.) as usize;
                 let start = (self.choice + 1).saturating_sub(count);
                 if results.is_empty() {
-                    panel = panel.child("No matches");
+                    panel = panel.child(if matches!(d, Dialog::GroupThread(_)) {
+                        "Type a group name of up to 48 characters"
+                    } else {
+                        "No matches"
+                    });
                 }
                 for (i, (title, detail, action)) in
                     results.into_iter().enumerate().skip(start).take(count)
@@ -498,7 +610,8 @@ impl Workspace {
         }
         let mut buttons = div().flex().items_center().gap(px(18.)).pt(px(6.));
         let accept = match d {
-            Dialog::Rename(_) => "Save",
+            Dialog::Rename(_) | Dialog::RenameGroup(_) => "Save",
+            Dialog::GroupThread(_) => "Apply",
             Dialog::Confirm(_) => "Stop and put away",
             _ => "Open",
         };
