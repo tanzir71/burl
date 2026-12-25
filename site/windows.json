@@ -1,13 +1,13 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "date": "2026-12-25",
-  "notes": "- Connect a local model with `/model`, inspect its input with `/context` and ask about output with `/explain`. The shell and built-in skills work without a model. Model weights are a separate download.\n- Review a one-function test repair with `/fix` in a Rust, JavaScript or Python project. Burl checks the focused test and the full suite.\n- OpenRouter is optional. Review the masked request and estimated cost before sending it. Use `/usage` to see spending or `/local` to disconnect. Live billing verification is pending.\n- Teach a preference with `/learn`, review it with `/taste` and keep project facts in `/memory`. Save a reviewed routine, export it offline or sync through a private GitHub repository.\n- Choose Git Bash, WSL Bash or Windows PowerShell 5.1 for the terminal. Guided requests on Windows still require PowerShell 7.\n- Improved startup, command routing, confirmation prompts, screen-reader labels and 200% text.\n- Windows x64 only. The per-user installer is unsigned. Verify its SHA-256 against SHA256SUMS before opening it.",
+  "notes": "- Group threads with Ctrl Shift G. New threads inherit the current group. Search, fold or rename a group without hiding questions and failures.\n- Select terminal output and press Alt K to review a masked preview. Enter copies a link that contains the text. Anyone with the link can read it, so check for sensitive details first.\n- Ask Burl to resolve a merge conflict, sync a fork, find a regression with Git bisect or prepare a GitHub release. Publishing an npm package requires separate confirmation.\n- Type “fix the failing test” for a reviewed repair. Repeated identical failures stop the retry loop and restore the file.\n- Review an SSH deployment with a health check and rollback, rotate an SSH key, rehearse a PostgreSQL migration on a restored backup or diagnose a crashing Docker Compose service. Review the requirements and recovery steps in each skill before using it on live systems.\n- Windows x64. Guided steps require PowerShell 7. The per-user installer is unsigned. Verify its SHA-256 against SHA256SUMS before running it.",
   "files": [
     {
       "name": "burl-setup.exe",
-      "url": "https://github.com/tanzir71/burl/releases/download/v0.2.0/burl-setup.exe",
-      "size": 9789828,
-      "sha256": "e0d3472bd91a823fbe93311ef9f6a2465c7487306a42cfab809c57a038e8ab8a"
+      "url": "https://github.com/tanzir71/burl/releases/download/v0.3.0/burl-setup.exe",
+      "size": 9960431,
+      "sha256": "ad59ea97f6ccc1a5b13d1f1e5e2dd0fa39193fd4d8c4d203511acd71fe14a606"
     }
   ]
 }

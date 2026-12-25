@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now** — [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) is the unsigned Windows x64 release. The maintainer accepted the automated M9 checks. Source builds include the later chains, tab groups and output links. Alacritty remains the default after the [Windows engine trial](handover/vt-trial.md). The deferred work is recorded under M9 and in the trial report.
+**Now** — [Burl 0.3.0](https://github.com/tanzir71/burl/releases/tag/v0.3.0) is the unsigned Windows x64 release. It includes 39 skills, plain-language test repair, thread groups and output links. Alacritty remains the default after the [Windows engine trial](handover/vt-trial.md). See M9 for pending manual checks, macOS and signing.
 
 ## M0. Repo and landing page
 
@@ -234,3 +234,11 @@ Links hold up to 4 KiB. The [reader](https://tanzir71.github.io/burl/snippet/) n
 **2026-12-25** — The [opt-in Windows trial](handover/vt-trial.md) ran the same recorder and ConPTY tests with Alacritty 0.26.0 and Ghostty 1.1.0. Both passed 200/200 commands, masked input and Vim. Seven comparison checks and strict Clippy passed.
 Ghostty parsed the sample stream faster. Its per-cell adapter took longer to build frames and freeze history. The two engines displayed different rows after reflow and saved the same text. Keep Alacritty as the default.
 The normal terminal crate also compiled for Apple Silicon, Linux x64 and Windows ARM64. Bulk row conversion, full selection and two days of real use remain open before any engine switch. The trial ships no DLL.
+
+## Windows 0.3.0
+
+- [x] Publish the Windows x64 installer and update the landing page
+
+**2026-12-25** — [Windows 0.3.0](https://github.com/tanzir71/burl/releases/tag/v0.3.0) ships eight new guided workflows, reviewed test repair from a plain request, thread groups and masked output links. The installer, checksums and update manifest matched the [tested package](handover/09-proof.md#windows-030-release) through both public download paths.
+All 120 default workspace tests passed with three test threads after two Git timeouts. The extracted app passed two fresh-profile launches. The [landing page](https://tanzir71.github.io/burl/) matches the desktop and phone Figma section positions. All five replays fit at 23 widths and local links passed across 52 pages.
+The installer is unsigned. A clean-machine install and manual upgrade, the remaining M9 checks, live OpenRouter billing, macOS and SignPath are pending. Individual skill notes above distinguish live and simulated checks.
