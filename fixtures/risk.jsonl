@@ -129,3 +129,11 @@
 {"shell":"pwsh","run":"git push origin abc1234:refs/heads/gh-pages","expect":"C","add":"N"}
 {"shell":"pwsh","run":"git remote get-url --push --all origin","expect":"R"}
 {"run":"lsof -Q -nP -t -iTCP:3000 -sTCP:LISTEN","expect":"R"}
+{"run":"git diff --name-only --diff-filter=U -z","expect":"R"}
+{"run":"git ls-files --stage -z","expect":"R"}
+{"run":"git diff --check -- 'a b.txt'","expect":"R"}
+{"run":"git add -- 'a b.txt'","expect":"C"}
+{"run":"git diff --cached --check","expect":"R"}
+{"run":"git merge --abort","expect":"C"}
+{"run":"git commit --no-edit","expect":"C"}
+{"run":"git reset --hard abc123","expect":"H"}

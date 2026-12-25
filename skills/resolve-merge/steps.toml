@@ -1,0 +1,124 @@
+id = "resolve-merge"
+version = 1
+title = "Resolve a merge conflict"
+group = "chain"
+source_only = true
+guard = "git rev-parse HEAD"
+phrases = [
+  "[help] with [this|the|my|these] [merge|git] (conflict|conflicts)",
+  "(resolve|fix|settle) [my|this|these|the|a] [git] [merge] (conflict|conflicts)",
+]
+
+[[steps]]
+id = "base"
+title = "Remember the current commit"
+risk = "R"
+both = "git rev-parse --verify HEAD"
+save = "base"
+hidden = true
+
+[[steps]]
+id = "review"
+title = "Review both sides of each conflict"
+risk = "R"
+do = "merge"
+both = "git diff --name-only --diff-filter=U -z"
+save = "review"
+
+[[steps]]
+id = "abort"
+title = "Cancel the merge if requested"
+if = "review.action = abort"
+risk = "H"
+do = "merge"
+ask = "Abort this merge and discard its resolutions?"
+both = "git merge --abort"
+
+[[steps]]
+id = "apply"
+title = "Apply the reviewed choices"
+if = "review.action = resolve"
+risk = "C"
+do = "merge"
+target = "{review.choices}"
+ask = "Apply these resolutions and stage the files after checking them?"
+
+[[steps]]
+id = "check"
+title = "Check each resolution before staging"
+if = "review.action = resolve"
+risk = "R"
+each = "files"
+both = "git diff --check -- {item}"
+
+[[steps]]
+id = "stage"
+title = "Stage each reviewed file"
+if = "review.action = resolve"
+risk = "C"
+each = "files"
+do = "merge"
+both = "git add -- {item}"
+
+[[steps]]
+id = "staged"
+title = "Check the staged changes"
+if = "review.action = resolve"
+risk = "R"
+both = "git diff --cached --check"
+
+[[steps]]
+id = "verify"
+title = "Check that no conflicts remain"
+if = "review.action = resolve"
+risk = "R"
+do = "merge"
+both = "git diff --name-only --diff-filter=U -z"
+save = "staged"
+
+[[steps]]
+id = "tests"
+title = "Run the full project test suite"
+if = "review.action = resolve"
+risk = "C"
+ask = "Run tests from the merged project? Only run code you trust."
+do = "merge"
+timeout_s = 300
+save = "passed"
+
+[[steps]]
+id = "commit"
+title = "Finish the merge"
+if = "review.action = resolve"
+risk = "C"
+do = "merge"
+ask = "Tests passed · {passed}. Commit all staged changes listed below?"
+both = "git commit --no-edit"
+target = "{staged}"
+
+[[done]]
+if = "review.action = abort"
+text = "The merge was cancelled"
+check = "command"
+both = "git rev-parse HEAD"
+expect = "= {base}"
+
+[[done]]
+text = "Conflicts resolved, tests passed and the merge committed"
+check = "command"
+both = "git diff --name-only --diff-filter=U"
+expect = "empty"
+
+[[undo]]
+if = "review.action = resolve"
+text = "Return to the commit before this local merge"
+risk = "H"
+ask = "Discard this unpushed merge and return to the previous commit?"
+do = "merge"
+both = "git reset --hard {base}"
+
+[tested]
+linux = ""
+macos = ""
+windows = "2026-12-25"
+note = "Windows 0.2.0 predates this skill. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo."

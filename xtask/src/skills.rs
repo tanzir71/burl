@@ -300,11 +300,11 @@ fn details(skill: &Skill) -> Result<String> {
 }
 
 fn count(s: &Skill) -> String {
-    if s.steps == 1 {
-        "1 step".into()
-    } else {
-        format!("{} steps", s.steps)
+    let mut label = format!("{} step{}", s.steps, if s.steps == 1 { "" } else { "s" });
+    if s.spec["source_only"] == true {
+        label.push_str(" · Source build only");
     }
+    label
 }
 
 pub(super) fn generate(site: &Site) -> Result<String> {

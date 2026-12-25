@@ -143,6 +143,33 @@
     "url": "skills/clean-disk/"
   },
   {
+    "id": "resolve-merge",
+    "title": "Resolve a merge conflict",
+    "group": "chain",
+    "version": 1,
+    "steps": 9,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Windows 0.2.0 predates this skill. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "help me with this conflict",
+      "help with these conflicts",
+      "help me with my merge conflict",
+      "resolve a merge conflict",
+      "fix my merge conflicts",
+      "resolve git conflicts",
+      "settle this conflict",
+      "help me resolve the merge conflict",
+      "help me fix my conflicts",
+      "fix the git merge conflict"
+    ],
+    "url": "skills/resolve-merge/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

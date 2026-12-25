@@ -63,6 +63,16 @@ fn everyday() {
             .output
             .contains("reports")
     );
+    everyday_tools(dir);
+}
+
+#[test]
+#[ignore = "uses a disposable Git repo to edit files, switch branches and produce a real conflict"]
+fn everyday_git() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    repo(dir);
+    let run = |id: &str, line: &str| command(dir, id, line, false);
     fs::write(dir.join("file.txt"), "draft").unwrap();
     git(dir, &["add", "file.txt"]);
     command(dir, "unstage", "unstage file.txt", true);
@@ -84,16 +94,35 @@ fn everyday() {
         .output()
         .unwrap();
     assert!(!merge.status.success());
-    let mut conflict = Request::new("Show files", dir);
+    let mut conflict = Request::new("Review the merge conflicts", dir);
     conflict.error = Some((
         String::from_utf8_lossy(&merge.stdout).into_owned(),
         1,
         "git merge topic".into(),
     ));
-    assert_eq!(drive(conflict, |_| true, false).output, "file.txt");
+    let before = fs::read(dir.join("file.txt")).unwrap();
+    let mut prompted = false;
+    let result = respond(
+        conflict,
+        |q| {
+            if q.preview {
+                return Command::Run;
+            }
+            assert!(q.input);
+            assert_eq!(q.target, "file.txt");
+            prompted = true;
+            Command::No
+        },
+        false,
+    );
+    assert!(prompted && result.completed == Some(false));
+    assert_eq!(fs::read(dir.join("file.txt")).unwrap(), before);
     run("cancel-merge", "abort merge");
     assert!(!dir.join(".git/MERGE_HEAD").exists());
+}
 
+fn everyday_tools(dir: &Path) {
+    let run = |id: &str, line: &str| command(dir, id, line, false);
     let server = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = server.local_addr().unwrap().port();
     assert!(

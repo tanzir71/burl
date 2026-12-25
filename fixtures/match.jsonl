@@ -63,3 +63,13 @@
 {"say":"convert the bmp images to png","expect":null,"why":"unsupported batch output format"}
 {"say":"turn all the wav files into mp3s","expect":null,"why":"unsupported batch output format"}
 {"say":"make the jpegs png","expect":null,"why":"unsupported batch output format"}
+{"say":"help me with this conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help with these conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help me with my merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"resolve a merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"fix my merge conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"resolve git conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"settle this conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help me resolve the merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help me fix my conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"fix the git merge conflict","expect":{"skill":"resolve-merge","slots":{}}}

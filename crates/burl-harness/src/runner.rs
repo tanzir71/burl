@@ -23,7 +23,9 @@ mod actions;
 mod check;
 mod cleanup;
 mod fix;
+mod git;
 mod inference;
+mod merge;
 mod project;
 mod restore;
 
@@ -380,6 +382,8 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         #[cfg(feature = "field-check")]
         trial: Trial::default(),
         directory: req.directory,
+        model: req.model,
+        merge: None,
         offered: req.offered,
         observer: req.library.filter(|_| req.learning),
         substituted: None,
@@ -477,6 +481,8 @@ struct Worker {
     #[cfg(feature = "field-check")]
     trial: Trial,
     directory: Option<std::sync::Arc<crate::learning::Directory>>,
+    model: Option<crate::models::Model>,
+    merge: Option<merge::Review>,
     offered: Vec<String>,
     observer: Option<crate::learning::Library>,
     substituted: Option<(String, String)>,
@@ -572,6 +578,31 @@ impl Worker {
             }
         }
         Ok(())
+    }
+    fn ask_text(&mut self, text: String, target: String) -> Result<String> {
+        self.ready()?;
+        self.sheet.question = Some(Question {
+            input: true,
+            text,
+            target,
+            risk: Risk::default(),
+            choices: vec![],
+            preview: false,
+        });
+        self.notify();
+        let value = loop {
+            match self.commands.recv_blocking()? {
+                Command::Fill(value) => break value,
+                Command::No | Command::Cancel => {
+                    self.sheet.question = None;
+                    bail!("Stopped")
+                }
+                _ => {}
+            }
+        };
+        self.sheet.question = None;
+        self.notify();
+        Ok(value.trim().to_ascii_lowercase())
     }
     fn ask(&mut self, q: Question) -> Result<Option<Vec<usize>>> {
         ensure!(!q.risk.blocked(), "Refused");
@@ -732,6 +763,7 @@ impl Worker {
                 },
                 hidden: step["hidden"] == true,
                 asks: self.sheet.personal
+                    || step["id"] == "review" && step["do"] == "merge"
                     || step["do"] == "pick"
                     || !step["ask"].is_null()
                     || risk.level >= Level::H
@@ -865,6 +897,10 @@ impl Worker {
             return Ok(Some(line.to_string()));
         }
         match string(s, "do") {
+            "merge" if s["id"] == "tests" => {
+                return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
+            }
+            "merge" if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
                     "enable_pages"
@@ -957,7 +993,9 @@ impl Worker {
             out.code,
             if out.err.is_empty() { out.out } else { out.err }
         );
-        Ok(if stream {
+        Ok(if s["do"] == "merge" && s["id"] == "tests" {
+            format!("{}\n{}", out.out, out.err)
+        } else if stream {
             self.sheet.output.clone()
         } else {
             out.out

@@ -20,9 +20,8 @@ seen = true
 [[error]]
 id = "merge-conflict"
 pattern = 'CONFLICT \('
-offer = "Show the files in conflict"
-both = "git diff --name-only --diff-filter=U"
-risk = "R"
+offer = "Review the merge conflicts"
+skill = "resolve-merge"
 seen = true
 
 [[error]]

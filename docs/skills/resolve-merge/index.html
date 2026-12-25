@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Resolve a merge conflict · Burl</title>
+  <link rel="icon" href="../../assets/app-icon.svg">
+  <link rel="stylesheet" href="../../assets/tokens.css">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body class="site-body">
+<header><div class="wrap">
+  <a class="brand site-title" href="../../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="21.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="29.5" r="16.2" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="35" r="10.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="40.5" r="6.5" fill="currentColor"/>
+</svg> Burl</a>
+  <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span></button>
+  <nav id="links" aria-label="Main">
+    <a href="../../skills/">Skills</a>
+    <a href="../../docs/">Docs</a>
+    <a href="../../changelog/">Changelog</a>
+    <a href="https://github.com/tanzir71/burl"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Source</a>
+    <a class="button primary" href="../../#get">Download</a>
+  </nav>
+</div></header>
+<main><div class="skills"><aside><label><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input type="search" placeholder="Find a skill" aria-label="Find a skill"></label><nav aria-label="Skills"><h2>Chains</h2><a href="../../skills/free-port/" data-skill>Free a port and restart</a><a href="../../skills/undo-last-commit/" data-skill>Undo the last commit</a><a href="../../skills/set-up-repo/" data-skill>Set up a cloned repo</a><a href="../../skills/batch-convert/" data-skill>Batch convert media</a><a href="../../skills/tidy-branches/" data-skill>Tidy merged branches</a><a href="../../skills/publish-pages/" data-skill>Publish to GitHub Pages</a><a href="../../skills/clean-disk/" data-skill>Clean up disk space</a><a href="../../skills/resolve-merge/" aria-current="page" data-skill>Resolve a merge conflict</a><h2>Files</h2><a href="../../skills/find-file/" data-skill>Find a file by name</a><a href="../../skills/big-folders/" data-skill>Biggest folders here</a><h2>Search</h2><a href="../../skills/find-text/" data-skill>Find text in files</a><h2>Git</h2><a href="../../skills/what-changed/" data-skill>What changed</a><a href="../../skills/unstage/" data-skill>Unstage a file</a><a href="../../skills/discard-edits/" data-skill>Set aside edits to a file</a><a href="../../skills/switch-branch/" data-skill>Switch to a branch</a><a href="../../skills/new-branch/" data-skill>Make a branch</a><a href="../../skills/cancel-merge/" data-skill>Cancel a merge</a><h2>Processes</h2><a href="../../skills/port-owner/" data-skill>What is on this port</a><a href="../../skills/top-memory/" data-skill>What is using the most memory</a><a href="../../skills/top-cpu/" data-skill>What is using the CPU</a><h2>Network</h2><a href="../../skills/is-it-up/" data-skill>Is this address up</a><h2>Packages</h2><a href="../../skills/install-packages/" data-skill>Install this project's packages</a><h2>Containers</h2><a href="../../skills/containers/" data-skill>List containers</a><h2>Logs</h2><a href="../../skills/follow-log/" data-skill>Follow a log</a><a href="../../skills/log-errors/" data-skill>Last errors in a log</a><h2>Media</h2><a href="../../skills/video-mp4/" data-skill>Make a web-ready MP4</a><a href="../../skills/video-gif/" data-skill>Turn a video into a GIF</a><a href="../../skills/resize-image/" data-skill>Resize an image</a><h2>Archives</h2><a href="../../skills/zip-folder/" data-skill>Zip a folder</a><a href="../../skills/unpack/" data-skill>Unpack an archive</a><h2>System</h2><a href="../../skills/free-space/" data-skill>Free disk space</a><a href="../../skills/which-version/" data-skill>Which version, and from where</a></nav><p hidden>No matching skills</p><a href="../../docs/skills/">The skill file</a></aside><section class="detail" data-shell="sh">
+<h1 class="site-headline">Resolve a merge conflict</h1><p class="site-lead">Review both sides of a text conflict, run the project tests and finish a local merge.</p>
+<div class="actions"><a class="button primary" href="https://github.com/tanzir71/burl/blob/main/skills/resolve-merge/steps.toml">View source</a>
+<button class="button" data-copy data-target="source"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg> Copy skill file</button></div>
+<pre id="source" hidden>id = &quot;resolve-merge&quot;
+version = 1
+title = &quot;Resolve a merge conflict&quot;
+group = &quot;chain&quot;
+source_only = true
+guard = &quot;git rev-parse HEAD&quot;
+phrases = [
+  &quot;[help] with [this|the|my|these] [merge|git] (conflict|conflicts)&quot;,
+  &quot;(resolve|fix|settle) [my|this|these|the|a] [git] [merge] (conflict|conflicts)&quot;,
+]
+
+[[steps]]
+id = &quot;base&quot;
+title = &quot;Remember the current commit&quot;
+risk = &quot;R&quot;
+both = &quot;git rev-parse --verify HEAD&quot;
+save = &quot;base&quot;
+hidden = true
+
+[[steps]]
+id = &quot;review&quot;
+title = &quot;Review both sides of each conflict&quot;
+risk = &quot;R&quot;
+do = &quot;merge&quot;
+both = &quot;git diff --name-only --diff-filter=U -z&quot;
+save = &quot;review&quot;
+
+[[steps]]
+id = &quot;abort&quot;
+title = &quot;Cancel the merge if requested&quot;
+if = &quot;review.action = abort&quot;
+risk = &quot;H&quot;
+do = &quot;merge&quot;
+ask = &quot;Abort this merge and discard its resolutions?&quot;
+both = &quot;git merge --abort&quot;
+
+[[steps]]
+id = &quot;apply&quot;
+title = &quot;Apply the reviewed choices&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;C&quot;
+do = &quot;merge&quot;
+target = &quot;{review.choices}&quot;
+ask = &quot;Apply these resolutions and stage the files after checking them?&quot;
+
+[[steps]]
+id = &quot;check&quot;
+title = &quot;Check each resolution before staging&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;R&quot;
+each = &quot;files&quot;
+both = &quot;git diff --check -- {item}&quot;
+
+[[steps]]
+id = &quot;stage&quot;
+title = &quot;Stage each reviewed file&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;C&quot;
+each = &quot;files&quot;
+do = &quot;merge&quot;
+both = &quot;git add -- {item}&quot;
+
+[[steps]]
+id = &quot;staged&quot;
+title = &quot;Check the staged changes&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;R&quot;
+both = &quot;git diff --cached --check&quot;
+
+[[steps]]
+id = &quot;verify&quot;
+title = &quot;Check that no conflicts remain&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;R&quot;
+do = &quot;merge&quot;
+both = &quot;git diff --name-only --diff-filter=U -z&quot;
+save = &quot;staged&quot;
+
+[[steps]]
+id = &quot;tests&quot;
+title = &quot;Run the full project test suite&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;C&quot;
+ask = &quot;Run tests from the merged project? Only run code you trust.&quot;
+do = &quot;merge&quot;
+timeout_s = 300
+save = &quot;passed&quot;
+
+[[steps]]
+id = &quot;commit&quot;
+title = &quot;Finish the merge&quot;
+if = &quot;review.action = resolve&quot;
+risk = &quot;C&quot;
+do = &quot;merge&quot;
+ask = &quot;Tests passed · {passed}. Commit all staged changes listed below?&quot;
+both = &quot;git commit --no-edit&quot;
+target = &quot;{staged}&quot;
+
+[[done]]
+if = &quot;review.action = abort&quot;
+text = &quot;The merge was cancelled&quot;
+check = &quot;command&quot;
+both = &quot;git rev-parse HEAD&quot;
+expect = &quot;= {base}&quot;
+
+[[done]]
+text = &quot;Conflicts resolved, tests passed and the merge committed&quot;
+check = &quot;command&quot;
+both = &quot;git diff --name-only --diff-filter=U&quot;
+expect = &quot;empty&quot;
+
+[[undo]]
+if = &quot;review.action = resolve&quot;
+text = &quot;Return to the commit before this local merge&quot;
+risk = &quot;H&quot;
+ask = &quot;Discard this unpushed merge and return to the previous commit?&quot;
+do = &quot;merge&quot;
+both = &quot;git reset --hard {base}&quot;
+
+[tested]
+linux = &quot;&quot;
+macos = &quot;&quot;
+windows = &quot;2026-12-25&quot;
+note = &quot;Windows 0.2.0 predates this skill. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo.&quot;
+</pre>
+<h2>Say any of these</h2><div class="examples"><code>help me with this conflict</code><code>help with these conflicts</code></div>
+<div class="switch"><h2>What it runs</h2><div><button data-shell="sh" aria-pressed="true">bash and zsh</button><button data-shell="pwsh" aria-pressed="false">PowerShell</button></div></div>
+<p class="muted">9 steps · Source build only · Templates only. Replace the values in braces before use.</p>
+<ol><li><div class="step-title"><strong>Review both sides of each conflict</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git diff --name-only --diff-filter=U -z</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git diff --name-only --diff-filter=U -z</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Cancel the merge if requested</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><small>If review.action = abort</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git merge --abort</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git merge --abort</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Apply the reviewed choices</strong><span class="warn">Changes state</span><span>Asks you</span></div><small>If review.action = resolve</small><div class="sh"><small>Built-in action · merge</small></div><div class="pwsh"><small>Built-in action · merge</small></div></li><li><div class="step-title"><strong>Check each resolution before staging</strong><span class="">Reads only</span></div><small>If review.action = resolve</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git diff --check -- {item}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git diff --check -- {item}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Stage each reviewed file</strong><span class="warn">Changes state</span></div><small>If review.action = resolve</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git add -- {item}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git add -- {item}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check the staged changes</strong><span class="">Reads only</span></div><small>If review.action = resolve</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git diff --cached --check</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git diff --cached --check</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check that no conflicts remain</strong><span class="">Reads only</span></div><small>If review.action = resolve</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git diff --name-only --diff-filter=U -z</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git diff --name-only --diff-filter=U -z</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Run the full project test suite</strong><span class="warn">Changes state</span><span>Asks you</span></div><small>If review.action = resolve</small><div class="sh"><small>Built-in action · merge</small></div><div class="pwsh"><small>Built-in action · merge</small></div></li><li><div class="step-title"><strong>Finish the merge</strong><span class="warn">Changes state</span><span>Asks you</span></div><small>If review.action = resolve</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git commit --no-edit</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git commit --no-edit</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li></ol><details><summary>Internal and fallback steps</summary><ol><li><div class="step-title"><strong>Remember the current commit</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git rev-parse --verify HEAD</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git rev-parse --verify HEAD</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li></ol></details>
+</section><dl><dt>Finished when</dt><dd>The merge was cancelled<br>Conflicts resolved, tests passed and the merge committed</dd><dt>Way back</dt><dd>Return to the commit before this local merge</dd><dt>Tested on</dt><dd>Windows, 2026-12-25</dd><dt>Not tested yet</dt><dd>Linux, macOS</dd><dt>Test notes</dt><dd>Windows 0.2.0 predates this skill. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/resolve-merge/steps.toml">skills/resolve-merge/steps.toml</a></dd></dl></div></main>
+<footer><div class="wrap">
+  <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
+  <section><strong>About the installers</strong><p>Not signed yet, so Windows will ask once. See the <a href="../../docs/signing/">Code signing policy</a> for checksums and source.</p></section>
+  <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
+  <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
+  <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>
+</div></footer>
+<div id="notice" role="status"></div>
+</body>
+</html>

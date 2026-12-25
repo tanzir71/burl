@@ -163,7 +163,12 @@ Two isolated Linux accounts learned offline and synchronized in both orders thro
 
 Read [tasks and chains](handover/reference/tasks-and-chains.md), starting with chains 16 and 4.
 
-- [ ] Resolve a merge conflict
+- [x] Resolve a merge conflict
+
+**2026-12-25** — The [source skill](skills/resolve-merge/SKILL.md) reviews each file, checks and stages approved resolutions, runs the full detected test suite and asks before committing. Windows 0.2.0 predates this addition.
+Windows disposable Git tests covered real conflict output, both sides, manual edits, cancellation, abort, stale files and index, failed tests, both commit parents and local undo. Workspace tests, strict Clippy and all 331 reference cases passed.
+Limited to regular UTF-8 text in two-parent merges. Rebase and binary conflicts need manual resolution. Undo requires the same clean branch with no remotes or ignored files. The optional local suggestion path still needs a live model check.
+
 - [ ] Sync a fork
 - [ ] The seven other chains in the reference
 - [ ] Tab groups

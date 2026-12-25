@@ -308,3 +308,13 @@
 {"say":"undo that last commit","expect":{"skill":"undo-last-commit","slots":{}}}
 {"say":"uncommit","expect":{"skill":"undo-last-commit","slots":{}}}
 {"say":"undo the last commit but keep the work","expect":{"skill":"undo-last-commit","slots":{}}}
+{"say":"help me with this conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help with these conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help me with my merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"resolve a merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"fix my merge conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"resolve git conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"settle this conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help me resolve the merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"help me fix my conflicts","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"fix the git merge conflict","expect":{"skill":"resolve-merge","slots":{}}}

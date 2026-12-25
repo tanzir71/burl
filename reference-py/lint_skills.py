@@ -9,7 +9,7 @@ SLOT_TYPES = set(b.TYPES) | {"choice", "command", "version", "repo"}
 SAMPLE = {"port": 3000, "pids": 18244, "item": "old", "temp": "/tmp/burl-x/copy", "url": "https://example.com", "key": "/home/me/.ssh/k",
           "lease": "--force-with-lease=gh-pages:abc", "file": "./build.sh", "tool": "git", "width": 100}
 ACTIONS = """command new_tab stop list pick trash copy_new copy_tree check_links process_info project_info use_runtime free_space
-measure clear github_pages github_pages_wait start_docker find_program none""".split()
+measure clear github_pages github_pages_wait start_docker find_program merge none""".split()
 CHECKS = "http command files_exist last_step_ok free_space_up".split()
 bad, lines = [], []
 gate = b.Gate()

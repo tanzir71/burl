@@ -7,7 +7,7 @@ struct Config {
     suite: Vec<Suite>,
 }
 #[derive(Deserialize)]
-pub(super) struct Suite {
+pub(in crate::runner) struct Suite {
     pub kind: String,
     markers: Vec<String>,
     pub command: String,
@@ -16,7 +16,7 @@ pub(super) struct Suite {
     one: String,
     pub extensions: Vec<String>,
 }
-pub(super) struct Report {
+pub(in crate::runner) struct Report {
     pub count: usize,
     pub failed: usize,
     pub passed: usize,

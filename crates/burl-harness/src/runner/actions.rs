@@ -131,6 +131,10 @@ impl Worker {
                 let mut target = line
                     .clone()
                     .unwrap_or_else(|| self.b.raw(string(s, "target")).unwrap_or_default());
+                if line.is_some() && s["target"].is_string() {
+                    target.push('\n');
+                    target.push_str(&self.b.raw(string(s, "target"))?);
+                }
                 if each.is_some() && risk.level < Level::H && items.len() > 1 && ask.is_some() {
                     target = items[n..].join(", ");
                 }
@@ -312,6 +316,7 @@ impl Worker {
     }
     fn one(&mut self, s: &V, line: Option<&str>, item: &str) -> Result<V> {
         match string(s, "do") {
+            "merge" => return self.merge_step(s, line, item),
             "" | "command" | "start_docker" => {
                 return self
                     .shell(line.context("Missing step command")?, s)

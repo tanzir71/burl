@@ -1,0 +1,12 @@
+# Read-only Git checks for guided repository changes.
+root = "git rev-parse --show-toplevel"
+directory = "git rev-parse --absolute-git-dir"
+branch = "git symbolic-ref HEAD"
+head = "git rev-parse --verify HEAD"
+index = "git ls-files --stage -z"
+staged = "git diff --cached --name-status"
+status = "git status --porcelain=v1 --no-renames --untracked-files=all -z"
+undo_status = "git status --porcelain=v1 --ignored=matching --untracked-files=all -z"
+parents = "git rev-parse HEAD^1 HEAD^2"
+remotes = "git remote"
+published = "git branch --remotes --contains HEAD"

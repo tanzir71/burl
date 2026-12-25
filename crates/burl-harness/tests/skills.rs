@@ -2,6 +2,8 @@
 #[cfg(windows)]
 #[path = "checks/live.rs"]
 mod live;
+#[path = "checks/merge.rs"]
+mod merge;
 #[cfg(windows)]
 #[path = "checks/windows.rs"]
 mod windows;
@@ -16,6 +18,33 @@ use std::{
 };
 
 fn drive(req: Request, mut answer: impl FnMut(&Question) -> bool, undo: bool) -> Sheet {
+    respond(
+        req,
+        |q| {
+            if !answer(q) {
+                Command::No
+            } else if q.preview {
+                Command::Run
+            } else if !q.choices.is_empty() {
+                Command::Pick(
+                    q.choices
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, v)| v.checked)
+                        .map(|(i, _)| i)
+                        .collect(),
+                )
+            } else if q.risk.level == Level::H {
+                Command::ConfirmHard
+            } else {
+                Command::Approve
+            }
+        },
+        undo,
+    )
+}
+
+fn respond(req: Request, mut answer: impl FnMut(&Question) -> Command, undo: bool) -> Sheet {
     let (send, events) = start(req);
     let mut undoing = false;
     let start = Instant::now();
@@ -39,24 +68,7 @@ fn drive(req: Request, mut answer: impl FnMut(&Question) -> bool, undo: bool) ->
                 return *sheet;
             }
         } else if let Some(q) = &sheet.question {
-            let choice = if !answer(q) {
-                Command::No
-            } else if q.preview {
-                Command::Run
-            } else if !q.choices.is_empty() {
-                Command::Pick(
-                    q.choices
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, v)| v.checked)
-                        .map(|(i, _)| i)
-                        .collect(),
-                )
-            } else if q.risk.level == Level::H {
-                Command::ConfirmHard
-            } else {
-                Command::Approve
-            };
+            let choice = answer(q);
             send.try_send(choice).unwrap();
         }
     }

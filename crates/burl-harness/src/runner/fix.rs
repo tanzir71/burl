@@ -7,7 +7,7 @@ use std::sync::mpsc;
 use suite::{Report, Suite};
 
 mod patch;
-mod suite;
+pub(super) mod suite;
 
 struct Fix<'a> {
     #[cfg(feature = "field-check")]

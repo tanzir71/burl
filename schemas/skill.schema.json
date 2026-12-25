@@ -4,6 +4,7 @@
   "type": "object",
   "properties": {
     "guard": { "type": "string" },
+    "source_only": { "type": "boolean" },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "version": { "type": "integer", "minimum": 1 },
     "title": { "type": "string", "maxLength": 40 },
