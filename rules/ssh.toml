@@ -12,3 +12,21 @@ rollback = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=ye
 restart = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o ControlPath=none {server.target} systemctl --user restart {server.service}"
 new_dir = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o ControlPath=none {server.target} test -d {server.next}"
 old_dir = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o ControlPath=none {server.target} test -d {previous}"
+
+[rotation]
+old_agent = "ssh-add -T old.pub"
+new_agent = "ssh-add -T new.pub"
+old = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o ControlPath=none -F none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -o UpdateHostKeys=no -i old.pub {key.target} true"
+new = "ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o ControlPath=none -F none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -o UpdateHostKeys=no -i new.pub {key.target} true"
+transfer = "sftp -b - -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ClearAllForwardings=yes -o ControlPath=none -F none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -o UpdateHostKeys=no -o ServerAliveInterval=10 -i old.pub {key.target}"
+
+# SFTP protocol operations. No remote shell input.
+[transfer]
+read = "get .ssh/authorized_keys observed"
+save = "put original .ssh/authorized_keys.{key.tag}"
+secure_copy = "chmod 600 .ssh/authorized_keys.{key.tag}"
+check_copy = "get .ssh/authorized_keys.{key.tag} saved"
+upload = "put proposed .ssh/staged.{key.tag}"
+secure_stage = "chmod 600 .ssh/staged.{key.tag}"
+install = "rename .ssh/staged.{key.tag} .ssh/authorized_keys"
+ack = "lmkdir {marker}"

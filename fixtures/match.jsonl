@@ -123,3 +123,13 @@
 {"say":"deploy to the ssh server","expect":{"skill":"deploy-server","slots":{}}}
 {"say":"deploy to my server with rollback","expect":{"skill":"deploy-server","slots":{}}}
 {"say":"deploy my app over ssh","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"replace my server key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"rotate my ssh key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"change the ssh key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"rotate the server ssh key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"replace an ssh key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"rotate my server key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"replace my ssh login key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"rotate the ssh key for my server","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"replace the ssh key on the server","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"change my server ssh key","expect":{"skill":"rotate-ssh-key","slots":{}}}

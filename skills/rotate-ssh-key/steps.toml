@@ -1,0 +1,75 @@
+id = "rotate-ssh-key"
+version = 1
+title = "Rotate an SSH key"
+group = "chain"
+source_only = true
+phrases = [
+  "(replace|rotate|change) [my|the|an] (server key|ssh key|server ssh key|ssh login key)",
+  "(rotate|replace) [my|the] ssh key (on|for) [my|the] server",
+]
+
+[[steps]]
+id = "setup"
+title = "Choose the host, old key and fresh name"
+do = "rotate"
+risk = "R"
+save = "key"
+
+[[steps]]
+id = "generate"
+title = "Generate a new key in an OpenSSH tab"
+do = "rotate"
+both = "ssh-keygen -t ed25519 -f {key.file} -C burl"
+risk = "C"
+ask = "Create {key.file} in your .ssh folder? Enter the passphrase only at the ssh-keygen prompt in the new tab."
+
+[[steps]]
+id = "load"
+title = "Load the new key in the SSH agent"
+do = "rotate"
+both = "ssh-add {key.file}"
+risk = "C"
+ask = "After key generation finishes, open ssh-add in another tab? Enter your passphrase there."
+
+[[steps]]
+id = "append"
+title = "Back up the server keys and test both logins"
+do = "rotate"
+risk = "H"
+flags = ["N"]
+ask = "After ssh-add finishes, back up authorized_keys on {key.target} and add the new public key? Keep the current key and restore the backup if testing fails."
+save = "verified"
+
+[[steps]]
+id = "retire"
+title = "Remove the old entry and update SSH config"
+do = "rotate"
+risk = "H"
+flags = ["N"]
+ask = "Both logins work. Retire {key.old} on {key.target} with the recovery session open? Test both again, update your config, and restore the backup on failure."
+optional = true
+save = "rotated"
+
+[[done]]
+if = "rotated is set"
+check = "last_step_ok"
+text = "{key.target} accepted {key.name} and refused {key.old}. SSH config updated."
+
+[[done]]
+if = "verified is set"
+check = "last_step_ok"
+text = "Both keys work on {key.target}. The old key and local SSH config were kept."
+
+[[undo]]
+if = "verified is set"
+text = "Restore the original authorized keys and local configuration"
+do = "rotate"
+risk = "H"
+flags = ["N"]
+ask = "Restore the original keys on {key.target} and revert any config change? Leave both local key files in place."
+
+[tested]
+windows = "2026-12-25"
+linux = ""
+macos = ""
+note = "Local OpenSSH SFTP subsystem, disposable key agent and scripted login results. Live rotation is untested. Windows 0.2.0 predates this skill."

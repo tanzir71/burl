@@ -32,6 +32,7 @@ mod merge;
 mod project;
 mod release;
 mod restore;
+mod rotate;
 
 /// A line typed directly belongs to the shell. Only a protected target
 /// requires the extra typed acknowledgment. Harness steps never use it.
@@ -388,6 +389,7 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         directory: req.directory,
         model: req.model,
         merge: None,
+        rotation: None,
         offered: req.offered,
         observer: req.library.filter(|_| req.learning),
         substituted: None,
@@ -491,6 +493,7 @@ struct Worker {
     directory: Option<std::sync::Arc<crate::learning::Directory>>,
     model: Option<crate::models::Model>,
     merge: Option<merge::Review>,
+    rotation: Option<Box<rotate::Rotation>>,
     offered: Vec<String>,
     observer: Option<crate::learning::Library>,
     substituted: Option<(String, String)>,
@@ -774,7 +777,7 @@ impl Worker {
                 },
                 hidden: step["hidden"] == true,
                 asks: self.sheet.personal
-                    || step["id"] == "setup" && step["do"] == "deploy"
+                    || step["id"] == "setup" && matches!(string(step, "do"), "deploy" | "rotate")
                     || step["id"] == "review" && step["do"] == "merge"
                     || step["id"] == "compare" && step["do"] == "fork"
                     || step["id"] == "version" && step["do"] == "release"
@@ -923,7 +926,8 @@ impl Worker {
                 return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
             }
             "bisect" if s["command"].is_string() => return self.bisect_command(s).map(Some),
-            "merge" | "fork" | "release" | "bisect" | "deploy" if s["both"].is_string() => {}
+            "merge" | "fork" | "release" | "bisect" | "deploy" | "rotate"
+                if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
                     "enable_pages"

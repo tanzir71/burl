@@ -278,6 +278,33 @@
     "url": "skills/deploy-server/"
   },
   {
+    "id": "rotate-ssh-key",
+    "title": "Rotate an SSH key",
+    "group": "chain",
+    "version": 1,
+    "steps": 5,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Local OpenSSH SFTP subsystem, disposable key agent and scripted login results. Live rotation is untested. Windows 0.2.0 predates this skill.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "replace my server key",
+      "rotate my ssh key",
+      "change the ssh key",
+      "rotate the server ssh key",
+      "replace an ssh key",
+      "rotate my server key",
+      "replace my ssh login key",
+      "rotate the ssh key for my server",
+      "replace the ssh key on the server",
+      "change my server ssh key"
+    ],
+    "url": "skills/rotate-ssh-key/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

@@ -199,7 +199,12 @@ All 107 default workspace checks, strict Clippy, 399 reference cases, the port r
 Nine Windows scenarios used real npm and loopback HTTP with simulated SSH and SCP. They covered refusal, disk space, changed targets, undo, service failure, cancellation and the full health timeout. A separate GNU mv test swapped and restored real symlinks. Live SSH remains untested.
 All 421 reference cases, 24 core tests, 15 runner tests, strict workspace Clippy and 48 site pages passed. Use one deployer at a time. A lost connection can prevent rollback. Windows 0.2.0 predates this skill.
 
-- [ ] Rotate an SSH key (10)
+- [x] Rotate an SSH key (10)
+
+**2026-12-25** — The [source skill](skills/rotate-ssh-key/SKILL.md) uses interactive OpenSSH tabs for key generation and agent loading. It verifies a backup, holds an SFTP session for recovery, tests each identity separately and requires a public-key rejection before updating local config.
+Windows tests used a local OpenSSH SFTP subsystem with scripted login results for replacement, keeping both keys, failed access, disconnection and concurrent edits. Undo restored the original files. A separate, isolated agent verified two disposable Ed25519 keys. Live rotation and interactive passphrase entry remain untested.
+All 438 reference cases, 24 core tests, 19 runner tests, strict Clippy and 49 site pages passed. This supports direct port 22 hosts, an unrestricted old key and simple SSH config. Windows 0.2.0 predates this skill.
+
 - [ ] Back up and migrate a PostgreSQL database (11)
 - [ ] Debug a crashing container (14)
 - [ ] Tab groups

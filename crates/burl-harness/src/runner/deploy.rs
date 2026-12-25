@@ -152,9 +152,10 @@ impl Bundle {
     }
 }
 
-static RULES: LazyLock<BTreeMap<String, BTreeMap<String, String>>> = LazyLock::new(|| {
-    toml::from_str(include_str!("../../../../rules/ssh.toml")).expect("SSH commands")
-});
+pub(super) static RULES: LazyLock<BTreeMap<String, BTreeMap<String, String>>> =
+    LazyLock::new(|| {
+        toml::from_str(include_str!("../../../../rules/ssh.toml")).expect("SSH commands")
+    });
 
 impl Worker {
     pub(super) fn remote_command(&self, section: &str, key: &str) -> Result<String> {
