@@ -1,5 +1,6 @@
 //! Sync only the checked-out branch. Bind approvals to a single destination
 //! and immutable commit IDs. A declined push always leaves the update local.
+use super::git::{idle, oid};
 use super::*;
 use project::github_repo;
 
@@ -35,34 +36,6 @@ fn counts(output: &str) -> Result<(usize, usize)> {
         .parse()?;
     ensure!(parts.next().is_none(), "Unexpected commit counts");
     Ok((ahead, behind))
-}
-
-fn oid(value: String) -> Result<String> {
-    ensure!(
-        matches!(value.len(), 40 | 64) && value.bytes().all(|b| b.is_ascii_hexdigit()),
-        "Expected a single commit"
-    );
-    Ok(value)
-}
-
-fn idle(dir: &Path) -> Result<()> {
-    ensure!(
-        dir.is_dir()
-            && ![
-                "MERGE_HEAD",
-                "REVERT_HEAD",
-                "CHERRY_PICK_HEAD",
-                "BISECT_START",
-                "rebase-apply",
-                "rebase-merge",
-                "sequencer",
-                "index.lock"
-            ]
-            .iter()
-            .any(|s| dir.join(s).exists()),
-        "Finish the current Git operation before syncing"
-    );
-    Ok(())
 }
 
 impl Worker {

@@ -147,3 +147,13 @@
 {"run":"git fetch --no-recurse-submodules --no-tags upstream refs/heads/main:refs/remotes/upstream/main","expect":"R","add":"N"}
 {"run":"gh repo view example/fork --json parent","expect":"R","add":"N"}
 {"run":"git push --no-follow-tags --recurse-submodules=no origin abc123:refs/heads/main","expect":"C","add":"N"}
+{"run":"git describe --tags --abbrev=0","expect":"R"}
+{"run":"git tag -a v1.2.4 -m v1.2.4 abc123","expect":"C"}
+{"run":"git tag -d v1.2.4","expect":"C"}
+{"run":"git cat-file -t refs/tags/v1.2.4","expect":"R"}
+{"run":"npm version 1.2.4 --git-tag-version --tag-version-prefix=v --ignore-scripts","expect":"C"}
+{"run":"git push --atomic --no-follow-tags --recurse-submodules=no origin abc:refs/heads/main def:refs/tags/v1.2.4","expect":"C","add":"N"}
+{"run":"gh release create v1.2.4 --verify-tag --generate-notes --draft","expect":"C","add":"N"}
+{"run":"gh release edit v1.2.4 --draft=false","expect":"C","add":"N"}
+{"run":"gh release delete v1.2.4 --cleanup-tag --yes","expect":"H","add":"N"}
+{"run":"npm publish --ignore-scripts --registry https://registry.npmjs.org/","expect":"H","add":"N"}

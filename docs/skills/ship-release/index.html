@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Ship a release · Burl</title>
+  <link rel="icon" href="../../assets/app-icon.svg">
+  <link rel="stylesheet" href="../../assets/tokens.css">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body class="site-body">
+<header><div class="wrap">
+  <a class="brand site-title" href="../../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="21.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="29.5" r="16.2" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="35" r="10.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="40.5" r="6.5" fill="currentColor"/>
+</svg> Burl</a>
+  <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span></button>
+  <nav id="links" aria-label="Main">
+    <a href="../../skills/">Skills</a>
+    <a href="../../docs/">Docs</a>
+    <a href="../../changelog/">Changelog</a>
+    <a href="https://github.com/tanzir71/burl"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Source</a>
+    <a class="button primary" href="../../#get">Download</a>
+  </nav>
+</div></header>
+<main><div class="skills"><aside><label><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input type="search" placeholder="Find a skill" aria-label="Find a skill"></label><nav aria-label="Skills"><h2>Chains</h2><a href="../../skills/free-port/" data-skill>Free a port and restart</a><a href="../../skills/undo-last-commit/" data-skill>Undo the last commit</a><a href="../../skills/set-up-repo/" data-skill>Set up a cloned repo</a><a href="../../skills/batch-convert/" data-skill>Batch convert media</a><a href="../../skills/tidy-branches/" data-skill>Tidy merged branches</a><a href="../../skills/publish-pages/" data-skill>Publish to GitHub Pages</a><a href="../../skills/clean-disk/" data-skill>Clean up disk space</a><a href="../../skills/resolve-merge/" data-skill>Resolve a merge conflict</a><a href="../../skills/sync-fork/" data-skill>Sync a fork</a><a href="../../skills/ship-release/" aria-current="page" data-skill>Ship a release</a><h2>Files</h2><a href="../../skills/find-file/" data-skill>Find a file by name</a><a href="../../skills/big-folders/" data-skill>Biggest folders here</a><h2>Search</h2><a href="../../skills/find-text/" data-skill>Find text in files</a><h2>Git</h2><a href="../../skills/what-changed/" data-skill>What changed</a><a href="../../skills/unstage/" data-skill>Unstage a file</a><a href="../../skills/discard-edits/" data-skill>Set aside edits to a file</a><a href="../../skills/switch-branch/" data-skill>Switch to a branch</a><a href="../../skills/new-branch/" data-skill>Make a branch</a><a href="../../skills/cancel-merge/" data-skill>Cancel a merge</a><h2>Processes</h2><a href="../../skills/port-owner/" data-skill>What is on this port</a><a href="../../skills/top-memory/" data-skill>What is using the most memory</a><a href="../../skills/top-cpu/" data-skill>What is using the CPU</a><h2>Network</h2><a href="../../skills/is-it-up/" data-skill>Is this address up</a><h2>Packages</h2><a href="../../skills/install-packages/" data-skill>Install this project's packages</a><h2>Containers</h2><a href="../../skills/containers/" data-skill>List containers</a><h2>Logs</h2><a href="../../skills/follow-log/" data-skill>Follow a log</a><a href="../../skills/log-errors/" data-skill>Last errors in a log</a><h2>Media</h2><a href="../../skills/video-mp4/" data-skill>Make a web-ready MP4</a><a href="../../skills/video-gif/" data-skill>Turn a video into a GIF</a><a href="../../skills/resize-image/" data-skill>Resize an image</a><h2>Archives</h2><a href="../../skills/zip-folder/" data-skill>Zip a folder</a><a href="../../skills/unpack/" data-skill>Unpack an archive</a><h2>System</h2><a href="../../skills/free-space/" data-skill>Free disk space</a><a href="../../skills/which-version/" data-skill>Which version, and from where</a></nav><p hidden>No matching skills</p><a href="../../docs/skills/">The skill file</a></aside><section class="detail" data-shell="sh">
+<h1 class="site-headline">Ship a release</h1><p class="site-lead">Test a project, prepare a version tag and review a GitHub release before publishing.</p>
+<div class="actions"><a class="button primary" href="https://github.com/tanzir71/burl/blob/main/skills/ship-release/steps.toml">View source</a>
+<button class="button" data-copy data-target="source"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg> Copy skill file</button></div>
+<pre id="source" hidden>id = &quot;ship-release&quot;
+version = 1
+title = &quot;Ship a release&quot;
+group = &quot;chain&quot;
+source_only = true
+phrases = [
+  &quot;(release|ship|publish) [a|the|my] [new|next] version&quot;,
+  &quot;(ship|publish|prepare|make|create) [a|the|my] [new|next] [github] release&quot;,
+]
+
+[[steps]]
+id = &quot;inspect&quot;
+title = &quot;Check this project and the GitHub destination&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+both = &quot;git status --porcelain=v1 --untracked-files=all&quot;
+save = &quot;project&quot;
+
+[[steps]]
+id = &quot;auth&quot;
+title = &quot;Check GitHub sign-in&quot;
+risk = &quot;R&quot;
+flags = [&quot;N&quot;]
+both = &quot;gh auth status --hostname github.com&quot;
+ask = &quot;Check your GitHub sign-in before preparing a release?&quot;
+
+[[steps]]
+id = &quot;default&quot;
+title = &quot;Match the default branch and remote commit&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+flags = [&quot;N&quot;]
+both = &quot;git ls-remote --symref origin HEAD&quot;
+ask = &quot;Check the default branch of {project.slug}?&quot;
+
+[[steps]]
+id = &quot;last&quot;
+title = &quot;Find the last version tag&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+both = &quot;git describe --tags --abbrev=0&quot;
+save = &quot;last&quot;
+
+[[steps]]
+id = &quot;version&quot;
+title = &quot;Review the changes and choose a version&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+let = { range = &quot;{last}..HEAD&quot; }
+both = &quot;git log --oneline {range}&quot;
+save = &quot;next&quot;
+
+[[steps]]
+id = &quot;rust_tests&quot;
+title = &quot;Test the Rust project&quot;
+if = &quot;project.kind = rust&quot;
+do = &quot;release&quot;
+risk = &quot;C&quot;
+flags = [&quot;N&quot;]
+both = &quot;cargo test --locked&quot;
+ask = &quot;Run project tests? Cargo may download locked dependencies.&quot;
+timeout_s = 600
+
+[[steps]]
+id = &quot;rust_build&quot;
+title = &quot;Build the Rust release&quot;
+if = &quot;project.kind = rust&quot;
+do = &quot;release&quot;
+risk = &quot;C&quot;
+flags = [&quot;N&quot;]
+both = &quot;cargo build --release --locked&quot;
+ask = &quot;Run the release build with locked dependencies?&quot;
+timeout_s = 600
+
+[[steps]]
+id = &quot;node_tests&quot;
+title = &quot;Run the package tests&quot;
+if = &quot;project.kind = node&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+flags = [&quot;N&quot;]
+both = &quot;npm test&quot;
+ask = &quot;Run the project's test scripts? They can change files and use the network.&quot;
+timeout_s = 600
+
+[[steps]]
+id = &quot;node_build&quot;
+title = &quot;Build the package&quot;
+if = &quot;project.kind = node&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+flags = [&quot;N&quot;]
+both = &quot;npm run build&quot;
+ask = &quot;Run the project's build scripts? They can change files and use the network.&quot;
+timeout_s = 600
+
+[[steps]]
+id = &quot;node_tag&quot;
+title = &quot;Commit the npm version and tag it locally&quot;
+if = &quot;project.kind = node&quot;
+do = &quot;release&quot;
+risk = &quot;C&quot;
+both = &quot;npm version {next.version} --git-tag-version --tag-version-prefix=v --ignore-scripts&quot;
+ask = &quot;Commit the package version and create {next.tag} locally?&quot;
+
+[[steps]]
+id = &quot;rust_tag&quot;
+title = &quot;Tag the tested Rust commit locally&quot;
+if = &quot;project.kind = rust&quot;
+do = &quot;release&quot;
+risk = &quot;C&quot;
+both = &quot;git tag -a {next.tag} -m {next.tag} {project.base}&quot;
+ask = &quot;Tag this commit {next.tag}? Cargo manifests stay unchanged.&quot;
+
+[[steps]]
+id = &quot;record&quot;
+title = &quot;Verify the local tag and release commit&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+both = &quot;git rev-parse --verify refs/tags/{next.tag}&quot;
+save = &quot;release&quot;
+
+[[steps]]
+id = &quot;push&quot;
+title = &quot;Push only this branch and version tag&quot;
+do = &quot;release&quot;
+risk = &quot;C&quot;
+flags = [&quot;N&quot;]
+let = { branch = &quot;{release.head}:refs/heads/{project.branch}&quot;, tag = &quot;{release.oid}:refs/tags/{next.tag}&quot; }
+both = &quot;git push --atomic --no-follow-tags --recurse-submodules=no origin {branch} {tag}&quot;
+ask = &quot;Push {project.branch} and {next.tag} to {project.slug}? Decline to keep the release local.&quot;
+optional = true
+save = &quot;pushed&quot;
+
+[[steps]]
+id = &quot;remote&quot;
+title = &quot;Verify the exact remote tag&quot;
+if = &quot;pushed is set&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+flags = [&quot;N&quot;]
+both = &quot;git ls-remote --tags origin refs/tags/{next.tag}&quot;
+ask = &quot;Verify the tag on {project.slug}?&quot;
+
+[[steps]]
+id = &quot;draft&quot;
+title = &quot;Create a draft with generated notes&quot;
+if = &quot;pushed is set&quot;
+do = &quot;release&quot;
+risk = &quot;C&quot;
+flags = [&quot;N&quot;]
+both = &quot;gh release create {next.tag} --repo {project.host} --verify-tag --generate-notes --draft&quot;
+ask = &quot;Create a draft for {project.slug} on GitHub?&quot;
+
+[[steps]]
+id = &quot;notes&quot;
+title = &quot;Read the generated notes&quot;
+if = &quot;pushed is set&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+flags = [&quot;N&quot;]
+both = &quot;gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets&quot;
+ask = &quot;Read the draft notes from {project.slug}?&quot;
+save = &quot;draft&quot;
+
+[[steps]]
+id = &quot;publish&quot;
+title = &quot;Review the notes before publishing&quot;
+if = &quot;pushed is set&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+flags = [&quot;N&quot;]
+both = &quot;gh release edit {next.tag} --repo {project.host} --draft=false&quot;
+ask = &quot;Recheck the draft and publish {next.tag} on {project.slug}? Decline to keep it as a draft.&quot;
+target = &quot;{draft.preview}&quot;
+optional = true
+save = &quot;published&quot;
+
+[[steps]]
+id = &quot;view&quot;
+title = &quot;Check the release on GitHub&quot;
+if = &quot;pushed is set&quot;
+do = &quot;release&quot;
+risk = &quot;R&quot;
+flags = [&quot;N&quot;]
+both = &quot;gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets&quot;
+ask = &quot;Verify the release state on {project.slug}?&quot;
+save = &quot;verified&quot;
+
+[[steps]]
+id = &quot;pack&quot;
+title = &quot;Preview the npm package files&quot;
+if = &quot;published is set and project.npm is set&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+both = &quot;npm pack --pack-destination {project.folder} --json --ignore-scripts --offline&quot;
+ask = &quot;Build a temporary archive and review its files? Decline to skip npm.&quot;
+optional = true
+save = &quot;package&quot;
+
+[[steps]]
+id = &quot;npm&quot;
+title = &quot;Offer to publish the reviewed package&quot;
+if = &quot;package is set&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+flags = [&quot;N&quot;]
+both = &quot;npm publish {package.archive} --ignore-scripts --registry https://registry.npmjs.org/&quot;
+target = &quot;{package.preview}&quot;
+ask = &quot;Publish {project.name} {next.version} to npm? This version number cannot be reused.&quot;
+optional = true
+save = &quot;npm&quot;
+
+[[done]]
+if = &quot;pushed is empty&quot;
+text = &quot;Prepared {next.tag} locally. Nothing pushed.&quot;
+check = &quot;last_step_ok&quot;
+
+[[done]]
+if = &quot;published is empty&quot;
+text = &quot;Verified the remote tag and GitHub draft for {next.tag}&quot;
+check = &quot;last_step_ok&quot;
+
+[[done]]
+if = &quot;npm is set&quot;
+text = &quot;Published {next.tag} on GitHub and npm&quot;
+check = &quot;last_step_ok&quot;
+
+[[done]]
+text = &quot;Verified the GitHub release and tag for {next.tag}&quot;
+check = &quot;last_step_ok&quot;
+
+[[undo]]
+if = &quot;pushed is empty&quot;
+text = &quot;Remove the local release tag and undo any version commit&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+both = &quot;git tag -d {next.tag}&quot;
+ask = &quot;Delete local tag {next.tag}? Reversing a version commit needs a separate confirmation.&quot;
+
+[undo.then]
+if = &quot;project.kind = node&quot;
+text = &quot;Undo the npm version commit&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+both = &quot;git reset --keep {project.base}&quot;
+ask = &quot;The local tag was removed. Return this branch to {project.base}?&quot;
+
+[[undo]]
+if = &quot;verified.mutable is set and npm is empty&quot;
+text = &quot;Delete this GitHub release and its remote tag&quot;
+do = &quot;release&quot;
+risk = &quot;H&quot;
+flags = [&quot;N&quot;]
+both = &quot;gh release delete {next.tag} --repo {project.host} --cleanup-tag --yes&quot;
+ask = &quot;Recheck and delete {next.tag} and its tag from {project.slug}? Published npm versions and branch history stay unchanged.&quot;
+
+[tested]
+linux = &quot;&quot;
+macos = &quot;&quot;
+windows = &quot;2026-12-25&quot;
+note = &quot;Windows 0.2.0 predates this skill. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo.&quot;
+</pre>
+<h2>Say any of these</h2><div class="examples"><code>release a new version</code><code>release the next version</code></div>
+<div class="switch"><h2>What it runs</h2><div><button data-shell="sh" aria-pressed="true">bash and zsh</button><button data-shell="pwsh" aria-pressed="false">PowerShell</button></div></div>
+<p class="muted">20 steps · Source build only · Templates only. Replace the values in braces before use.</p>
+<ol><li><div class="step-title"><strong>Check this project and the GitHub destination</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git status --porcelain=v1 --untracked-files=all</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git status --porcelain=v1 --untracked-files=all</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check GitHub sign-in</strong><span class="">Reads only</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>gh auth status --hostname github.com</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>gh auth status --hostname github.com</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Match the default branch and remote commit</strong><span class="">Reads only</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git ls-remote --symref origin HEAD</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git ls-remote --symref origin HEAD</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Find the last version tag</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git describe --tags --abbrev=0</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git describe --tags --abbrev=0</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Review the changes and choose a version</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git log --oneline {range}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git log --oneline {range}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Test the Rust project</strong><span class="warn">Changes state</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If project.kind = rust</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>cargo test --locked</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>cargo test --locked</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Build the Rust release</strong><span class="warn">Changes state</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If project.kind = rust</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>cargo build --release --locked</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>cargo build --release --locked</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Run the package tests</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If project.kind = node</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>npm test</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>npm test</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Build the package</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If project.kind = node</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>npm run build</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>npm run build</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Commit the npm version and tag it locally</strong><span class="warn">Changes state</span><span>Asks you</span></div><small>If project.kind = node</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>npm version {next.version} --git-tag-version --tag-version-prefix=v --ignore-scripts</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>npm version {next.version} --git-tag-version --tag-version-prefix=v --ignore-scripts</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Tag the tested Rust commit locally</strong><span class="warn">Changes state</span><span>Asks you</span></div><small>If project.kind = rust</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git tag -a {next.tag} -m {next.tag} {project.base}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git tag -a {next.tag} -m {next.tag} {project.base}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Verify the local tag and release commit</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git rev-parse --verify refs/tags/{next.tag}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git rev-parse --verify refs/tags/{next.tag}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Push only this branch and version tag</strong><span class="warn">Changes state</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git push --atomic --no-follow-tags --recurse-submodules=no origin {branch} {tag}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git push --atomic --no-follow-tags --recurse-submodules=no origin {branch} {tag}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Verify the exact remote tag</strong><span class="">Reads only</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If pushed is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git ls-remote --tags origin refs/tags/{next.tag}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git ls-remote --tags origin refs/tags/{next.tag}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Create a draft with generated notes</strong><span class="warn">Changes state</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If pushed is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>gh release create {next.tag} --repo {project.host} --verify-tag --generate-notes --draft</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>gh release create {next.tag} --repo {project.host} --verify-tag --generate-notes --draft</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Read the generated notes</strong><span class="">Reads only</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If pushed is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Review the notes before publishing</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If pushed is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>gh release edit {next.tag} --repo {project.host} --draft=false</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>gh release edit {next.tag} --repo {project.host} --draft=false</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check the release on GitHub</strong><span class="">Reads only</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If pushed is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Preview the npm package files</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><small>If published is set and project.npm is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>npm pack --pack-destination {project.folder} --json --ignore-scripts --offline</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>npm pack --pack-destination {project.folder} --json --ignore-scripts --offline</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Offer to publish the reviewed package</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If package is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>npm publish {package.archive} --ignore-scripts --registry https://registry.npmjs.org/</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>npm publish {package.archive} --ignore-scripts --registry https://registry.npmjs.org/</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li></ol>
+</section><dl><dt>Finished when</dt><dd>Prepared {next.tag} locally. Nothing pushed.<br>Verified the remote tag and GitHub draft for {next.tag}<br>Published {next.tag} on GitHub and npm<br>Verified the GitHub release and tag for {next.tag}</dd><dt>Way back</dt><dd>Remove the local release tag and undo any version commit<br>Delete this GitHub release and its remote tag</dd><dt>Tested on</dt><dd>Windows, 2026-12-25</dd><dt>Not tested yet</dt><dd>Linux, macOS</dd><dt>Test notes</dt><dd>Windows 0.2.0 predates this skill. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/ship-release/steps.toml">skills/ship-release/steps.toml</a></dd></dl></div></main>
+<footer><div class="wrap">
+  <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
+  <section><strong>About the installers</strong><p>Not signed yet, so Windows will ask once. See the <a href="../../docs/signing/">Code signing policy</a> for checksums and source.</p></section>
+  <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
+  <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
+  <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>
+</div></footer>
+<div id="notice" role="status"></div>
+</body>
+</html>

@@ -318,6 +318,7 @@ impl Worker {
         match string(s, "do") {
             "merge" => return self.merge_step(s, line, item),
             "fork" => return self.fork_step(s, line.context("Missing Git command")?),
+            "release" => return self.release_step(s, line.context("Missing release command")?),
             "" | "command" | "start_docker" => {
                 return self
                     .shell(line.context("Missing step command")?, s)

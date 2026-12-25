@@ -83,6 +83,7 @@
     "undo": {
       "type": "object",
       "properties": {
+        "then": { "$ref": "#/$defs/undo" },
         "if": { "$ref": "#/$defs/condition" }, "text": { "type": "string" }, "risk": { "$ref": "#/$defs/risk" },
         "flags": { "$ref": "#/$defs/flags" }, "ask": { "type": "string" }, "each": { "type": "string" },
         "let": { "type": "object" }, "both": { "type": "string" }, "sh": { "type": "string" }, "pwsh": { "type": "string" },

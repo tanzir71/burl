@@ -197,6 +197,33 @@
     "url": "skills/sync-fork/"
   },
   {
+    "id": "ship-release",
+    "title": "Ship a release",
+    "group": "chain",
+    "version": 1,
+    "steps": 20,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Windows 0.2.0 predates this skill. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "release a new version",
+      "release the next version",
+      "publish a new version",
+      "ship a release",
+      "prepare a github release",
+      "make a new release",
+      "create a release",
+      "publish the next github release",
+      "ship my next version",
+      "ship a new github release"
+    ],
+    "url": "skills/ship-release/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

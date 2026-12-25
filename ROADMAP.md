@@ -181,7 +181,12 @@ Workspace tests, strict Clippy, 351 reference cases and the 45-page site passed.
 Local Qwen repaired temporary Cargo, Node and Python unittest projects from the plain request. Each passed both tests and undo restored the original. Scripted checks covered approval, rollback, repeated failures and an already passing suite without a model.
 All 361 reference cases, the core tests, model and picker checks, strict Clippy and four native previews passed. Repairs remain limited to one tracked function. No live OpenRouter credits were used.
 
-- [ ] Ship a release (5)
+- [x] Ship a release (5)
+
+**2026-12-25** — The [source skill](skills/ship-release/SKILL.md) checks the GitHub default branch, tests and builds, pushes only the approved branch and tag, shows the draft and verifies publication. Eligible npm packages have a separate file preview and irreversible publish confirmation.
+Seven Windows cases used disposable Git remotes, real Cargo and npm builds and simulated GitHub and npm publication. They covered failed builds, a moved tag, changed notes and archive, publication and undo. No public release or package was created in these tests.
+105 default workspace tests, strict Clippy, 381 reference cases and 46 site pages passed. This supports one locked Cargo project or a single npm package with test and build scripts. Live publishing with this skill is untested.
+
 - [ ] Find what broke it with Git bisect (8)
 - [ ] Deploy to a server over SSH with rollback (9)
 - [ ] Rotate an SSH key (10)

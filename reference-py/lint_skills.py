@@ -9,7 +9,7 @@ SLOT_TYPES = set(b.TYPES) | {"choice", "command", "version", "repo"}
 SAMPLE = {"port": 3000, "pids": 18244, "item": "old", "temp": "/tmp/burl-x/copy", "url": "https://example.com", "key": "/home/me/.ssh/k",
           "lease": "--force-with-lease=gh-pages:abc", "file": "./build.sh", "tool": "git", "width": 100}
 ACTIONS = """command new_tab stop list pick trash copy_new copy_tree check_links process_info project_info use_runtime free_space
-measure clear github_pages github_pages_wait start_docker find_program merge fork none""".split()
+measure clear github_pages github_pages_wait start_docker find_program merge fork release none""".split()
 CHECKS = "http command files_exist last_step_ok free_space_up".split()
 bad, lines = [], []
 gate = b.Gate()
@@ -74,6 +74,8 @@ for f in sorted((b.ROOT / "skills").glob("*/steps.toml")):
         check_step(f"{d['id']}/done{i}", {"risk": "R", "do": "none", **x}, known)
     for i, x in enumerate(d["undo"]):
         check_step(f"{d['id']}/undo{i}", {"risk": "C", **x}, known)
+        if "then" in x:
+            check_step(f"{d['id']}/undo{i}/then", x["then"], known)
 for c in b.load("skills/everyday.toml")["command"]:
     if c["id"] in ids:
         bad.append(f"{c['id']}: used twice")

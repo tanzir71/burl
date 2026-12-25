@@ -328,3 +328,13 @@
 {"say":"bring my fork up to date","expect":{"skill":"sync-fork","slots":{}}}
 {"say":"keep the fork up to date","expect":{"skill":"sync-fork","slots":{}}}
 {"say":"pull the latest changes into my fork","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"release a new version","expect":{"skill":"ship-release","slots":{}}}
+{"say":"release the next version","expect":{"skill":"ship-release","slots":{}}}
+{"say":"publish a new version","expect":{"skill":"ship-release","slots":{}}}
+{"say":"ship a release","expect":{"skill":"ship-release","slots":{}}}
+{"say":"prepare a github release","expect":{"skill":"ship-release","slots":{}}}
+{"say":"make a new release","expect":{"skill":"ship-release","slots":{}}}
+{"say":"create a release","expect":{"skill":"ship-release","slots":{}}}
+{"say":"publish the next github release","expect":{"skill":"ship-release","slots":{}}}
+{"say":"ship my next version","expect":{"skill":"ship-release","slots":{}}}
+{"say":"ship a new github release","expect":{"skill":"ship-release","slots":{}}}

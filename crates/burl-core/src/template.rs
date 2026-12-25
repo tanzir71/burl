@@ -65,7 +65,15 @@ pub fn validate(skill: &V) -> Result<()> {
     for s in steps
         .iter()
         .chain(skill["done"].as_array().into_iter().flatten())
-        .chain(skill["undo"].as_array().into_iter().flatten())
+        .chain(
+            skill["undo"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .flat_map(|step| {
+                    std::iter::once(step).chain(step.get("then").filter(|v| v.is_object()))
+                }),
+        )
     {
         if let Some(key) = s["save"].as_str() {
             names.insert(key);

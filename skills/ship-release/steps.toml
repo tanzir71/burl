@@ -1,0 +1,262 @@
+id = "ship-release"
+version = 1
+title = "Ship a release"
+group = "chain"
+source_only = true
+phrases = [
+  "(release|ship|publish) [a|the|my] [new|next] version",
+  "(ship|publish|prepare|make|create) [a|the|my] [new|next] [github] release",
+]
+
+[[steps]]
+id = "inspect"
+title = "Check this project and the GitHub destination"
+do = "release"
+risk = "R"
+both = "git status --porcelain=v1 --untracked-files=all"
+save = "project"
+
+[[steps]]
+id = "auth"
+title = "Check GitHub sign-in"
+risk = "R"
+flags = ["N"]
+both = "gh auth status --hostname github.com"
+ask = "Check your GitHub sign-in before preparing a release?"
+
+[[steps]]
+id = "default"
+title = "Match the default branch and remote commit"
+do = "release"
+risk = "R"
+flags = ["N"]
+both = "git ls-remote --symref origin HEAD"
+ask = "Check the default branch of {project.slug}?"
+
+[[steps]]
+id = "last"
+title = "Find the last version tag"
+do = "release"
+risk = "R"
+both = "git describe --tags --abbrev=0"
+save = "last"
+
+[[steps]]
+id = "version"
+title = "Review the changes and choose a version"
+do = "release"
+risk = "R"
+let = { range = "{last}..HEAD" }
+both = "git log --oneline {range}"
+save = "next"
+
+[[steps]]
+id = "rust_tests"
+title = "Test the Rust project"
+if = "project.kind = rust"
+do = "release"
+risk = "C"
+flags = ["N"]
+both = "cargo test --locked"
+ask = "Run project tests? Cargo may download locked dependencies."
+timeout_s = 600
+
+[[steps]]
+id = "rust_build"
+title = "Build the Rust release"
+if = "project.kind = rust"
+do = "release"
+risk = "C"
+flags = ["N"]
+both = "cargo build --release --locked"
+ask = "Run the release build with locked dependencies?"
+timeout_s = 600
+
+[[steps]]
+id = "node_tests"
+title = "Run the package tests"
+if = "project.kind = node"
+do = "release"
+risk = "H"
+flags = ["N"]
+both = "npm test"
+ask = "Run the project's test scripts? They can change files and use the network."
+timeout_s = 600
+
+[[steps]]
+id = "node_build"
+title = "Build the package"
+if = "project.kind = node"
+do = "release"
+risk = "H"
+flags = ["N"]
+both = "npm run build"
+ask = "Run the project's build scripts? They can change files and use the network."
+timeout_s = 600
+
+[[steps]]
+id = "node_tag"
+title = "Commit the npm version and tag it locally"
+if = "project.kind = node"
+do = "release"
+risk = "C"
+both = "npm version {next.version} --git-tag-version --tag-version-prefix=v --ignore-scripts"
+ask = "Commit the package version and create {next.tag} locally?"
+
+[[steps]]
+id = "rust_tag"
+title = "Tag the tested Rust commit locally"
+if = "project.kind = rust"
+do = "release"
+risk = "C"
+both = "git tag -a {next.tag} -m {next.tag} {project.base}"
+ask = "Tag this commit {next.tag}? Cargo manifests stay unchanged."
+
+[[steps]]
+id = "record"
+title = "Verify the local tag and release commit"
+do = "release"
+risk = "R"
+both = "git rev-parse --verify refs/tags/{next.tag}"
+save = "release"
+
+[[steps]]
+id = "push"
+title = "Push only this branch and version tag"
+do = "release"
+risk = "C"
+flags = ["N"]
+let = { branch = "{release.head}:refs/heads/{project.branch}", tag = "{release.oid}:refs/tags/{next.tag}" }
+both = "git push --atomic --no-follow-tags --recurse-submodules=no origin {branch} {tag}"
+ask = "Push {project.branch} and {next.tag} to {project.slug}? Decline to keep the release local."
+optional = true
+save = "pushed"
+
+[[steps]]
+id = "remote"
+title = "Verify the exact remote tag"
+if = "pushed is set"
+do = "release"
+risk = "R"
+flags = ["N"]
+both = "git ls-remote --tags origin refs/tags/{next.tag}"
+ask = "Verify the tag on {project.slug}?"
+
+[[steps]]
+id = "draft"
+title = "Create a draft with generated notes"
+if = "pushed is set"
+do = "release"
+risk = "C"
+flags = ["N"]
+both = "gh release create {next.tag} --repo {project.host} --verify-tag --generate-notes --draft"
+ask = "Create a draft for {project.slug} on GitHub?"
+
+[[steps]]
+id = "notes"
+title = "Read the generated notes"
+if = "pushed is set"
+do = "release"
+risk = "R"
+flags = ["N"]
+both = "gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets"
+ask = "Read the draft notes from {project.slug}?"
+save = "draft"
+
+[[steps]]
+id = "publish"
+title = "Review the notes before publishing"
+if = "pushed is set"
+do = "release"
+risk = "H"
+flags = ["N"]
+both = "gh release edit {next.tag} --repo {project.host} --draft=false"
+ask = "Recheck the draft and publish {next.tag} on {project.slug}? Decline to keep it as a draft."
+target = "{draft.preview}"
+optional = true
+save = "published"
+
+[[steps]]
+id = "view"
+title = "Check the release on GitHub"
+if = "pushed is set"
+do = "release"
+risk = "R"
+flags = ["N"]
+both = "gh release view {next.tag} --repo {project.host} --json id,name,tagName,body,isDraft,isImmutable,url,assets"
+ask = "Verify the release state on {project.slug}?"
+save = "verified"
+
+[[steps]]
+id = "pack"
+title = "Preview the npm package files"
+if = "published is set and project.npm is set"
+do = "release"
+risk = "H"
+both = "npm pack --pack-destination {project.folder} --json --ignore-scripts --offline"
+ask = "Build a temporary archive and review its files? Decline to skip npm."
+optional = true
+save = "package"
+
+[[steps]]
+id = "npm"
+title = "Offer to publish the reviewed package"
+if = "package is set"
+do = "release"
+risk = "H"
+flags = ["N"]
+both = "npm publish {package.archive} --ignore-scripts --registry https://registry.npmjs.org/"
+target = "{package.preview}"
+ask = "Publish {project.name} {next.version} to npm? This version number cannot be reused."
+optional = true
+save = "npm"
+
+[[done]]
+if = "pushed is empty"
+text = "Prepared {next.tag} locally. Nothing pushed."
+check = "last_step_ok"
+
+[[done]]
+if = "published is empty"
+text = "Verified the remote tag and GitHub draft for {next.tag}"
+check = "last_step_ok"
+
+[[done]]
+if = "npm is set"
+text = "Published {next.tag} on GitHub and npm"
+check = "last_step_ok"
+
+[[done]]
+text = "Verified the GitHub release and tag for {next.tag}"
+check = "last_step_ok"
+
+[[undo]]
+if = "pushed is empty"
+text = "Remove the local release tag and undo any version commit"
+do = "release"
+risk = "H"
+both = "git tag -d {next.tag}"
+ask = "Delete local tag {next.tag}? Reversing a version commit needs a separate confirmation."
+
+[undo.then]
+if = "project.kind = node"
+text = "Undo the npm version commit"
+do = "release"
+risk = "H"
+both = "git reset --keep {project.base}"
+ask = "The local tag was removed. Return this branch to {project.base}?"
+
+[[undo]]
+if = "verified.mutable is set and npm is empty"
+text = "Delete this GitHub release and its remote tag"
+do = "release"
+risk = "H"
+flags = ["N"]
+both = "gh release delete {next.tag} --repo {project.host} --cleanup-tag --yes"
+ask = "Recheck and delete {next.tag} and its tag from {project.slug}? Published npm versions and branch history stay unchanged."
+
+[tested]
+linux = ""
+macos = ""
+windows = "2026-12-25"
+note = "Windows 0.2.0 predates this skill. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo."

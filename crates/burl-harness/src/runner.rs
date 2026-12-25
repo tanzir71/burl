@@ -28,6 +28,7 @@ mod git;
 mod inference;
 mod merge;
 mod project;
+mod release;
 mod restore;
 
 /// A line typed directly belongs to the shell. Only a protected target
@@ -770,6 +771,7 @@ impl Worker {
                 asks: self.sheet.personal
                     || step["id"] == "review" && step["do"] == "merge"
                     || step["id"] == "compare" && step["do"] == "fork"
+                    || step["id"] == "version" && step["do"] == "release"
                     || step["do"] == "pick"
                     || !step["ask"].is_null()
                     || risk.level >= Level::H
@@ -858,7 +860,17 @@ impl Worker {
             .cloned()
     }
     fn undo(&mut self) -> Result<String> {
-        let mut s = self.undo_spec().context("No way back was saved")?;
+        let mut spec = self.undo_spec().context("No way back was saved")?;
+        let next = spec["then"].take();
+        self.undo_step(spec)?;
+        if next.is_object() && self.b.condition(string(&next, "if"))? {
+            self.undo_step(next)?;
+        }
+        #[cfg(feature = "field-check")]
+        self.trial.passed();
+        Ok("Put back".into())
+    }
+    fn undo_step(&mut self, mut s: V) -> Result<()> {
         if s["risk"].is_null() {
             s["risk"] = json!("C");
         }
@@ -880,9 +892,7 @@ impl Worker {
             self.sheet.rows[i].state == State::Passed,
             "Undo was skipped"
         );
-        #[cfg(feature = "field-check")]
-        self.trial.passed();
-        Ok("Put back".into())
+        Ok(())
     }
     fn risk(&self, line: &str) -> Risk {
         let cwd = self.cwd.to_string_lossy();
@@ -906,7 +916,7 @@ impl Worker {
             "merge" if s["id"] == "tests" => {
                 return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
             }
-            "merge" | "fork" if s["both"].is_string() => {}
+            "merge" | "fork" | "release" if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
                     "enable_pages"

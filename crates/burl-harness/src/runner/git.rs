@@ -33,3 +33,30 @@ impl Worker {
         Ok(())
     }
 }
+pub(super) fn oid(value: String) -> Result<String> {
+    ensure!(
+        matches!(value.len(), 40 | 64) && value.bytes().all(|b| b.is_ascii_hexdigit()),
+        "Expected a single commit"
+    );
+    Ok(value)
+}
+
+pub(super) fn idle(dir: &Path) -> Result<()> {
+    ensure!(
+        dir.is_dir()
+            && ![
+                "MERGE_HEAD",
+                "REVERT_HEAD",
+                "CHERRY_PICK_HEAD",
+                "BISECT_START",
+                "rebase-apply",
+                "rebase-merge",
+                "sequencer",
+                "index.lock"
+            ]
+            .iter()
+            .any(|s| dir.join(s).exists()),
+        "Finish the current Git operation before continuing"
+    );
+    Ok(())
+}

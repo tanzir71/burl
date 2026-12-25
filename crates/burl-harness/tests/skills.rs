@@ -7,6 +7,9 @@ mod live;
 #[path = "checks/merge.rs"]
 mod merge;
 #[cfg(windows)]
+#[path = "checks/release.rs"]
+mod release;
+#[cfg(windows)]
 #[path = "checks/windows.rs"]
 mod windows;
 use burl_core::risk::Level;
