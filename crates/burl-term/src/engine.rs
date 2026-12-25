@@ -25,7 +25,7 @@ impl Dimensions for Size {
 
 const DIM: u16 = 1 << 9;
 impl Palette {
-    fn get(&self, index: usize) -> u32 {
+    pub(super) fn get(&self, index: usize) -> u32 {
         match index {
             0..16 => self.ansi[index],
             16..232 => {
@@ -237,32 +237,7 @@ impl Engine for Grid {
             }
             self.term.scroll_display(Scroll::Delta(-(count as i32)));
         }
-        for (row, wrap) in output.rows.iter_mut().zip(&output.wraps) {
-            if *wrap {
-                continue;
-            }
-            while let Some(last) = row.last_mut() {
-                if last.style.bg != self.palette.background
-                    || last.style.underline.is_some()
-                    || last.style.strike
-                    || last.link.is_some()
-                {
-                    break;
-                }
-                let n = last.text.trim_end_matches(' ').len();
-                if n != 0 {
-                    last.width -= last.text.len() - n;
-                    last.text.truncate(n);
-                    last.text.shrink_to_fit();
-                    break;
-                }
-                row.pop();
-            }
-        }
-        while output.rows.last().is_some_and(Vec::is_empty) {
-            output.rows.pop();
-            output.wraps.pop();
-        }
+        output.trim_for_block(self.palette.background);
         output
     }
     fn frame(&self) -> Frame {
@@ -358,6 +333,37 @@ impl Engine for Grid {
             cursor,
             offset,
             history: self.term.grid().history_size(),
+        }
+    }
+}
+
+impl Frame {
+    pub(super) fn trim_for_block(&mut self, background: u32) {
+        for (row, wrap) in self.rows.iter_mut().zip(&self.wraps) {
+            if *wrap {
+                continue;
+            }
+            while let Some(last) = row.last_mut() {
+                if last.style.bg != background
+                    || last.style.underline.is_some()
+                    || last.style.strike
+                    || last.link.is_some()
+                {
+                    break;
+                }
+                let n = last.text.trim_end_matches(' ').len();
+                if n != 0 {
+                    last.width -= last.text.len() - n;
+                    last.text.truncate(n);
+                    last.text.shrink_to_fit();
+                    break;
+                }
+                row.pop();
+            }
+        }
+        while self.rows.last().is_some_and(Vec::is_empty) {
+            self.rows.pop();
+            self.wraps.pop();
         }
     }
 }

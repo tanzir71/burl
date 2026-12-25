@@ -7,6 +7,8 @@ mod scripts;
 mod session;
 #[cfg(test)]
 mod tests;
+#[cfg(burl_vt_trial)]
+mod trial;
 pub use blocks::Block;
 pub use engine::CursorShape;
 pub use input::{Key, Modifiers, Mouse, MouseReporter};

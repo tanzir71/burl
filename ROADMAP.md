@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now** — [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) is the Windows x64 release. The maintainer accepted the automated M9 checks. Source builds include the later chains, tab groups and output links. The engine trial is next.
+**Now** — [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) is the unsigned Windows x64 release. The maintainer accepted the automated M9 checks. Source builds include the later chains, tab groups and output links. Alacritty remains the default after the [Windows engine trial](handover/vt-trial.md). The deferred work is recorded under M9 and in the trial report.
 
 ## M0. Repo and landing page
 
@@ -229,4 +229,8 @@ Groups stay local and support names up to 48 characters. Older saved sessions op
 The Windows preview, workspace tests, strict Clippy, 474 reference cases and 52 site pages passed. Chromium and WebKit checks covered plain text, invalid links, clipboard actions and requests at 1440, 390 and 320 pixels.
 Links hold up to 4 KiB. The [reader](https://tanzir71.github.io/burl/snippet/) needs JavaScript. Anyone with the link can read it, so check for secrets that masking might miss.
 
-- [ ] Test `libghostty-vt` as the engine
+- [x] Test `libghostty-vt` as the engine
+
+**2026-12-25** — The [opt-in Windows trial](handover/vt-trial.md) ran the same recorder and ConPTY tests with Alacritty 0.26.0 and Ghostty 1.1.0. Both passed 200/200 commands, masked input and Vim. Seven comparison checks and strict Clippy passed.
+Ghostty parsed the sample stream faster. Its per-cell adapter took longer to build frames and freeze history. The two engines displayed different rows after reflow and saved the same text. Keep Alacritty as the default.
+The normal terminal crate also compiled for Apple Silicon, Linux x64 and Windows ARM64. Bulk row conversion, full selection and two days of real use remain open before any engine switch. The trial ships no DLL.

@@ -6,6 +6,9 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(burl_vt_trial)"] }
+
 [dependencies]
 alacritty_terminal.workspace = true
 anyhow.workspace = true

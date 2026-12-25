@@ -1,6 +1,8 @@
-use super::{
-    Block, Engine, Frame, Palette, Size, Update, blocks::Recorder, engine::Grid, scripts::Scripts,
-};
+#[cfg(not(burl_vt_trial))]
+use super::engine::Grid;
+#[cfg(burl_vt_trial)]
+use super::trial::Ghost as Grid;
+use super::{Block, Engine, Frame, Palette, Size, Update, blocks::Recorder, scripts::Scripts};
 use anyhow::{Context, Result};
 use async_channel::Receiver;
 use parking_lot::Mutex;
