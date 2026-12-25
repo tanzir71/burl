@@ -251,6 +251,33 @@
     "url": "skills/find-regression/"
   },
   {
+    "id": "deploy-server",
+    "title": "Deploy to a server over SSH",
+    "group": "chain",
+    "version": 1,
+    "steps": 5,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Local npm builds and HTTP tests with simulated SSH and SCP. Link swap and rollback also tested with GNU mv. No live deployment. Windows 0.2.0 predates this skill.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "deploy to my server",
+      "publish this to a server",
+      "deploy the app to my linux server",
+      "ship my app to the server",
+      "deploy via ssh",
+      "deploy this over ssh with rollback",
+      "deploy this site to my server over ssh",
+      "deploy to the ssh server",
+      "deploy to my server with rollback",
+      "deploy my app over ssh"
+    ],
+    "url": "skills/deploy-server/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

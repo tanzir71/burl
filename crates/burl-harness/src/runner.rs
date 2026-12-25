@@ -23,6 +23,7 @@ mod actions;
 mod bisect;
 mod check;
 mod cleanup;
+mod deploy;
 mod fix;
 mod fork;
 mod git;
@@ -587,6 +588,9 @@ impl Worker {
         Ok(())
     }
     fn ask_text(&mut self, text: String, target: String) -> Result<String> {
+        Ok(self.ask_value(text, target)?.to_ascii_lowercase())
+    }
+    fn ask_value(&mut self, text: String, target: String) -> Result<String> {
         self.ready()?;
         self.sheet.question = Some(Question {
             input: true,
@@ -609,7 +613,7 @@ impl Worker {
         };
         self.sheet.question = None;
         self.notify();
-        Ok(value.trim().to_ascii_lowercase())
+        Ok(value.trim().to_owned())
     }
     fn ask(&mut self, q: Question) -> Result<Option<Vec<usize>>> {
         ensure!(!q.risk.blocked(), "Refused");
@@ -770,6 +774,7 @@ impl Worker {
                 },
                 hidden: step["hidden"] == true,
                 asks: self.sheet.personal
+                    || step["id"] == "setup" && step["do"] == "deploy"
                     || step["id"] == "review" && step["do"] == "merge"
                     || step["id"] == "compare" && step["do"] == "fork"
                     || step["id"] == "version" && step["do"] == "release"
@@ -918,7 +923,7 @@ impl Worker {
                 return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
             }
             "bisect" if s["command"].is_string() => return self.bisect_command(s).map(Some),
-            "merge" | "fork" | "release" | "bisect" if s["both"].is_string() => {}
+            "merge" | "fork" | "release" | "bisect" | "deploy" if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
                     "enable_pages"

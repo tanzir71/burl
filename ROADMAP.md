@@ -193,7 +193,12 @@ Seven Windows cases used disposable Git remotes, real Cargo and npm builds and s
 Five disposable Windows histories covered older tags, the planted regression, revert and undo, declining, cancellation, an ambiguous skip and exit 130. Interrupted searches reset and gave no verdict. Windows 0.2.0 predates this skill.
 All 107 default workspace checks, strict Clippy, 399 reference cases, the port repeat check and 47 site pages passed. Next is a reviewed deployment with automatic rollback.
 
-- [ ] Deploy to a server over SSH with rollback (9)
+- [x] Deploy to a server over SSH with rollback (9)
+
+**2026-12-25** — The [source skill](skills/deploy-server/SKILL.md) builds npm projects for a Linux server with an existing release link. It reviews a local snapshot, asks separately before upload and switch, and checks for three consecutive HTTP 200 responses within a minute. An optional systemd user service restarts on switch and rollback.
+Nine Windows scenarios used real npm and loopback HTTP with simulated SSH and SCP. They covered refusal, disk space, changed targets, undo, service failure, cancellation and the full health timeout. A separate GNU mv test swapped and restored real symlinks. Live SSH remains untested.
+All 421 reference cases, 24 core tests, 15 runner tests, strict workspace Clippy and 48 site pages passed. Use one deployer at a time. A lost connection can prevent rollback. Windows 0.2.0 predates this skill.
+
 - [ ] Rotate an SSH key (10)
 - [ ] Back up and migrate a PostgreSQL database (11)
 - [ ] Debug a crashing container (14)

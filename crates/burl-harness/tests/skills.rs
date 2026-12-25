@@ -1,6 +1,9 @@
 //! End-to-end checks touch only disposable repositories and our own listener.
 #[path = "checks/bisect.rs"]
 mod bisect;
+#[cfg(windows)]
+#[path = "checks/deploy.rs"]
+mod deploy;
 #[path = "checks/fork.rs"]
 mod fork;
 #[cfg(windows)]

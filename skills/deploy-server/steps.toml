@@ -1,0 +1,72 @@
+id = "deploy-server"
+version = 1
+group = "chain"
+title = "Deploy to a server over SSH"
+source_only = true
+phrases = [
+  "(deploy|publish|ship) [this|the app|my app|this site] to [my|the|a] (server|linux server|ssh server) [over ssh|with rollback]",
+  "deploy [this|the app|my app] (over|via) ssh [with rollback]",
+]
+
+[[steps]]
+id = "build"
+title = "Build the project"
+do = "deploy"
+both = "npm run build"
+timeout_s = 600
+risk = "H"
+ask = "Run the project's build script? Only build code you trust."
+
+[[steps]]
+id = "setup"
+title = "Choose the output, server and health check"
+risk = "C"
+do = "deploy"
+save = "server"
+
+[[steps]]
+id = "read"
+title = "Check the live link and space"
+risk = "H"
+flags = ["N"]
+do = "deploy"
+ask = "Read the current release and free space on {server.target}?"
+save = "previous"
+
+[[steps]]
+id = "upload"
+title = "Upload a new release"
+risk = "H"
+flags = ["N"]
+do = "deploy"
+ask = "Upload {server.count} files ({server.bytes} bytes) to {server.upload}? The old release stays live."
+timeout_s = 600
+
+[[steps]]
+id = "switch"
+title = "Switch, check health and roll back on failure"
+risk = "H"
+flags = ["N"]
+do = "deploy"
+ask = "Switch {server.target} to {server.next}? Restore {previous} automatically if the switch or health check fails or is stopped?"
+max_s = 60
+every_ms = 1000
+save = "live"
+
+[[done]]
+check = "last_step_ok"
+text = "{live} is live on {server.target}. Three consecutive health checks returned 200."
+
+[[undo]]
+if = "live is set"
+text = "Restore the previous release"
+do = "deploy"
+risk = "H"
+flags = ["N"]
+ask = "Point {server.current} back to {previous} on {server.target}?"
+
+[tested]
+windows = "2026-12-25"
+macos = ""
+linux = ""
+note = "Local npm builds and HTTP tests with simulated SSH and SCP. Link swap and rollback also tested with GNU mv. No live deployment. Windows 0.2.0 predates this skill."

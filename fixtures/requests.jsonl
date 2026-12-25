@@ -348,3 +348,13 @@
 {"say":"find the breaking commit","expect":{"skill":"find-regression","slots":{}}}
 {"say":"bisect the repository","expect":{"skill":"find-regression","slots":{}}}
 {"say":"bisect this repo","expect":{"skill":"find-regression","slots":{}}}
+{"say":"deploy to my server","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"publish this to a server","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy the app to my linux server","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"ship my app to the server","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy via ssh","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy this over ssh with rollback","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy this site to my server over ssh","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy to the ssh server","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy to my server with rollback","expect":{"skill":"deploy-server","slots":{}}}
+{"say":"deploy my app over ssh","expect":{"skill":"deploy-server","slots":{}}}
