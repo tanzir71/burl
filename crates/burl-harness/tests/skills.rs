@@ -2,6 +2,9 @@
 #[path = "checks/bisect.rs"]
 mod bisect;
 #[cfg(windows)]
+#[path = "checks/container.rs"]
+mod container;
+#[cfg(windows)]
 #[path = "checks/deploy.rs"]
 mod deploy;
 #[path = "checks/fork.rs"]

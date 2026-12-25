@@ -1,0 +1,14 @@
+[commands]
+context = "docker context inspect --format '{{.Endpoints.docker.Host}}'"
+engine = "docker info --format '{{.ID}}'"
+inspect = "docker inspect --type container --format '{{.Id}}|{{.Image}}|{{.State.ExitCode}}|{{.State.OOMKilled}}|{{.RestartCount}}|{{.State.Status}}|{{.State.StartedAt}}|{{index .Config.Labels \"com.docker.compose.service\"}}|{{json .State.Error}}' {item}"
+service = "docker compose ps --all --quiet {state.service}"
+
+[diagnosis]
+out_of_memory = "The runtime reports an out-of-memory kill. Check the memory limit and the app's peak usage."
+unknown = "Read the last log lines and the runtime error before changing the service."
+"137" = "The process was killed. Docker did not report an out-of-memory kill."
+"127" = "Command not found. Check the image, executable path and entrypoint."
+"126" = "The command was not executable. Check its permissions and interpreter."
+"0" = "The main process finished. Check whether this should be a one-off job or a foreground server."
+"1" = "The app failed. Check the first error in the log and the service configuration."

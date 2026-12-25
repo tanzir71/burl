@@ -192,3 +192,11 @@
 {"run":"pg_dump --no-password -h localhost -p 5432 -U web --schema-only --no-owner --no-privileges -d app_check","expect":"C"}
 {"run":"psql --no-password -h localhost -p 5432 -U web -X -qAt -v ON_ERROR_STOP=1 --single-transaction -d app_check -f migration.sql","expect":"H"}
 {"run":"psql --no-password -h localhost -p 5432 -U web -X -qAt -v ON_ERROR_STOP=1 --single-transaction -d postgres -f swap.sql","expect":"H"}
+{"run":"docker ps -a --no-trunc --filter status=exited --filter status=restarting --format '{{.ID}} {{.Names}} {{.State}}'","expect":"R"}
+{"run":"docker inspect --type container --format '{{.Id}}|{{.Image}}|{{.State.ExitCode}}|{{.State.OOMKilled}}|{{.RestartCount}}|{{.State.Status}}|{{.State.StartedAt}}|{{index .Config.Labels \"com.docker.compose.service\"}}|{{json .State.Error}}' web","expect":"R"}
+{"run":"docker logs --tail 100 -t web","expect":"R"}
+{"run":"docker run --rm -it --network none --pull never --entrypoint sh web","expect":"C","add":"N"}
+{"run":"docker compose ps --all --quiet web","expect":"R"}
+{"run":"docker compose up -d --no-deps --build --wait web","expect":"C","add":"N"}
+{"run":"docker info --format '{{.ID}}'","expect":"R"}
+{"run":"docker context inspect --format '{{.Endpoints.docker.Host}}'","expect":"R"}

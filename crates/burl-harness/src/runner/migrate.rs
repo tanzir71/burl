@@ -405,7 +405,7 @@ impl Worker {
                 self.verify_snapshot(s, "name", "original")?;
                 self.pg(s, "apply", "name")?;
                 // Even an unsuccessful follow-up health check needs an undo.
-                self.undo_after_error = true;
+                self.undo_after_error = Some(". The migration committed. Undo is available.");
                 Ok(true.into())
             }
             "check" => {

@@ -211,7 +211,12 @@ All 438 reference cases, 24 core tests, 19 runner tests, strict Clippy and 49 si
 Seven Windows cases ran on disposable PostgreSQL 16.16 with loopback HTTP. They covered transaction failure, decline, changes to the SQL, backup or rows, stopping after commit, migration and undo. The restored database had two rows and the renamed copy kept all three.
 456 reference cases, 24 core tests, 21 runner tests, strict Clippy and 50 site pages passed. Use a trusted single-owner database, paused writes and simple CREATE TABLE, ADD COLUMN or CREATE INDEX statements. Remote TLS and production apps remain untested. Windows 0.2.0 predates this skill.
 
-- [ ] Debug a crashing container (14)
+- [x] Debug a crashing container (14)
+
+**2026-12-25** — The [source skill](skills/debug-container/SKILL.md) diagnoses exited and restarting containers, masks logs and offers a temporary shell. It backs up one file before a manual edit, reviews the diff and rebuilds only the selected Compose service. Undo restores that file and rebuilds.
+Five Windows scenarios covered a full stable minute, undo, a restart, a changed engine or file and a declined rebuild. The installed Docker and Compose clients read a loopback test API. Build and lifecycle changes were simulated. Live workloads remain untested.
+All 116 default workspace checks, 474 reference cases, strict Clippy and 51 site pages passed. This requires a local engine and a single Compose replica for repair. Windows 0.2.0 predates these chains. Tab groups are next.
+
 - [ ] Tab groups
 - [ ] Snippets of output as links
 - [ ] Test `libghostty-vt` as the engine

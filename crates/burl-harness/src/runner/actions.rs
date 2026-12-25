@@ -329,6 +329,7 @@ impl Worker {
             "deploy" => return self.deploy_step(s, line),
             "rotate" => return self.rotate_step(s, line),
             "migrate" => return self.database_step(s),
+            "container" => return self.container_step(s, line),
             "bisect" => return self.bisect_step(s, line.context("Missing bisect command")?),
             "fork" => return self.fork_step(s, line.context("Missing Git command")?),
             "release" => return self.release_step(s, line.context("Missing release command")?),

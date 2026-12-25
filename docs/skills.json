@@ -332,6 +332,33 @@
     "url": "skills/migrate-postgres/"
   },
   {
+    "id": "debug-container",
+    "title": "Debug a crashing container",
+    "group": "chain",
+    "version": 1,
+    "steps": 7,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Docker CLI and Compose read a loopback test API. Isolated command fixtures cover rebuild and undo. No live Docker workload. Windows 0.2.0 predates this skill.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "my container keeps restarting",
+      "this docker container keeps crashing",
+      "the container is crashing",
+      "my docker container is restarting",
+      "debug a crashing container",
+      "diagnose my restarting docker container",
+      "why did my container exit",
+      "fix this exited container",
+      "container keeps crashing",
+      "why does the docker container keep restarting"
+    ],
+    "url": "skills/debug-container/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

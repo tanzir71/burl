@@ -1,0 +1,91 @@
+id = "debug-container"
+version = 1
+title = "Debug a crashing container"
+group = "chain"
+source_only = true
+phrases = [
+  "[my|the|this] [docker] container (keeps restarting|keeps crashing|is crashing|is restarting|exited)",
+  "(debug|fix|diagnose) [a|my|the|this] (crashing|restarting|exited) [docker] container",
+  "why (did|does) [my|the] [docker] container (exit|crash|keep restarting)",
+]
+
+[[steps]]
+id = "list"
+title = "Choose an exited or restarting container"
+risk = "R"
+do = "container"
+both = "docker ps -a --no-trunc --filter status=exited --filter status=restarting --format '{{.ID}} {{.Names}} {{.State}}'"
+save = "container"
+
+[[steps]]
+id = "inspect"
+title = "Read the exit code, memory status and restart count"
+risk = "R"
+do = "container"
+save = "state"
+
+[[steps]]
+id = "logs"
+title = "Diagnose the last 100 log lines"
+risk = "R"
+do = "container"
+both = "docker logs --tail 100 -t {container.id}"
+save = "report"
+
+[[steps]]
+id = "shell"
+title = "Offer a temporary shell in the same image"
+risk = "H"
+flags = ["N"]
+do = "container"
+both = "docker run --rm -it --network none --pull never --entrypoint sh {state.image}"
+target = "{report}"
+ask = "Open sh in a new tab? The temporary container uses the local image without network or project mounts."
+optional = true
+
+[[steps]]
+id = "edit"
+title = "Save a backup and review a one-file fix"
+risk = "C"
+do = "container"
+save = "fix"
+
+[[steps]]
+id = "rebuild"
+title = "Build and restart the selected service"
+risk = "H"
+flags = ["N"]
+do = "container"
+both = "docker compose up -d --no-deps --build --wait {state.service}"
+target = "{fix.preview}"
+timeout_s = 600
+ask = "Apply the reviewed edit by rebuilding {state.service}? Other services and volumes stay in place."
+save = "rebuilt"
+
+[[steps]]
+id = "wait"
+title = "Watch the same service for one minute"
+do = "container"
+risk = "R"
+max_s = 60
+every_ms = 3000
+
+[[done]]
+check = "last_step_ok"
+text = "{state.service} ran for 60 seconds without restarting."
+
+[[undo]]
+if = "rebuilt is set"
+risk = "H"
+flags = ["N"]
+do = "container"
+both = "docker compose up -d --no-deps --build --wait {state.service}"
+text = "Restore the saved file and rebuild"
+ask = "Restore {fix.file} and rebuild {state.service} with its previous settings? This may bring the error back."
+target = "{fix.preview}"
+
+[tested]
+windows = "2026-12-25"
+linux = ""
+macos = ""
+note = "Docker CLI and Compose read a loopback test API. Isolated command fixtures cover rebuild and undo. No live Docker workload. Windows 0.2.0 predates this skill."

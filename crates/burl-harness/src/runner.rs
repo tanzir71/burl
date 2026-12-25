@@ -23,6 +23,7 @@ mod actions;
 mod bisect;
 mod check;
 mod cleanup;
+mod container;
 mod deploy;
 mod fix;
 mod fork;
@@ -399,7 +400,7 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         backups,
         guard_after: None,
         undo_disabled: false,
-        undo_after_error: false,
+        undo_after_error: None,
         cwd,
         home,
         env,
@@ -504,7 +505,7 @@ struct Worker {
     backups: restore::Backups,
     guard_after: Option<String>,
     undo_disabled: bool,
-    undo_after_error: bool,
+    undo_after_error: Option<&'static str>,
     cwd: PathBuf,
     home: PathBuf,
     env: Env,
@@ -546,13 +547,14 @@ impl Worker {
         self.sheet.completed = Some(result.is_ok());
         self.sheet.undo = !self.undo_disabled
             && !self.undoing
-            && (result.is_ok() || self.undo_after_error)
+            && (result.is_ok() || self.undo_after_error.is_some())
             && self.undo_spec().is_some_and(|u| u["do"] != "none");
         self.sheet.message = result.unwrap_or_else(|e| e.to_string());
-        if self.sheet.completed == Some(false) && self.undo_after_error && self.sheet.undo {
-            self.sheet
-                .message
-                .push_str(". The migration committed. Undo is available.");
+        if self.sheet.completed == Some(false)
+            && self.sheet.undo
+            && let Some(message) = self.undo_after_error
+        {
+            self.sheet.message.push_str(message);
         }
         self.notify();
         Ok(())
@@ -790,6 +792,7 @@ impl Worker {
                     || step["id"] == "review" && step["do"] == "merge"
                     || step["id"] == "compare" && step["do"] == "fork"
                     || step["id"] == "version" && step["do"] == "release"
+                    || step["do"] == "container" && matches!(string(step, "id"), "list" | "edit")
                     || step["do"] == "pick"
                     || !step["ask"].is_null()
                     || risk.level >= Level::H
@@ -935,7 +938,7 @@ impl Worker {
                 return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
             }
             "bisect" if s["command"].is_string() => return self.bisect_command(s).map(Some),
-            "merge" | "fork" | "release" | "bisect" | "deploy" | "rotate"
+            "merge" | "fork" | "release" | "bisect" | "deploy" | "rotate" | "container"
                 if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
@@ -1029,13 +1032,17 @@ impl Worker {
             out.code,
             if out.err.is_empty() { out.out } else { out.err }
         );
-        Ok(if s["do"] == "merge" && s["id"] == "tests" {
-            format!("{}\n{}", out.out, out.err)
-        } else if stream {
-            self.sheet.output.clone()
-        } else {
-            out.out
-        })
+        Ok(
+            if s["do"] == "merge" && s["id"] == "tests"
+                || s["do"] == "container" && s["id"] == "logs"
+            {
+                format!("{}\n{}", out.out, out.err)
+            } else if stream {
+                self.sheet.output.clone()
+            } else {
+                out.out
+            },
+        )
     }
     fn step(&mut self, i: usize, s: &V) -> Result<()> {
         self.ready()?;

@@ -378,3 +378,13 @@
 {"say":"migrate postgresql","expect":{"skill":"migrate-postgres","slots":{}}}
 {"say":"back up and migrate the postgresql database","expect":{"skill":"migrate-postgres","slots":{}}}
 {"say":"run the postgres migration","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"my container keeps restarting","expect":{"skill":"debug-container","slots":{}}}
+{"say":"this docker container keeps crashing","expect":{"skill":"debug-container","slots":{}}}
+{"say":"the container is crashing","expect":{"skill":"debug-container","slots":{}}}
+{"say":"my docker container is restarting","expect":{"skill":"debug-container","slots":{}}}
+{"say":"debug a crashing container","expect":{"skill":"debug-container","slots":{}}}
+{"say":"diagnose my restarting docker container","expect":{"skill":"debug-container","slots":{}}}
+{"say":"why did my container exit","expect":{"skill":"debug-container","slots":{}}}
+{"say":"fix this exited container","expect":{"skill":"debug-container","slots":{}}}
+{"say":"container keeps crashing","expect":{"skill":"debug-container","slots":{}}}
+{"say":"why does the docker container keep restarting","expect":{"skill":"debug-container","slots":{}}}
