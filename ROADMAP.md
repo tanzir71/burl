@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now:** M9 is in progress. [Burl 0.1.0](https://github.com/tanzir71/burl/releases/tag/v0.1.0) remains the Windows x64 release. The [M9 evidence](handover/09-proof.md#m9-progress-25-december-2026) lists the remaining checks before 0.2.
+**Now** — [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) is the Windows x64 release. The maintainer accepted the automated M9 checks. Next up are merge conflicts and syncing a fork.
 
 ## M0. Repo and landing page
 
@@ -149,16 +149,23 @@ Two isolated Linux accounts learned offline and synchronized in both orders thro
 
 ## M9. The long tests, then 0.2
 
-- [ ] The release conditions at the end of `09-proof.md`
+- [x] Automated release conditions in `09-proof.md`, accepted for Windows
 - [x] zsh, fish, Git Bash, WSL, PowerShell 5.1
-- [ ] Speed targets, measured and written down
-- [ ] macOS and Linux builds. Screen readers. 200% text
-- [ ] Apply to SignPath
+- [x] Automated speed measurements recorded
+- [x] Windows and Linux builds, Orca speech, Windows UI Automation and 200% text
+- [x] Publish and verify Windows 0.2.0
 
-**2026-12-25** — The harness prepared 310/310 tuned requests and preserved 180/180 value sets. [Tests](handover/09-proof.md#requests-and-stop-conditions) declined 48 H prompts and confirmed refusal of one malformed H and all 25 X cases. Windows and Linux builds, port checks, 21 native stages, [Orca speech](handover/09-proof.md#screen-reader-on-linux) and [Windows UI Automation at 200%](handover/09-proof.md#windows-accessibility-at-200) passed.
-Fixed startup command routing and kept existing requests out of the shell during program discovery. [Installed launches](handover/09-proof.md#installed-windows-startup) returned output 212–321 ms over shell startup. The [100 MB test](handover/09-proof.md#moving-the-window-during-output) passed during 360 window moves. The [week of use](handover/09-proof.md#recording-a-week-of-use), M1 hour, desktop speech review and physical 120 Hz test remain open.
-Apple Silicon libraries built. The app still needs a Mac with the SDK. [Two test installers](handover/09-proof.md#windows-signing-preparations) passed metadata and checksum checks. The [SignPath form](https://signpath.org/apply) requires CI, which AGENTS.md excludes. No application was sent. The maintainer approved pushing tested changes with M9 open. Keep 0.2 unpublished.
+**2026-12-25** — The maintainer accepted the automated checks and approved [Windows 0.2.0](handover/09-proof.md#windows-020-release). The unsigned installer, checksums and update manifest matched all three public downloads. The harness prepared 310/310 tuned requests and preserved 180/180 value sets.
+**Manual checks pending** — [Seven days of real use](handover/09-proof.md#recording-a-week-of-use), the M1 hour and mouse drag during 100 MB of output, physical 120 Hz latency, desktop screen-reader navigation and a manual install, upgrade and cold launch. M7 live OpenRouter billing remains pending.
+**macOS and SignPath pending** — Apple Silicon libraries built. The full app still needs a Mac build and launch. The [SignPath form](https://signpath.org/apply) requires CI, which AGENTS.md excludes. No application was sent. See [deferred checks](handover/09-proof.md#deferred-checks-after-windows-020).
 
 ## Later
 
-The nine other chains in `reference/tasks-and-chains.md`, starting with a merge conflict and syncing a fork. Tab groups. Snippets of output as links. A test of `libghostty-vt` as the engine.
+Read [tasks and chains](handover/reference/tasks-and-chains.md), starting with chains 16 and 4.
+
+- [ ] Resolve a merge conflict
+- [ ] Sync a fork
+- [ ] The seven other chains in the reference
+- [ ] Tab groups
+- [ ] Snippets of output as links
+- [ ] Test `libghostty-vt` as the engine

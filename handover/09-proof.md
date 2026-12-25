@@ -299,7 +299,15 @@ Sharing a Cargo target directory exposed a cached `xtask` writing to the checkou
 
 Repeat on Windows with `cargo build --locked --release -p burl` and `cargo test --locked -p xtask -- --include-ignored`. For an installer test use `cargo xtask package VERSION` in a clean copy of main with the intended workspace version. This writes local files only. A version resource identifies the build and provides no proof of publisher identity.
 
-### Still required before 0.2
+### Windows 0.2.0 release
+
+On 25 December 2026 the maintainer accepted the automated M9 checks for Windows and deferred the manual, macOS and signing work below. [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) was built from `6c61b63`. The locked workspace ran 89 tests successfully. Strict Clippy and the six packaging and site tests passed, including Windows file metadata. The comparison table was checked against the linked upstream documentation again on 25 December.
+
+The 9,789,828-byte per-user x64 NSIS installer is unsigned. The extracted `burl.exe` matched the optimized binary by SHA-256. Two fresh profiles on an isolated Windows desktop submitted a PowerShell command and `git status` as soon as the composer appeared. Each launch saved exactly one successful command block with the expected output and exited normally. These tests ran the extracted executable. A human install and upgrade review is pending.
+
+The tag points to the packaged commit. After publishing, the three public downloads matched the local installer, SHA256SUMS and latest.json byte for byte. The site uses that verified manifest. The installer SHA-256 is `e0d3472bd91a823fbe93311ef9f6a2465c7487306a42cfab809c57a038e8ab8a`.
+
+### Deferred checks after Windows 0.2.0
 
 - Record seven days of ordinary use. Record dates, risk levels, questions, refusals and completion checks without saving commands or sensitive output. Any unprompted H, accepted X or unchecked success is a failure. Include the pending M1 hour and drag the window during a 100 MB transfer.
 - Build and launch on a Mac. Measure key-to-screen latency on a physical 120 Hz Windows display. Include desktop screen-reader navigation and installed startup in the manual review.

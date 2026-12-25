@@ -1,13 +1,13 @@
 {
-  "version": "0.1.0",
-  "date": "2026-12-24",
-  "notes": "- Open Skills with `/skill` or Ctrl Shift K. Pick a skill to see the steps and checks. Requests that need a model stop without running a command.\n- Choose the system, light or dark appearance. First run and Settings let you opt into daily update checks.\n- The Windows x64 installer runs for the current user. It is unsigned. Check the SHA-256 before running it.\n\n- Added local run sheets for seven workflows and 24 everyday commands. Review the steps, see which ones ask first, and undo supported changes. Failed commands can offer a matching fix inside the block.\n- Added searchable threads, split panes, a command palette and local history. Reopening Burl restores the layout and completed commands without restarting programs.\n- Added command blocks with timing, exit status, filtering, bookmarks and rerun. The composer supports multiline commands, history suggestions and path completion.\n- Added a single-window terminal with scrollback, mouse reporting and per-monitor window placement. It starts PowerShell 7 and falls back to Windows PowerShell.\n- Added the Rust workspace, design replays and a searchable catalogue built from the skill files.",
+  "version": "0.2.0",
+  "date": "2026-12-25",
+  "notes": "- Connect a local model with `/model`, inspect its input with `/context` and ask about output with `/explain`. The shell and built-in skills work without a model. Model weights are a separate download.\n- Review a one-function test repair with `/fix` in a Rust, JavaScript or Python project. Burl checks the focused test and the full suite.\n- OpenRouter is optional. Review the masked request and estimated cost before sending it. Use `/usage` to see spending or `/local` to disconnect. Live billing verification is pending.\n- Teach a preference with `/learn`, review it with `/taste` and keep project facts in `/memory`. Save a reviewed routine, export it offline or sync through a private GitHub repository.\n- Choose Git Bash, WSL Bash or Windows PowerShell 5.1 for the terminal. Guided requests on Windows still require PowerShell 7.\n- Improved startup, command routing, confirmation prompts, screen-reader labels and 200% text.\n- Windows x64 only. The per-user installer is unsigned. Verify its SHA-256 against SHA256SUMS before opening it.",
   "files": [
     {
       "name": "burl-setup.exe",
-      "url": "https://github.com/tanzir71/burl/releases/download/v0.1.0/burl-setup.exe",
-      "size": 9115676,
-      "sha256": "6e4d1c958dfb85fcba583dba0afc348a4c2517af802d27dc1443c0e243fd6942"
+      "url": "https://github.com/tanzir71/burl/releases/download/v0.2.0/burl-setup.exe",
+      "size": 9789828,
+      "sha256": "e0d3472bd91a823fbe93311ef9f6a2465c7487306a42cfab809c57a038e8ab8a"
     }
   ]
 }
