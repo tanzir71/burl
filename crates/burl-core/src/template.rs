@@ -51,6 +51,27 @@ fn holes(s: &str) -> impl Iterator<Item = (std::ops::Range<usize>, &str)> {
         .filter(|m| !s[..m.start()].ends_with(|c: char| c.is_alphanumeric() || "@$%_{".contains(c)))
         .map(|m| (m.range(), &s[m.start() + 1..m.end() - 1]))
 }
+/// A loop can only revisit earlier, ordinary steps. It cannot nest another
+/// loop or trigger cleanup in the middle of the plan.
+pub fn repeat_range(earlier: &[V], step: &V) -> Result<std::ops::RangeInclusive<usize>> {
+    let first = step["repeat"].as_str().context("Missing repeat target")?;
+    let last = step["through"].as_str().unwrap_or(first);
+    let find = |id: &str| {
+        earlier
+            .iter()
+            .position(|p| p["id"] == id)
+            .with_context(|| format!("Unknown or forward repeat target {id}"))
+    };
+    let range = find(first)?..=find(last)?;
+    ensure!(
+        !range.is_empty()
+            && earlier[range.clone()]
+                .iter()
+                .all(|p| p["repeat"].is_null() && p["always"] != true),
+        "Reversed, recursive or cleanup step in repeat"
+    );
+    Ok(range)
+}
 pub fn validate(skill: &V) -> Result<()> {
     let mut names: BTreeSet<&str> = "item temp picked first files pages downloads trash_name count"
         .split_whitespace()
@@ -62,7 +83,7 @@ pub fn validate(skill: &V) -> Result<()> {
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or(std::slice::from_ref(skill));
-    for s in steps
+    for (index, s) in steps
         .iter()
         .chain(skill["done"].as_array().into_iter().flatten())
         .chain(
@@ -74,17 +95,13 @@ pub fn validate(skill: &V) -> Result<()> {
                     std::iter::once(step).chain(step.get("then").filter(|v| v.is_object()))
                 }),
         )
+        .enumerate()
     {
         if let Some(key) = s["save"].as_str() {
             names.insert(key);
         }
-        if let Some(repeat) = s["repeat"].as_str() {
-            ensure!(
-                steps
-                    .iter()
-                    .any(|p| p["id"] == repeat && p["repeat"].is_null()),
-                "Unknown or recursive repeat {repeat}"
-            );
+        if !s["repeat"].is_null() || !s["through"].is_null() {
+            repeat_range(&steps[..index.min(steps.len())], s)?;
         }
         let known = |name: &str| {
             let root = name.split('.').next().unwrap();
@@ -265,6 +282,27 @@ mod tests {
             validate(s).unwrap_or_else(|e| panic!("{} {e}", s["id"]));
         }
         assert!(validate(&json!({"both":"ls {missing}"})).is_err());
+    }
+    #[test]
+    fn repeat_requires_an_earlier_non_recursive_range() {
+        let mut plan = json!({"steps":[{"id":"a"},{"id":"b"},{"id":"c"},
+            {"id":"again","repeat":"a","through":"c"}]});
+        validate(&plan).unwrap();
+        for middle in [
+            json!({"id":"b","always":true}),
+            json!({"id":"b","repeat":"a"}),
+        ] {
+            plan["steps"][1] = middle;
+            assert!(validate(&plan).is_err());
+        }
+        for step in [
+            json!({"repeat":"c","through":"a"}),
+            json!({"through":"a"}),
+            json!({"repeat":"a","through":"c"}),
+            json!({"repeat":"c"}),
+        ] {
+            assert!(validate(&json!({"steps":[{"id":"a"},step,{"id":"c"}]})).is_err());
+        }
     }
     #[test]
     fn templates() {

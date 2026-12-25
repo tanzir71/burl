@@ -1,0 +1,237 @@
+id = "find-regression"
+version = 1
+title = "Find what broke it"
+group = "chain"
+source_only = true
+phrases = [
+  "(this|it|that) used to work",
+  "find [out] (what|which commit) broke (this|it|the tests|the build)",
+  "(find|identify|locate) [the|a] (first bad commit|regression|breaking commit)",
+  "bisect [this|the] (repo|repository|history)",
+]
+
+[[steps]]
+id = "inspect"
+title = "Note the branch and test command"
+do = "bisect"
+both = "git status --porcelain=v1 --untracked-files=all"
+risk = "R"
+save = "project"
+
+[[steps]]
+id = "clone"
+title = "Copy committed history locally"
+do = "bisect"
+risk = "C"
+flags = ["N"]
+both = "git clone --local --no-hardlinks --no-checkout -- {project.source} {temp}"
+ask = "Test committed history in a temporary local clone? {project.notice}"
+
+[[steps]]
+id = "checkout"
+title = "Check out the current commit in the copy"
+do = "bisect"
+risk = "C"
+both = "git switch --detach {project.bad}"
+hidden = true
+
+[[steps]]
+id = "failure"
+title = "Confirm the test fails now"
+do = "bisect"
+risk = "H"
+command = "{project.test}"
+ask = "Run project tests in the temporary copy? Only run code you trust."
+timeout_s = 300
+save = "failure"
+
+[[steps]]
+id = "tags"
+title = "Find earlier tags on this branch"
+do = "bisect"
+risk = "R"
+both = "git for-each-ref --merged=HEAD --sort=-creatordate '--format=%(objectname) %(*objectname)' refs/tags"
+save = "search"
+
+[[steps]]
+id = "older"
+title = "Check out an earlier tag in the copy"
+do = "bisect"
+risk = "C"
+both = "git switch --detach {search.candidate}"
+hidden = true
+
+[[steps]]
+id = "baseline"
+title = "Find a passing version"
+do = "bisect"
+risk = "H"
+command = "{project.test}"
+ask = "Run the same tests on {search.candidate}?"
+timeout_s = 300
+save = "good"
+
+[[steps]]
+id = "again"
+title = "Try an older tag if necessary"
+risk = "R"
+if = "good is empty"
+repeat = "older"
+through = "baseline"
+until = "good is set"
+every_ms = 0
+max_s = 1800
+hidden = true
+
+[[steps]]
+id = "start"
+title = "Start Git bisect in the temporary copy"
+do = "bisect"
+risk = "C"
+both = "git bisect start {project.bad} {good}"
+save = "started"
+
+[[steps]]
+id = "run"
+title = "Test commits between the two versions"
+do = "bisect"
+risk = "H"
+command = "git bisect run {project.test}"
+ask = "Let Git run this test command across historical commits? Each version can execute its own code."
+timeout_s = 1200
+
+[[steps]]
+id = "culprit"
+title = "Check that exactly one commit is responsible"
+do = "bisect"
+risk = "R"
+both = "git rev-parse --verify refs/bisect/bad"
+save = "culprit"
+
+[[steps]]
+id = "reset"
+title = "End the search before reviewing the result"
+do = "bisect"
+risk = "C"
+both = "git bisect reset"
+hidden = true
+
+[[steps]]
+id = "suspect"
+title = "Check out the suspected commit"
+do = "bisect"
+risk = "C"
+both = "git switch --detach {culprit}"
+hidden = true
+
+[[steps]]
+id = "confirm"
+title = "Reproduce the original failure"
+do = "bisect"
+risk = "H"
+command = "{project.test}"
+ask = "Verify that the same test fails at {culprit}?"
+timeout_s = 300
+
+[[steps]]
+id = "show"
+title = "Show the first bad commit"
+do = "bisect"
+risk = "R"
+both = "git show --stat --no-ext-diff --no-textconv {culprit}"
+save = "summary"
+
+[[steps]]
+id = "return"
+title = "Return the copy to the current commit"
+do = "bisect"
+risk = "C"
+both = "git switch --detach {project.bad}"
+hidden = true
+
+[[steps]]
+id = "revert"
+title = "Offer to test a revert in the copy"
+do = "bisect"
+risk = "C"
+both = "git revert --no-edit {culprit}"
+ask = "Try reverting this commit in the copy and offer the result on a new branch?"
+target = "{summary}"
+optional = true
+save = "revert"
+
+[[steps]]
+id = "verify"
+title = "Test the proposed revert"
+if = "revert is set"
+do = "bisect"
+risk = "H"
+command = "{project.test}"
+ask = "Run the full suite on the proposed revert?"
+timeout_s = 300
+
+[[steps]]
+id = "import"
+title = "Copy the verified commit back locally"
+if = "revert is set"
+do = "bisect"
+risk = "C"
+flags = ["N"]
+both = "git fetch --no-tags --no-recurse-submodules --no-write-fetch-head {temp} {revert.head}"
+ask = "Import this tested commit from the local copy for branch {revert.branch}?"
+optional = true
+save = "imported"
+
+[[steps]]
+id = "branch"
+title = "Keep the tested revert on a new branch"
+if = "imported is set"
+do = "bisect"
+risk = "C"
+both = "git branch {revert.branch} {revert.head}"
+save = "created"
+
+[[steps]]
+id = "original"
+title = "Check the original checkout"
+do = "bisect"
+risk = "R"
+both = "git symbolic-ref HEAD"
+hidden = true
+
+[[steps]]
+id = "cleanup"
+title = "Always close any unfinished search"
+if = "started is set"
+always = true
+hidden = true
+do = "bisect"
+risk = "C"
+both = "git bisect reset"
+
+[[done]]
+if = "created is set"
+text = "First bad commit · {culprit}. Tested revert on {revert.branch}."
+check = "command"
+both = "git rev-parse HEAD"
+expect = "= {project.bad}"
+
+[[done]]
+text = "First bad commit · {culprit}. Original branch unchanged."
+check = "command"
+both = "git rev-parse HEAD"
+expect = "= {project.bad}"
+
+[[undo]]
+if = "created is set"
+text = "Remove only the new revert branch"
+ask = "Delete {revert.branch} if it still points at the tested commit?"
+risk = "H"
+do = "bisect"
+both = "git branch -D {revert.branch}"
+
+[tested]
+linux = ""
+macos = ""
+windows = "2026-12-25"
+note = "Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Windows 0.2.0 predates this skill."

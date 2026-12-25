@@ -187,7 +187,12 @@ All 361 reference cases, the core tests, model and picker checks, strict Clippy 
 Seven Windows cases used disposable Git remotes, real Cargo and npm builds and simulated GitHub and npm publication. They covered failed builds, a moved tag, changed notes and archive, publication and undo. No public release or package was created in these tests.
 105 default workspace tests, strict Clippy, 381 reference cases and 46 site pages passed. This supports one locked Cargo project or a single npm package with test and build scripts. Live publishing with this skill is untested.
 
-- [ ] Find what broke it with Git bisect (8)
+- [x] Find what broke it with Git bisect (8)
+
+**2026-12-25** — The [source skill](skills/find-regression/SKILL.md) tests committed history in a temporary local clone, leaving uncommitted work in place without stashing. It verifies the original failure and offers a tested revert on a new branch. Dependencies must already be available.
+Five disposable Windows histories covered older tags, the planted regression, revert and undo, declining, cancellation, an ambiguous skip and exit 130. Interrupted searches reset and gave no verdict. Windows 0.2.0 predates this skill.
+All 107 default workspace checks, strict Clippy, 399 reference cases, the port repeat check and 47 site pages passed. Next is a reviewed deployment with automatic rollback.
+
 - [ ] Deploy to a server over SSH with rollback (9)
 - [ ] Rotate an SSH key (10)
 - [ ] Back up and migrate a PostgreSQL database (11)

@@ -8,7 +8,7 @@ use async_channel::{Receiver, Sender};
 use burl_core::{
     catalog,
     risk::{Gate, Level, Risk},
-    template::{Bindings, Mode, text, validate},
+    template::{Bindings, Mode, repeat_range, text, validate},
 };
 use serde_json::{Value as V, json};
 use std::{
@@ -20,6 +20,7 @@ use std::{
 };
 
 mod actions;
+mod bisect;
 mod check;
 mod cleanup;
 mod fix;
@@ -916,7 +917,8 @@ impl Worker {
             "merge" if s["id"] == "tests" => {
                 return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
             }
-            "merge" | "fork" | "release" if s["both"].is_string() => {}
+            "bisect" if s["command"].is_string() => return self.bisect_command(s).map(Some),
+            "merge" | "fork" | "release" | "bisect" if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
                     "enable_pages"
@@ -1025,8 +1027,8 @@ impl Worker {
         }
         self.sheet.rows[i].state = State::Running;
         self.notify();
-        let res = if let Some(name) = s["repeat"].as_str() {
-            self.repeat(name, s)
+        let res = if s["repeat"].is_string() {
+            self.repeat(i, s)
         } else {
             self.each(i, s)
         };
@@ -1040,15 +1042,18 @@ impl Worker {
         self.notify();
         res
     }
-    fn repeat(&mut self, name: &str, s: &V) -> Result<()> {
-        let target = steps(&self.recipe)
-            .iter()
-            .position(|t| t["id"] == name)
-            .context("Unknown repeat")?;
-        let step = steps(&self.recipe)[target].clone();
+    fn repeat(&mut self, i: usize, s: &V) -> Result<()> {
+        let earlier = steps(&self.recipe)
+            .get(..i)
+            .context("Repeat outside plan")?;
+        let range = repeat_range(earlier, s)?;
+        let target = *range.start();
+        let group = earlier[range].to_vec();
         let start = Instant::now();
         loop {
-            self.step(target, &step)?;
+            for (offset, step) in group.iter().enumerate() {
+                self.step(target + offset, step)?;
+            }
             if self.b.condition(string(s, "until"))? {
                 return Ok(());
             }

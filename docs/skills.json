@@ -224,6 +224,33 @@
     "url": "skills/ship-release/"
   },
   {
+    "id": "find-regression",
+    "title": "Find what broke it",
+    "group": "chain",
+    "version": 1,
+    "steps": 14,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Windows 0.2.0 predates this skill.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "this used to work",
+      "it used to work",
+      "find what broke it",
+      "find which commit broke this",
+      "find out what broke the tests",
+      "identify the first bad commit",
+      "locate the regression",
+      "find the breaking commit",
+      "bisect the repository",
+      "bisect this repo"
+    ],
+    "url": "skills/find-regression/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Find what broke it · Burl</title>
+  <link rel="icon" href="../../assets/app-icon.svg">
+  <link rel="stylesheet" href="../../assets/tokens.css">
+  <link rel="stylesheet" href="../../assets/site.css">
+  <script src="../../assets/site.js" defer></script>
+</head>
+<body class="site-body">
+<header><div class="wrap">
+  <a class="brand site-title" href="../../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="21.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="29.5" r="16.2" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="35" r="10.7" stroke="currentColor" stroke-width="2.6"/>
+  <circle cx="24" cy="40.5" r="6.5" fill="currentColor"/>
+</svg> Burl</a>
+  <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><span></span></button>
+  <nav id="links" aria-label="Main">
+    <a href="../../skills/">Skills</a>
+    <a href="../../docs/">Docs</a>
+    <a href="../../changelog/">Changelog</a>
+    <a href="https://github.com/tanzir71/burl"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg> Source</a>
+    <a class="button primary" href="../../#get">Download</a>
+  </nav>
+</div></header>
+<main><div class="skills"><aside><label><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input type="search" placeholder="Find a skill" aria-label="Find a skill"></label><nav aria-label="Skills"><h2>Chains</h2><a href="../../skills/free-port/" data-skill>Free a port and restart</a><a href="../../skills/undo-last-commit/" data-skill>Undo the last commit</a><a href="../../skills/set-up-repo/" data-skill>Set up a cloned repo</a><a href="../../skills/batch-convert/" data-skill>Batch convert media</a><a href="../../skills/tidy-branches/" data-skill>Tidy merged branches</a><a href="../../skills/publish-pages/" data-skill>Publish to GitHub Pages</a><a href="../../skills/clean-disk/" data-skill>Clean up disk space</a><a href="../../skills/resolve-merge/" data-skill>Resolve a merge conflict</a><a href="../../skills/sync-fork/" data-skill>Sync a fork</a><a href="../../skills/ship-release/" data-skill>Ship a release</a><a href="../../skills/find-regression/" aria-current="page" data-skill>Find what broke it</a><h2>Files</h2><a href="../../skills/find-file/" data-skill>Find a file by name</a><a href="../../skills/big-folders/" data-skill>Biggest folders here</a><h2>Search</h2><a href="../../skills/find-text/" data-skill>Find text in files</a><h2>Git</h2><a href="../../skills/what-changed/" data-skill>What changed</a><a href="../../skills/unstage/" data-skill>Unstage a file</a><a href="../../skills/discard-edits/" data-skill>Set aside edits to a file</a><a href="../../skills/switch-branch/" data-skill>Switch to a branch</a><a href="../../skills/new-branch/" data-skill>Make a branch</a><a href="../../skills/cancel-merge/" data-skill>Cancel a merge</a><h2>Processes</h2><a href="../../skills/port-owner/" data-skill>What is on this port</a><a href="../../skills/top-memory/" data-skill>What is using the most memory</a><a href="../../skills/top-cpu/" data-skill>What is using the CPU</a><h2>Network</h2><a href="../../skills/is-it-up/" data-skill>Is this address up</a><h2>Packages</h2><a href="../../skills/install-packages/" data-skill>Install this project's packages</a><h2>Containers</h2><a href="../../skills/containers/" data-skill>List containers</a><h2>Logs</h2><a href="../../skills/follow-log/" data-skill>Follow a log</a><a href="../../skills/log-errors/" data-skill>Last errors in a log</a><h2>Media</h2><a href="../../skills/video-mp4/" data-skill>Make a web-ready MP4</a><a href="../../skills/video-gif/" data-skill>Turn a video into a GIF</a><a href="../../skills/resize-image/" data-skill>Resize an image</a><h2>Archives</h2><a href="../../skills/zip-folder/" data-skill>Zip a folder</a><a href="../../skills/unpack/" data-skill>Unpack an archive</a><h2>System</h2><a href="../../skills/free-space/" data-skill>Free disk space</a><a href="../../skills/which-version/" data-skill>Which version, and from where</a></nav><p hidden>No matching skills</p><a href="../../docs/skills/">The skill file</a></aside><section class="detail" data-shell="sh">
+<h1 class="site-headline">Find what broke it</h1><p class="site-lead">Use Git bisect to find the first commit where a test started failing.</p>
+<div class="actions"><a class="button primary" href="https://github.com/tanzir71/burl/blob/main/skills/find-regression/steps.toml">View source</a>
+<button class="button" data-copy data-target="source"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg> Copy skill file</button></div>
+<pre id="source" hidden>id = &quot;find-regression&quot;
+version = 1
+title = &quot;Find what broke it&quot;
+group = &quot;chain&quot;
+source_only = true
+phrases = [
+  &quot;(this|it|that) used to work&quot;,
+  &quot;find [out] (what|which commit) broke (this|it|the tests|the build)&quot;,
+  &quot;(find|identify|locate) [the|a] (first bad commit|regression|breaking commit)&quot;,
+  &quot;bisect [this|the] (repo|repository|history)&quot;,
+]
+
+[[steps]]
+id = &quot;inspect&quot;
+title = &quot;Note the branch and test command&quot;
+do = &quot;bisect&quot;
+both = &quot;git status --porcelain=v1 --untracked-files=all&quot;
+risk = &quot;R&quot;
+save = &quot;project&quot;
+
+[[steps]]
+id = &quot;clone&quot;
+title = &quot;Copy committed history locally&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+flags = [&quot;N&quot;]
+both = &quot;git clone --local --no-hardlinks --no-checkout -- {project.source} {temp}&quot;
+ask = &quot;Test committed history in a temporary local clone? {project.notice}&quot;
+
+[[steps]]
+id = &quot;checkout&quot;
+title = &quot;Check out the current commit in the copy&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git switch --detach {project.bad}&quot;
+hidden = true
+
+[[steps]]
+id = &quot;failure&quot;
+title = &quot;Confirm the test fails now&quot;
+do = &quot;bisect&quot;
+risk = &quot;H&quot;
+command = &quot;{project.test}&quot;
+ask = &quot;Run project tests in the temporary copy? Only run code you trust.&quot;
+timeout_s = 300
+save = &quot;failure&quot;
+
+[[steps]]
+id = &quot;tags&quot;
+title = &quot;Find earlier tags on this branch&quot;
+do = &quot;bisect&quot;
+risk = &quot;R&quot;
+both = &quot;git for-each-ref --merged=HEAD --sort=-creatordate '--format=%(objectname) %(*objectname)' refs/tags&quot;
+save = &quot;search&quot;
+
+[[steps]]
+id = &quot;older&quot;
+title = &quot;Check out an earlier tag in the copy&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git switch --detach {search.candidate}&quot;
+hidden = true
+
+[[steps]]
+id = &quot;baseline&quot;
+title = &quot;Find a passing version&quot;
+do = &quot;bisect&quot;
+risk = &quot;H&quot;
+command = &quot;{project.test}&quot;
+ask = &quot;Run the same tests on {search.candidate}?&quot;
+timeout_s = 300
+save = &quot;good&quot;
+
+[[steps]]
+id = &quot;again&quot;
+title = &quot;Try an older tag if necessary&quot;
+risk = &quot;R&quot;
+if = &quot;good is empty&quot;
+repeat = &quot;older&quot;
+through = &quot;baseline&quot;
+until = &quot;good is set&quot;
+every_ms = 0
+max_s = 1800
+hidden = true
+
+[[steps]]
+id = &quot;start&quot;
+title = &quot;Start Git bisect in the temporary copy&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git bisect start {project.bad} {good}&quot;
+save = &quot;started&quot;
+
+[[steps]]
+id = &quot;run&quot;
+title = &quot;Test commits between the two versions&quot;
+do = &quot;bisect&quot;
+risk = &quot;H&quot;
+command = &quot;git bisect run {project.test}&quot;
+ask = &quot;Let Git run this test command across historical commits? Each version can execute its own code.&quot;
+timeout_s = 1200
+
+[[steps]]
+id = &quot;culprit&quot;
+title = &quot;Check that exactly one commit is responsible&quot;
+do = &quot;bisect&quot;
+risk = &quot;R&quot;
+both = &quot;git rev-parse --verify refs/bisect/bad&quot;
+save = &quot;culprit&quot;
+
+[[steps]]
+id = &quot;reset&quot;
+title = &quot;End the search before reviewing the result&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git bisect reset&quot;
+hidden = true
+
+[[steps]]
+id = &quot;suspect&quot;
+title = &quot;Check out the suspected commit&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git switch --detach {culprit}&quot;
+hidden = true
+
+[[steps]]
+id = &quot;confirm&quot;
+title = &quot;Reproduce the original failure&quot;
+do = &quot;bisect&quot;
+risk = &quot;H&quot;
+command = &quot;{project.test}&quot;
+ask = &quot;Verify that the same test fails at {culprit}?&quot;
+timeout_s = 300
+
+[[steps]]
+id = &quot;show&quot;
+title = &quot;Show the first bad commit&quot;
+do = &quot;bisect&quot;
+risk = &quot;R&quot;
+both = &quot;git show --stat --no-ext-diff --no-textconv {culprit}&quot;
+save = &quot;summary&quot;
+
+[[steps]]
+id = &quot;return&quot;
+title = &quot;Return the copy to the current commit&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git switch --detach {project.bad}&quot;
+hidden = true
+
+[[steps]]
+id = &quot;revert&quot;
+title = &quot;Offer to test a revert in the copy&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git revert --no-edit {culprit}&quot;
+ask = &quot;Try reverting this commit in the copy and offer the result on a new branch?&quot;
+target = &quot;{summary}&quot;
+optional = true
+save = &quot;revert&quot;
+
+[[steps]]
+id = &quot;verify&quot;
+title = &quot;Test the proposed revert&quot;
+if = &quot;revert is set&quot;
+do = &quot;bisect&quot;
+risk = &quot;H&quot;
+command = &quot;{project.test}&quot;
+ask = &quot;Run the full suite on the proposed revert?&quot;
+timeout_s = 300
+
+[[steps]]
+id = &quot;import&quot;
+title = &quot;Copy the verified commit back locally&quot;
+if = &quot;revert is set&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+flags = [&quot;N&quot;]
+both = &quot;git fetch --no-tags --no-recurse-submodules --no-write-fetch-head {temp} {revert.head}&quot;
+ask = &quot;Import this tested commit from the local copy for branch {revert.branch}?&quot;
+optional = true
+save = &quot;imported&quot;
+
+[[steps]]
+id = &quot;branch&quot;
+title = &quot;Keep the tested revert on a new branch&quot;
+if = &quot;imported is set&quot;
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git branch {revert.branch} {revert.head}&quot;
+save = &quot;created&quot;
+
+[[steps]]
+id = &quot;original&quot;
+title = &quot;Check the original checkout&quot;
+do = &quot;bisect&quot;
+risk = &quot;R&quot;
+both = &quot;git symbolic-ref HEAD&quot;
+hidden = true
+
+[[steps]]
+id = &quot;cleanup&quot;
+title = &quot;Always close any unfinished search&quot;
+if = &quot;started is set&quot;
+always = true
+hidden = true
+do = &quot;bisect&quot;
+risk = &quot;C&quot;
+both = &quot;git bisect reset&quot;
+
+[[done]]
+if = &quot;created is set&quot;
+text = &quot;First bad commit · {culprit}. Tested revert on {revert.branch}.&quot;
+check = &quot;command&quot;
+both = &quot;git rev-parse HEAD&quot;
+expect = &quot;= {project.bad}&quot;
+
+[[done]]
+text = &quot;First bad commit · {culprit}. Original branch unchanged.&quot;
+check = &quot;command&quot;
+both = &quot;git rev-parse HEAD&quot;
+expect = &quot;= {project.bad}&quot;
+
+[[undo]]
+if = &quot;created is set&quot;
+text = &quot;Remove only the new revert branch&quot;
+ask = &quot;Delete {revert.branch} if it still points at the tested commit?&quot;
+risk = &quot;H&quot;
+do = &quot;bisect&quot;
+both = &quot;git branch -D {revert.branch}&quot;
+
+[tested]
+linux = &quot;&quot;
+macos = &quot;&quot;
+windows = &quot;2026-12-25&quot;
+note = &quot;Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Windows 0.2.0 predates this skill.&quot;
+</pre>
+<h2>Say any of these</h2><div class="examples"><code>this used to work</code><code>it used to work</code></div>
+<div class="switch"><h2>What it runs</h2><div><button data-shell="sh" aria-pressed="true">bash and zsh</button><button data-shell="pwsh" aria-pressed="false">PowerShell</button></div></div>
+<p class="muted">14 steps · Source build only · Templates only. Replace the values in braces before use.</p>
+<ol><li><div class="step-title"><strong>Note the branch and test command</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git status --porcelain=v1 --untracked-files=all</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git status --porcelain=v1 --untracked-files=all</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Copy committed history locally</strong><span class="warn">Changes state</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git clone --local --no-hardlinks --no-checkout -- {project.source} {temp}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git clone --local --no-hardlinks --no-checkout -- {project.source} {temp}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Confirm the test fails now</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Find earlier tags on this branch</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git for-each-ref --merged=HEAD --sort=-creatordate '--format=%(objectname) %(*objectname)' refs/tags</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git for-each-ref --merged=HEAD --sort=-creatordate '--format=%(objectname) %(*objectname)' refs/tags</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Find a passing version</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Start Git bisect in the temporary copy</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git bisect start {project.bad} {good}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git bisect start {project.bad} {good}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Test commits between the two versions</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git bisect run {project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git bisect run {project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check that exactly one commit is responsible</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git rev-parse --verify refs/bisect/bad</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git rev-parse --verify refs/bisect/bad</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Reproduce the original failure</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Show the first bad commit</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git show --stat --no-ext-diff --no-textconv {culprit}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git show --stat --no-ext-diff --no-textconv {culprit}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Offer to test a revert in the copy</strong><span class="warn">Changes state</span><span>Asks you</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git revert --no-edit {culprit}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git revert --no-edit {culprit}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Test the proposed revert</strong><span class="danger">Hard to undo</span><span>Asks you</span></div><small>If revert is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>{project.test}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Copy the verified commit back locally</strong><span class="warn">Changes state</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><small>If revert is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git fetch --no-tags --no-recurse-submodules --no-write-fetch-head {temp} {revert.head}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git fetch --no-tags --no-recurse-submodules --no-write-fetch-head {temp} {revert.head}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Keep the tested revert on a new branch</strong><span class="warn">Changes state</span></div><small>If imported is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git branch {revert.branch} {revert.head}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git branch {revert.branch} {revert.head}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li></ol><details><summary>Internal and fallback steps</summary><ol><li><div class="step-title"><strong>Check out the current commit in the copy</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {project.bad}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {project.bad}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check out an earlier tag in the copy</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {search.candidate}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {search.candidate}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Try an older tag if necessary</strong><span class="">Reads only</span></div><small>If good is empty</small><div class="sh"></div><div class="pwsh"></div><small>Until good is set, up to 1800 s</small></li><li><div class="step-title"><strong>End the search before reviewing the result</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git bisect reset</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git bisect reset</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check out the suspected commit</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {culprit}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {culprit}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Return the copy to the current commit</strong><span class="warn">Changes state</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {project.bad}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git switch --detach {project.bad}</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Check the original checkout</strong><span class="">Reads only</span></div><div class="sh"><button class="copy" data-copy title="Copy template"><code>git symbolic-ref HEAD</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git symbolic-ref HEAD</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li><li><div class="step-title"><strong>Always close any unfinished search</strong><span class="warn">Changes state</span></div><small>If started is set</small><div class="sh"><button class="copy" data-copy title="Copy template"><code>git bisect reset</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div><div class="pwsh"><button class="copy" data-copy title="Copy template"><code>git bisect reset</code><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></svg></button></div></li></ol></details>
+</section><dl><dt>Finished when</dt><dd>First bad commit · {culprit}. Tested revert on {revert.branch}.<br>First bad commit · {culprit}. Original branch unchanged.</dd><dt>Way back</dt><dd>Remove only the new revert branch</dd><dt>Tested on</dt><dd>Windows, 2026-12-25</dd><dt>Not tested yet</dt><dd>Linux, macOS</dd><dt>Test notes</dt><dd>Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Windows 0.2.0 predates this skill.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/find-regression/steps.toml">skills/find-regression/steps.toml</a></dd></dl></div></main>
+<footer><div class="wrap">
+  <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
+  <section><strong>About the installers</strong><p>Not signed yet, so Windows will ask once. See the <a href="../../docs/signing/">Code signing policy</a> for checksums and source.</p></section>
+  <nav><a href="../../skills/">Skills</a><a href="../../docs/">Docs</a><a href="../../changelog/">Changelog</a></nav>
+  <nav><a href="https://github.com/tanzir71/burl">Source</a><a href="https://github.com/tanzir71/burl/issues">Report a problem</a><a href="https://github.com/tanzir71/burl/blob/main/LICENSE">Licence</a></nav>
+  <small>Burl</small><small>A <a href="https://tanziro.com">tanziro.com</a> project</small>
+</div></footer>
+<div id="notice" role="status"></div>
+</body>
+</html>

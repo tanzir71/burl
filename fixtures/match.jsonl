@@ -103,3 +103,13 @@
 {"say":"publish the next github release","expect":{"skill":"ship-release","slots":{}}}
 {"say":"ship my next version","expect":{"skill":"ship-release","slots":{}}}
 {"say":"ship a new github release","expect":{"skill":"ship-release","slots":{}}}
+{"say":"this used to work","expect":{"skill":"find-regression","slots":{}}}
+{"say":"it used to work","expect":{"skill":"find-regression","slots":{}}}
+{"say":"find what broke it","expect":{"skill":"find-regression","slots":{}}}
+{"say":"find which commit broke this","expect":{"skill":"find-regression","slots":{}}}
+{"say":"find out what broke the tests","expect":{"skill":"find-regression","slots":{}}}
+{"say":"identify the first bad commit","expect":{"skill":"find-regression","slots":{}}}
+{"say":"locate the regression","expect":{"skill":"find-regression","slots":{}}}
+{"say":"find the breaking commit","expect":{"skill":"find-regression","slots":{}}}
+{"say":"bisect the repository","expect":{"skill":"find-regression","slots":{}}}
+{"say":"bisect this repo","expect":{"skill":"find-regression","slots":{}}}

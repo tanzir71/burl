@@ -157,3 +157,11 @@
 {"run":"gh release edit v1.2.4 --draft=false","expect":"C","add":"N"}
 {"run":"gh release delete v1.2.4 --cleanup-tag --yes","expect":"H","add":"N"}
 {"run":"npm publish --ignore-scripts --registry https://registry.npmjs.org/","expect":"H","add":"N"}
+{"run":"git switch --detach abc123","expect":"C"}
+{"run":"git bisect start abc123 def456","expect":"C"}
+{"run":"git bisect reset","expect":"C"}
+{"run":"git bisect run cargo test","expect":"C"}
+{"run":"git rev-parse --verify refs/bisect/bad","expect":"R"}
+{"run":"git for-each-ref --merged=HEAD --sort=-creatordate refs/tags","expect":"R"}
+{"run":"git show --stat --no-ext-diff --no-textconv abc123","expect":"R"}
+{"run":"git revert --no-edit abc123","expect":"C"}

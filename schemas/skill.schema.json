@@ -57,7 +57,7 @@
         "each": { "type": "string" }, "let": { "type": "object", "additionalProperties": { "type": "string" } },
         "try_first": { "type": "boolean" }, "on_error": { "enum": ["stop", "go_on", "drop_item"] },
         "attach": { "type": "string" }, "keep_item_if": { "type": "string" },
-        "repeat": { "type": "string" }, "until": { "$ref": "#/$defs/condition" }, "every_ms": { "type": "integer" },
+        "repeat": { "type": "string" }, "through": { "type": "string" }, "until": { "$ref": "#/$defs/condition" }, "every_ms": { "type": "integer" },
         "max_s": { "type": "integer" }, "on_timeout": { "enum": ["stop", "go_on"] },
         "glob": { "type": "string" }, "text": { "type": "string" }, "source": { "type": "string" }, "target": { "type": "string" },
         "also": { "type": "array", "items": { "type": "string" } }, "folder": { "type": "string" }, "base": { "type": "string" },

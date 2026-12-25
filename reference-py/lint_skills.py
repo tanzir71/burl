@@ -9,7 +9,7 @@ SLOT_TYPES = set(b.TYPES) | {"choice", "command", "version", "repo"}
 SAMPLE = {"port": 3000, "pids": 18244, "item": "old", "temp": "/tmp/burl-x/copy", "url": "https://example.com", "key": "/home/me/.ssh/k",
           "lease": "--force-with-lease=gh-pages:abc", "file": "./build.sh", "tool": "git", "width": 100}
 ACTIONS = """command new_tab stop list pick trash copy_new copy_tree check_links process_info project_info use_runtime free_space
-measure clear github_pages github_pages_wait start_docker find_program merge fork release none""".split()
+measure clear github_pages github_pages_wait start_docker find_program merge fork release bisect none""".split()
 CHECKS = "http command files_exist last_step_ok free_space_up".split()
 bad, lines = [], []
 gate = b.Gate()
@@ -68,6 +68,8 @@ for f in sorted((b.ROOT / "skills").glob("*/steps.toml")):
         check_step(f"{d['id']}/{s['id']}", s, known)
         if "repeat" in s and s["repeat"] not in [x["id"] for x in d["steps"]]:
             bad.append(f"{d['id']}/{s['id']}: repeats a step that is not there")
+        if "through" in s and s["through"] not in [x["id"] for x in d["steps"]]:
+            bad.append(f"{d['id']}/{s['id']}: missing end of repeat")
     for i, x in enumerate(d["done"]):
         if x["check"] not in CHECKS:
             bad.append(f"{d['id']}: unknown check {x['check']}")
