@@ -2,7 +2,7 @@
 
 Work from top to bottom. Tick a box when its check passes. After each milestone, add a dated note under it: what works, what does not, what the next session needs to know.
 
-**Now** — [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) is the Windows x64 release. The maintainer accepted the automated M9 checks. Next up are merge conflicts and syncing a fork.
+**Now** — [Burl 0.2.0](https://github.com/tanzir71/burl/releases/tag/v0.2.0) is the Windows x64 release. The maintainer accepted the automated M9 checks. Source builds include the later chains, tab groups and output links. The engine trial is next.
 
 ## M0. Repo and landing page
 
@@ -223,5 +223,10 @@ All 116 default workspace checks, 474 reference cases, strict Clippy and 51 site
 Five thread tests, an eight-thread restart across processes, eight app tests, strict Clippy and 51 site pages passed. Native Windows previews checked the sidebar and group picker with Ctrl Shift G and Enter.
 Groups stay local and support names up to 48 characters. Older saved sessions open ungrouped. [Controls](site/docs/terminal.md#thread-groups-in-source-builds) describe the source feature. Windows 0.2.0 predates it.
 
-- [ ] Snippets of output as links
+- [x] Snippets of output as links
+
+**2026-12-25** — [Alt K](site/docs/terminal.md#output-links-in-source-builds) previews masked output from a selection or filtered block. Enter copies the reviewed text in a URL fragment. Esc clears the preview. Link creation requires a source build.
+The Windows preview, workspace tests, strict Clippy, 474 reference cases and 52 site pages passed. Chromium and WebKit checks covered plain text, invalid links, clipboard actions and requests at 1440, 390 and 320 pixels.
+Links hold up to 4 KiB. The [reader](https://tanzir71.github.io/burl/snippet/) needs JavaScript. Anyone with the link can read it, so check for secrets that masking might miss.
+
 - [ ] Test `libghostty-vt` as the engine

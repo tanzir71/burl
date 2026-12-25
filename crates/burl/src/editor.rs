@@ -140,6 +140,10 @@ impl Shell {
         let entry = &self.blocks.entries[i];
         match action {
             Action::Offer => self.accept_offer(i, w, cx),
+            Action::Link => {
+                cx.emit(super::PaneEvent::Snippet(self.blocks.excerpt(i)));
+                return;
+            }
             Action::Copy => {
                 let text = entry.copy();
                 cx.write_to_clipboard(ClipboardItem::new_string(if text.is_empty() {
@@ -280,6 +284,7 @@ impl Shell {
                 let action = match key {
                     "a" => Action::Offer,
                     "c" => Action::Copy,
+                    "k" => Action::Link,
                     "r" => Action::Again,
                     "b" => Action::Bookmark,
                     "l" => Action::Fold,
@@ -287,12 +292,13 @@ impl Shell {
                     "f" => Action::Filter,
                     _ => return false,
                 };
-                self.block_action(
-                    self.blocks.current.unwrap_or(self.blocks.entries.len() - 1),
-                    action,
-                    w,
-                    cx,
-                );
+                let mut index = self.blocks.current.unwrap_or(self.blocks.entries.len() - 1);
+                if matches!(action, Action::Link)
+                    && let Some((i, _, _)) = self.blocks.selection
+                {
+                    index = i;
+                }
+                self.block_action(index, action, w, cx);
                 return true;
             }
             if m.shift && matches!(key, "pageup" | "pagedown") {

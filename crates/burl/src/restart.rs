@@ -142,6 +142,7 @@ fn rendered_restart() {
             "zoom",
             "groups",
             "group-picker",
+            "snippet",
         ] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -226,6 +227,7 @@ fn rendered_restart() {
             | "zoom"
             | "groups"
             | "group-picker"
+            | "snippet"
     );
     if stage == "zoom" {
         book.zoom_steps = 10;
@@ -350,7 +352,25 @@ fn rendered_restart() {
                     }
                 });
             }
-            if matches!(stage.as_str(), "groups" | "group-picker") {
+            if stage == "snippet" {
+                workspace.update(cx, |this, cx| {
+                    this.active().update(cx, |shell, _| {
+                        shell.blocks.push(Arc::new(burl_term::Block {
+                            command: "cargo test".into(),
+                            folder: "project".into(),
+                            exit: Some(1),
+                            elapsed: Duration::from_millis(812),
+                            output: Frame::transcript(
+                                burl_term::Size { rows: 4, cols: 70, cell_width: 8, cell_height: 20 },
+                                t.colors,
+                                b"running 8 tests\r\ntest config::read ... FAILED\r\nexpected user@example.com\r\n7 passed, 1 failed",
+                            ),
+                        }));
+                        shell.hooked = true;
+                    });
+                    assert!(this.shortcut(&Keystroke::parse("alt-k").unwrap(), w, cx));
+                });
+            } else if matches!(stage.as_str(), "groups" | "group-picker") {
                 workspace.update(cx, |this, cx| {
                     for (id, name, group) in [
                         (8, "Fix the failing test", "Release"),
@@ -559,6 +579,11 @@ fn rendered_restart() {
                     } else if stage == "unmatched" {
                         let task = view.active().read(cx).task.as_ref().unwrap();
                         assert!(task.sheet.needs_model && !task.active());
+                    } else if stage == "snippet" {
+                        assert!(matches!(view.dialog, Some(Dialog::Snippet(_))));
+                        let s = view.snippet.as_ref().unwrap().as_ref().unwrap();
+                        assert!(s.text().contains("expected [an email]"));
+                        assert!(!s.text().contains("cargo test"));
                     } else if matches!(stage.as_str(), "groups" | "group-picker") {
                         assert_eq!(view.book.groups().len(), 3);
                         assert!(view.book.folded_groups.contains("Local"));
@@ -611,7 +636,7 @@ fn rendered_restart() {
                             .values()
                             .filter(|s| s.read(cx).active.get())
                             .count(),
-                        usize::from(stage != "group-picker")
+                        usize::from(!matches!(stage.as_str(), "group-picker" | "snippet"))
                     );
                     let window = cx.windows()[0];
                     window
@@ -620,6 +645,13 @@ fn rendered_restart() {
                             w.refresh();
                             w.draw(cx).clear(cx);
                             let image = w.render_to_image().unwrap();
+                            if stage == "snippet" {
+                                check.update(cx, |this, cx| {
+                                    assert!(this.shortcut(&Keystroke::parse("escape").unwrap(), w, cx));
+                                    assert!(this.dialog.is_none() && this.snippet.is_none());
+                                    assert!(this.active().read(cx).active.get());
+                                });
+                            }
                             std::thread::spawn(move || {
                                 image
                                     .save(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
@@ -627,6 +659,7 @@ fn rendered_restart() {
                                             "zoom" => "../../target/burl-zoom.png",
                                             "groups" => "../../target/burl-groups.png",
                                             "group-picker" => "../../target/burl-group-picker.png",
+                                            "snippet" => "../../target/burl-snippet.png",
                                             "taste" => "../../target/burl-taste.png",
                                             "memory" => "../../target/burl-memory.png",
                                             "sync" => "../../target/burl-sync.png",

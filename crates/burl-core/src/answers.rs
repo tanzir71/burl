@@ -26,7 +26,7 @@ pub(crate) fn score(yes: f64, no: f64) -> (f64, &'static str) {
     (round(score, 100.), status)
 }
 
-pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
+fn mask_rules() -> &'static [(&'static str, Regex)] {
     static RULES: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
         [
         ("a private key",r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"),
@@ -37,9 +37,41 @@ pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
         ("an email",r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
     ].into_iter().map(|(label,pat)|(label,Regex::new(pat).unwrap())).collect()
     });
+    &RULES
+}
+
+fn home_patterns(home: &str) -> impl Iterator<Item = Regex> + '_ {
+    [
+        home.replace('\\', "\\\\"),
+        home.replace('\\', "/"),
+        home.to_string(),
+    ]
+    .into_iter()
+    .filter(|_| !home.is_empty())
+    .map(|path| Regex::new(&format!("(?i){}", regex::escape(&path))).unwrap())
+}
+
+/// Locate sensitive bytes before cutting out any rows or columns. A selection
+/// can start after a password label or in the middle of a multiline key.
+pub fn sensitive_ranges(text: &str, home: &str) -> Vec<std::ops::Range<usize>> {
+    let mut ranges = Vec::new();
+    for (_, rx) in mask_rules() {
+        ranges.extend(
+            rx.captures_iter(text)
+                .map(|c| c.get(1).or_else(|| c.get(0)).unwrap().range()),
+        );
+    }
+    for rx in home_patterns(home) {
+        ranges.extend(rx.find_iter(text).map(|m| m.range()));
+    }
+    ranges.sort_unstable_by_key(|r| r.start);
+    ranges
+}
+
+pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
     let mut result = text.to_owned();
     let mut hidden = Vec::new();
-    for &(label, ref rx) in RULES.iter() {
+    for &(label, ref rx) in mask_rules() {
         result = rx
             .replace_all(&result, |c: &Captures| {
                 let m = c.get(0).unwrap();
@@ -56,17 +88,10 @@ pub fn mask(text: &str, home: &str) -> (String, Vec<&'static str>) {
             })
             .into_owned();
     }
-    if !home.is_empty() {
-        for path in [
-            home.replace('\\', "\\\\"),
-            home.replace('\\', "/"),
-            home.to_string(),
-        ] {
-            let rx = Regex::new(&format!("(?i){}", regex::escape(&path))).unwrap();
-            if rx.is_match(&result) {
-                hidden.push("a home folder");
-                result = rx.replace_all(&result, "~").into_owned();
-            }
+    for rx in home_patterns(home) {
+        if rx.is_match(&result) {
+            hidden.push("a home folder");
+            result = rx.replace_all(&result, "~").into_owned();
         }
     }
     (result, hidden)

@@ -69,6 +69,14 @@ Drag across text to select it. Double-click to select a word or triple-click to 
 
 Press Ctrl C to copy a selection. With no selection, Ctrl C interrupts the running program. Ctrl Shift C only copies.
 
+### Output links in source builds
+
+Select part of a completed block and press **Alt K**. With no selection, Alt K uses the chosen block’s output. A filter limits the excerpt to matching rows. Commands and folder metadata stay out of the link.
+
+Check the masked preview for anything private. Press Enter to copy the link or Esc to cancel. A link holds up to 4 KiB of text. Select fewer lines if your chat app cuts off long links. Anyone with the link can read it. [How the link works](../../privacy/).
+
+Opening a link needs only a browser with JavaScript. Alt C copies the plain text from the page. Creating links requires a source build newer than Windows 0.2.0.
+
 ## Paste
 
 Press Ctrl V. Outside the composer, some programs treat pasted line breaks as Enter. In that case Burl asks before sending a multiline paste. Press Ctrl Enter to send it or Esc to cancel.

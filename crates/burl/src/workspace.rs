@@ -39,6 +39,7 @@ pub struct Workspace {
     error: Option<String>,
     input: Entity<InputState>,
     dialog: Option<Dialog>,
+    snippet: Option<Result<burl_harness::snippet::Snippet, &'static str>>,
     choice: usize,
     search_id: u64,
     hits: Vec<(String, String, Action)>,
@@ -221,6 +222,7 @@ impl Workspace {
             launch_path: None,
             input,
             dialog: None,
+            snippet: None,
             choice: 0,
             search_id: 0,
             hits: Vec::new(),
@@ -320,6 +322,7 @@ impl Workspace {
     ) {
         self.models.page = None;
         self.dialog = None;
+        self.snippet = None;
         self.card = None;
         self.hover = None;
         self.overlay = false;
@@ -416,6 +419,31 @@ impl Workspace {
         let current = self.book.active == tid;
         let t = self.book.thread_mut(tid);
         match event {
+            PaneEvent::Snippet(excerpt) => {
+                if !current || self.dialog.is_some() || self.draft.is_some() {
+                    return;
+                }
+                if t.focus != id {
+                    t.focus = id;
+                    self.activate(w, cx);
+                }
+                // The dialog identity also invalidates late results after Esc and reopen.
+                self.search_id += 1;
+                let dialog = Dialog::Snippet(self.search_id);
+                self.action(Action::Show(dialog), w, cx);
+                let excerpt = excerpt.clone();
+                let work = cx.background_spawn(async move { excerpt.prepare() });
+                cx.spawn(async move |this, cx| {
+                    let result = work.await;
+                    let _ = this.update(cx, |this, cx| {
+                        if this.dialog == Some(dialog) {
+                            this.snippet = Some(result);
+                            cx.notify();
+                        }
+                    });
+                })
+                .detach();
+            }
             PaneEvent::Launch(command, cwd, path) => {
                 let was = self.book.active;
                 self.launch_path = path.clone();

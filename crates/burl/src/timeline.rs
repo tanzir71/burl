@@ -16,6 +16,7 @@ const MORE: f32 = 30.;
 #[derive(Clone, Copy)]
 pub enum Action {
     Copy,
+    Link,
     Again,
     Filter,
     Bookmark,
@@ -32,7 +33,7 @@ pub struct Entry {
     expanded: bool,
     pub query: String,
     pub offer: Option<String>,
-    matches: Option<Vec<usize>>,
+    matches: Option<Arc<Vec<usize>>>,
 }
 impl Entry {
     pub fn word(&self, p: Position) -> Option<(Position, Position)> {
@@ -78,7 +79,7 @@ impl Entry {
     fn len(&self) -> usize {
         self.matches
             .as_ref()
-            .map_or(self.block.output.rows.len(), Vec::len)
+            .map_or(self.block.output.rows.len(), |m| m.len())
     }
     fn visible(&self) -> usize {
         if self.folded {
@@ -108,9 +109,11 @@ impl Entry {
         let needle = query.to_lowercase();
         let output = &self.block.output;
         self.matches = (!needle.is_empty()).then(|| {
-            (0..output.rows.len())
-                .filter(|i| output.line(*i).to_lowercase().contains(&needle))
-                .collect()
+            Arc::new(
+                (0..output.rows.len())
+                    .filter(|i| output.line(*i).to_lowercase().contains(&needle))
+                    .collect(),
+            )
         });
     }
     fn timing(&self) -> String {
@@ -278,22 +281,26 @@ impl Timeline {
             for span in &e.block.output.rows[y] {
                 let left = if y == a.row { a.col } else { 0 };
                 let right = if y == b.row { b.col + 1 } else { usize::MAX };
-                if span.col + span.width <= left || span.col >= right {
-                    continue;
-                }
-                if span.text.is_ascii() && span.text.len() == span.width {
-                    s.push_str(
-                        &span.text
-                            [left.saturating_sub(span.col)..(right - span.col).min(span.width)],
-                    );
-                } else {
-                    s.push_str(&span.text);
+                if let Some(bytes) = span.selected_bytes(left, right) {
+                    s.push_str(&span.text[bytes]);
                 }
             }
             s.truncate(s.trim_end_matches(' ').len());
             lines.push(s);
         }
         Some(lines.join("\n")).filter(|s| !s.is_empty())
+    }
+
+    pub fn excerpt(&self, i: usize) -> burl_harness::snippet::Excerpt {
+        let e = &self.entries[i];
+        burl_harness::snippet::Excerpt {
+            block: e.block.clone(),
+            matches: e.matches.clone(),
+            selection: self
+                .selection
+                .filter(|(n, _, _)| *n == i)
+                .map(|(_, a, b)| ordered(a, b)),
+        }
     }
 
     pub fn view(
@@ -349,12 +356,14 @@ impl Timeline {
                             .text_color(rgb(t.faint))
                             .child(format!("Alt {key}")),
                     )
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .on_click(move |_, w, cx| act(index, action, w, cx))
             };
             let mut tools = div().flex().items_center().gap(px(2.)).bg(rgb(bg));
-            let compact = width < 910.;
+            let compact = width < 1010.;
             for (action, label, key) in [
                 (Action::Copy, "Copy", "C"),
+                (Action::Link, "Link", "K"),
                 (Action::Again, "Run again", "R"),
                 (Action::Filter, "Filter", "F"),
                 (
@@ -627,5 +636,12 @@ mod tests {
         t.entries[0].filter("line 1");
         t.selection = Some((0, Position { row: 10, col: 5 }, Position { row: 1, col: 3 }));
         assert_eq!(t.selected().as_deref(), Some("e 1\nline 1"));
+        assert_eq!(t.excerpt(0).prepare().unwrap().text(), "e 1\nline 1");
+        t.selection = Some((
+            0,
+            Position { row: 1, col: 17 },
+            Position { row: 1, col: 18 },
+        ));
+        assert!(t.excerpt(0).prepare().is_err());
     }
 }

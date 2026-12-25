@@ -9,6 +9,7 @@ pub(super) enum Dialog {
     RenameGroup(Id),
     Find,
     Confirm(Id),
+    Snippet(u64),
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Action {
@@ -136,10 +137,17 @@ impl Workspace {
                 }
             }
             Show(d) => {
+                self.snippet = None;
                 self.dialog = Some(d);
                 self.hits.clear();
                 self.choice = 0;
                 self.active().read(cx).active.set(false);
+                if matches!(d, Dialog::Snippet(_)) {
+                    let focus = self.active().read(cx).focus.clone();
+                    w.focus(&focus, cx);
+                    cx.notify();
+                    return;
+                }
                 let value = match d {
                     Dialog::Rename(n) => self.book.thread(n).title.clone(),
                     Dialog::RenameGroup(n) => self.book.thread(n).tab_group.clone(),
@@ -165,6 +173,16 @@ impl Workspace {
             }
             Cancel => {}
             Accept => match self.dialog {
+                Some(Dialog::Snippet(_)) => {
+                    let Some(Ok(snippet)) = &self.snippet else {
+                        return;
+                    };
+                    cx.write_to_clipboard(ClipboardItem::new_string(snippet.link()));
+                    self.active().update(cx, |s, cx| {
+                        s.composer.message = Some("Output link copied".into());
+                        cx.notify();
+                    });
+                }
                 Some(Dialog::Rename(n)) => {
                     self.book.thread_mut(n).rename(&self.input.read(cx).value())
                 }
@@ -206,7 +224,7 @@ impl Workspace {
                 "down" => {
                     self.choice = (self.choice + 1).min(self.results(cx).len().saturating_sub(1))
                 }
-                _ => return matches!(d, Dialog::Confirm(_)),
+                _ => return matches!(d, Dialog::Confirm(_) | Dialog::Snippet(_)),
             }
             return true;
         }
@@ -529,6 +547,7 @@ impl Workspace {
             Dialog::Search => "Search threads".into(),
             Dialog::Find => "Find in this thread".into(),
             Dialog::Palette => "Command palette".into(),
+            Dialog::Snippet(_) => "Review output link".into(),
             Dialog::Confirm(id) => format!(
                 "Stop running programs and put away “{}”?",
                 self.book.thread(id).title
@@ -549,7 +568,32 @@ impl Workspace {
             .rounded(px(t.radius))
             .shadow_lg()
             .child(div().font_weight(FontWeight::SEMIBOLD).child(title));
-        if !matches!(d, Dialog::Confirm(_)) {
+        let mut can_accept = true;
+        if matches!(d, Dialog::Snippet(_)) {
+            match &self.snippet {
+                Some(Ok(snippet)) => {
+                    panel = panel
+                        .child(div().text_color(rgb(t.muted)).child("Anyone with the link can read this text. Check for secrets before copying."))
+                        .child(div().id("snippet-preview")
+                            .role(gpui::Role::Group)
+                            .aria_label(snippet.text().to_owned())
+                            .bg(rgb(t.sunken)).rounded(px(5.)).p(px(10.))
+                            .font_family("Lilex").text_size(px(t.small)).line_height(px(t.line))
+                            .max_h(px((f32::from(w.viewport_size().height) - 242.).clamp(60., 380.)))
+                            .overflow_y_scroll()
+                            .child(snippet.text().to_owned()))
+                        .child(div().text_color(rgb(t.faint)).text_size(px(t.small)).child(
+                            format!("{} bytes · Included in the link · No upload", snippet.text().len())));
+                }
+                result => {
+                    can_accept = false;
+                    panel = panel.child(match result {
+                        Some(Err(message)) => *message,
+                        _ => "Checking for sensitive text…",
+                    });
+                }
+            }
+        } else if !matches!(d, Dialog::Confirm(_)) {
             panel = panel.child(
                 div()
                     .h(px(32.))
@@ -613,12 +657,18 @@ impl Workspace {
             Dialog::Rename(_) | Dialog::RenameGroup(_) => "Save",
             Dialog::GroupThread(_) => "Apply",
             Dialog::Confirm(_) => "Stop and put away",
+            Dialog::Snippet(_) => "Copy link",
             _ => "Open",
         };
         for (name, key, a) in [(accept, "Enter", Accept), ("Cancel", "Esc", Cancel)] {
+            if a == Accept && !can_accept {
+                continue;
+            }
             buttons = buttons.child(
                 div()
                     .id(key)
+                    .role(gpui::Role::Button)
+                    .aria_label(format!("{name} {key}"))
                     .cursor_pointer()
                     .flex()
                     .gap(px(8.))

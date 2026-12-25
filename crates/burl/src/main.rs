@@ -32,6 +32,7 @@ use std::{cell::Cell, sync::Arc};
 use window::{Icons, Theme};
 
 enum PaneEvent {
+    Snippet(burl_harness::snippet::Excerpt),
     Models(String),
     Habit(&'static str, burl_core::taste::Habit),
     Typing,

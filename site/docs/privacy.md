@@ -12,6 +12,12 @@ Burl sends no usage reports and uploads no crashes. Commands you run can use the
 
 Daily update checks are off initially. If you turn them on, Burl requests release metadata from GitHub and caches it locally. GitHub receives your IP address and ordinary request headers. Only choosing an update downloads its installer. No command history or project text is included. [Read about verification](../docs/signing/).
 
+## Output links
+
+In source builds, Alt K prepares an output link locally. Review the text before copying it. Burl masks recognized secrets, but it can miss sensitive details. The link includes the preview as readable data after the #. This part stays out of the request for the page. The reader displays it as plain text in your browser.
+
+The link is unencrypted and cannot be revoked. Anyone who sees it can read and forward the output. Clipboard tools, chat services and browser history may keep copies.
+
 ## Learning and sync
 
 When learning is enabled, Burl keeps recent masked offers, commands and exits in the local database. Project habits and facts live inside the project under `.burl/taste` and `.burl/memory.md`. Check these files before committing a project. Global habits and personal skills live under `~/.burl`.

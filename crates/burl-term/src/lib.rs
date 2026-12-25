@@ -66,6 +66,19 @@ pub struct Span {
     pub style: Style,
     pub link: Option<String>,
 }
+impl Span {
+    /// A double-width character belongs to both cells and is never split.
+    pub fn selected_bytes(&self, left: usize, right: usize) -> Option<std::ops::Range<usize>> {
+        if self.col + self.width <= left || self.col >= right {
+            return None;
+        }
+        Some(if self.text.is_ascii() && self.text.len() == self.width {
+            left.saturating_sub(self.col)..(right - self.col).min(self.width)
+        } else {
+            0..self.text.len()
+        })
+    }
+}
 #[derive(Default, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Frame {
     pub rows: Vec<Vec<Span>>,
@@ -79,6 +92,9 @@ pub struct Frame {
     pub history: usize,
 }
 impl Frame {
+    pub fn wraps(&self, row: usize) -> bool {
+        self.wraps[row]
+    }
     pub fn line(&self, index: usize) -> String {
         let mut s = String::new();
         for span in &self.rows[index] {

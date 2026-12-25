@@ -7,5 +7,6 @@ pub mod models;
 mod process;
 pub mod router;
 pub mod runner;
+pub mod snippet;
 pub mod threads;
 pub mod updates;

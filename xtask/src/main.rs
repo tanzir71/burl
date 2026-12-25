@@ -199,6 +199,7 @@ fn build() -> Result<()> {
     shared_bytes += css.len();
     fs::write("docs/assets/site.css", css)?;
     shared_bytes += fs::copy("site/site.js", "docs/assets/site.js")? as usize;
+    shared_bytes += fs::copy("site/snippet.js", "docs/assets/snippet.js")? as usize;
     let site = Site {
         layout: downloads(&fs::read_to_string("site/page.html")?, windows)?,
         shared_bytes,
@@ -229,6 +230,11 @@ fn build() -> Result<()> {
         .replace("@featured@", &skills::generate(&site)?)
         .replace("@rings@", &rings());
     site.page("", "Burl — A native terminal in Rust", &index)?;
+    site.page(
+        "snippet",
+        "Terminal output · Burl",
+        &fs::read_to_string("site/snippet.html")?,
+    )?;
     for entry in fs::read_dir("site/docs")? {
         let path = entry?.path();
         if path.extension().is_some_and(|ext| ext == "md") {

@@ -67,6 +67,8 @@ footer small:last-child { grid-column: -2; text-align: right }
 .prose h2 { font-size: 21px; margin-top: 36px }
 .prose p, .prose pre { margin-top: 16px }
 .prose pre { padding: 16px; background: var(--bg-sunken) }
+.snippet pre { border-radius: var(--radius-sheet); border: 1px solid var(--line-soft); background: var(--bg-raised); font: 400 14px/22px Lilex, monospace; font-variant-ligatures: none; unicode-bidi: plaintext }
+.snippet kbd { color: var(--text-muted) }
 #notice:not(:empty) { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text-main); color: var(--bg-window); padding: 8px 14px; border-radius: var(--radius-sheet) }
 @media (max-width: 1040px) {
   .hero { grid-template-columns: 48% 48% }

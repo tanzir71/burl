@@ -14,6 +14,7 @@ GitHub Pages serves `docs/` on `main`. `cargo xtask site` writes it. No framewor
 | `/burl/docs/` | `site/docs/*.md`: install, threads, slash commands, skills, taste, models, sync, privacy |
 | `/burl/changelog/` | `CHANGELOG.md` |
 | `/burl/privacy/` | Also on the home page |
+| `/burl/snippet/` | `site/snippet.html` and `site/snippet.js` read output links in the browser |
 
 - Every link is relative, because the site lives under `/burl/`. `xtask` fails on a link that starts with `/`.
 - A page weighs 1 MB at most, fonts included. The two web fonts in `assets/fonts/web` are 90 KB together.
