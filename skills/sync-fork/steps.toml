@@ -1,0 +1,158 @@
+id = "sync-fork"
+version = 1
+title = "Sync a fork"
+group = "chain"
+source_only = true
+guard = "git rev-parse HEAD"
+phrases = [
+  "(update|sync|synchronize|refresh) [my|our|this|the|a] [github|git] fork [with upstream|from upstream|with the original]",
+  "(bring|keep) [my|our|this|the] fork up to date",
+  "pull [the] [latest] (changes|updates) (from upstream into|into) [my|this|the] fork",
+]
+
+[[steps]]
+id = "inspect"
+title = "Check this branch, local edits and remotes"
+risk = "R"
+do = "fork"
+both = "git status --porcelain=v1 --no-renames --untracked-files=all -z"
+save = "fork"
+
+[[steps]]
+id = "discover"
+title = "Find the parent if upstream is missing"
+if = "fork.upstream is empty"
+risk = "R"
+flags = ["N"]
+do = "fork"
+let = { repository = "https://github.com/{fork.repo}" }
+both = "gh repo view {repository} --json parent"
+ask = "Ask GitHub which repository {fork.repo} was forked from?"
+save = "parent"
+
+[[steps]]
+id = "add"
+title = "Connect the parent as upstream"
+if = "fork.upstream is empty"
+risk = "C"
+do = "fork"
+let = { address = "https://github.com/{parent}.git" }
+both = "git remote add upstream {address}"
+ask = "Add this parent as the upstream remote?"
+
+[[steps]]
+id = "fetch"
+title = "Fetch the same branch from upstream"
+risk = "R"
+flags = ["N"]
+do = "fork"
+let = { refspec = "refs/heads/{fork.branch}:refs/remotes/upstream/{fork.branch}" }
+both = "git fetch --no-recurse-submodules --no-tags upstream {refspec}"
+ask = "Fetch {fork.branch} from {fork.upstream}?"
+save = "tip"
+
+[[steps]]
+id = "compare"
+title = "Count local and incoming commits"
+risk = "R"
+do = "fork"
+let = { span = "HEAD...{tip}" }
+both = "git rev-list --left-right --count {span}"
+save = "plan"
+
+[[steps]]
+id = "stash"
+title = "Set local work aside if needed"
+if = "plan.change is set and fork.dirty is set"
+risk = "C"
+do = "fork"
+both = "git stash push --include-untracked -m burl-before-sync"
+ask = "Stash tracked and untracked changes? You can apply them after syncing. The stash will be kept."
+save = "stash"
+
+[[steps]]
+id = "backup"
+title = "Keep local commits on a separate branch"
+if = "plan.action = backup"
+risk = "C"
+do = "fork"
+both = "git branch {plan.backup} {fork.base}"
+ask = "Save the local history on {plan.backup}?"
+
+[[steps]]
+id = "align"
+title = "Move the backed-up branch to upstream"
+if = "plan.action = backup"
+risk = "H"
+do = "fork"
+both = "git reset --keep {tip}"
+ask = "Your old tip is saved on {plan.backup}. Move {fork.branch} to upstream?"
+
+[[steps]]
+id = "fast"
+title = "Fast-forward without rewriting commits"
+if = "plan.action = fast"
+risk = "C"
+do = "fork"
+both = "git merge --ff-only --no-overwrite-ignore {tip}"
+ask = "Incoming commits · {plan.behind}. Fast-forward {fork.branch}?"
+
+[[steps]]
+id = "merge"
+title = "Keep both histories in a merge"
+if = "plan.action = merge"
+risk = "C"
+do = "fork"
+both = "git merge --no-ff --no-edit --no-overwrite-ignore {tip}"
+ask = "Merge both histories on {fork.branch}? Conflicts will need review."
+
+[[steps]]
+id = "verify"
+title = "Check the updated branch against upstream"
+risk = "R"
+do = "fork"
+let = { span = "HEAD...{tip}" }
+both = "git rev-list --left-right --count {span}"
+save = "updated"
+
+[[steps]]
+id = "push"
+title = "Offer to push to your fork"
+if = "updated.push is set"
+risk = "C"
+flags = ["N"]
+do = "fork"
+let = { destination = "{updated.head}:refs/heads/{fork.branch}" }
+both = "git push --no-follow-tags --recurse-submodules=no origin {destination}"
+ask = "Push {fork.branch} to {fork.origin} without forcing? Decline to keep the update local."
+optional = true
+
+[[steps]]
+id = "restore"
+title = "Offer to reapply stashed work"
+if = "stash is set"
+risk = "C"
+do = "fork"
+both = "git stash apply --index {stash}"
+ask = "Apply your saved changes now? The stash will stay available either way."
+optional = true
+
+[[done]]
+text = "{updated.summary}"
+check = "command"
+both = "git rev-parse HEAD"
+expect = "= {updated.head}"
+
+[[undo]]
+if = "plan.change is set"
+text = "Return to the previous local commit"
+risk = "H"
+do = "fork"
+ask = "Move the clean local branch back to its previous commit? Stash and backup branches stay available."
+both = "git reset --keep {fork.base}"
+
+[tested]
+linux = ""
+macos = ""
+windows = "2026-12-25"
+note = "Windows 0.2.0 predates this skill. Local Git remotes covered fast-forward, a backup branch, merge, stash and reapply, changed destinations, push and undo. A local GitHub CLI fixture supplied the parent."

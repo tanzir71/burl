@@ -169,8 +169,19 @@ Read [tasks and chains](handover/reference/tasks-and-chains.md), starting with c
 Windows disposable Git tests covered real conflict output, both sides, manual edits, cancellation, abort, stale files and index, failed tests, both commit parents and local undo. Workspace tests, strict Clippy and all 331 reference cases passed.
 Limited to regular UTF-8 text in two-parent merges. Rebase and binary conflicts need manual resolution. Undo requires the same clean branch with no remotes or ignored files. The optional local suggestion path still needs a live model check.
 
-- [ ] Sync a fork
-- [ ] The seven other chains in the reference
+- [x] Sync a fork
+
+**2026-12-25** — The [source skill](skills/sync-fork/SKILL.md) updates the checked-out branch. It compares before asking to stash so a current branch keeps its edits. A fast-forward or backup and reset must match upstream exactly. An approved merge retains both parents and reports the remaining local commits.
+Seven Windows scenarios passed against disposable Git repositories, including an ordinary push, a rejected push, destination changes, stash and reapply, divergence and undo. Parent discovery used a simulated GitHub CLI. Live GitHub fork sync remains untested.
+Workspace tests, strict Clippy, 351 reference cases and the 45-page site passed. Windows 0.2.0 predates the new Git skills. The seven remaining chains are listed below in reference order.
+
+- [ ] Fix a failing test in a loop (2)
+- [ ] Ship a release (5)
+- [ ] Find what broke it with Git bisect (8)
+- [ ] Deploy to a server over SSH with rollback (9)
+- [ ] Rotate an SSH key (10)
+- [ ] Back up and migrate a PostgreSQL database (11)
+- [ ] Debug a crashing container (14)
 - [ ] Tab groups
 - [ ] Snippets of output as links
 - [ ] Test `libghostty-vt` as the engine

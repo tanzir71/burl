@@ -170,6 +170,33 @@
     "url": "skills/resolve-merge/"
   },
   {
+    "id": "sync-fork",
+    "title": "Sync a fork",
+    "group": "chain",
+    "version": 1,
+    "steps": 13,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Windows 0.2.0 predates this skill. Local Git remotes covered fast-forward, a backup branch, merge, stash and reapply, changed destinations, push and undo. A local GitHub CLI fixture supplied the parent.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "update my fork",
+      "sync my fork",
+      "sync this fork with upstream",
+      "synchronize my github fork",
+      "refresh the fork",
+      "update our fork from upstream",
+      "sync fork",
+      "bring my fork up to date",
+      "keep the fork up to date",
+      "pull the latest changes into my fork"
+    ],
+    "url": "skills/sync-fork/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",

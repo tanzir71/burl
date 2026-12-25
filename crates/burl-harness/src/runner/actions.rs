@@ -317,6 +317,7 @@ impl Worker {
     fn one(&mut self, s: &V, line: Option<&str>, item: &str) -> Result<V> {
         match string(s, "do") {
             "merge" => return self.merge_step(s, line, item),
+            "fork" => return self.fork_step(s, line.context("Missing Git command")?),
             "" | "command" | "start_docker" => {
                 return self
                     .shell(line.context("Missing step command")?, s)

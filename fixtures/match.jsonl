@@ -73,3 +73,13 @@
 {"say":"help me resolve the merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
 {"say":"help me fix my conflicts","expect":{"skill":"resolve-merge","slots":{}}}
 {"say":"fix the git merge conflict","expect":{"skill":"resolve-merge","slots":{}}}
+{"say":"update my fork","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"sync my fork","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"sync this fork with upstream","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"synchronize my github fork","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"refresh the fork","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"update our fork from upstream","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"sync fork","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"bring my fork up to date","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"keep the fork up to date","expect":{"skill":"sync-fork","slots":{}}}
+{"say":"pull the latest changes into my fork","expect":{"skill":"sync-fork","slots":{}}}

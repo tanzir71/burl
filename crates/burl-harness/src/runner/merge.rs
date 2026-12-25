@@ -242,6 +242,9 @@ impl Worker {
 
     fn review_merge(&mut self, line: &str, s: &V) -> Result<V> {
         self.git_root()?;
+        // Only these per-file operations take paths. Git stash uses its own
+        // internal pathspecs when removing untracked files after saving them.
+        self.env.insert("GIT_LITERAL_PATHSPECS".into(), "1".into());
         let git_dir = PathBuf::from(self.git_read("directory")?);
         let incoming = incoming(&git_dir)?;
         let branch = self.git_read("branch")?;

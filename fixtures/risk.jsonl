@@ -137,3 +137,13 @@
 {"run":"git merge --abort","expect":"C"}
 {"run":"git commit --no-edit","expect":"C"}
 {"run":"git reset --hard abc123","expect":"H"}
+{"run":"git stash push --include-untracked -m burl-before-sync","expect":"C"}
+{"run":"git stash apply --index abc123","expect":"C"}
+{"run":"git reset --keep abc123","expect":"H"}
+{"run":"git merge --ff-only --no-overwrite-ignore abc123","expect":"C"}
+{"run":"git merge --no-ff --no-edit --no-overwrite-ignore abc123","expect":"C"}
+{"run":"git remote add upstream https://github.com/example/parent.git","expect":"C"}
+{"run":"git rev-list --left-right --count HEAD...abc123","expect":"R"}
+{"run":"git fetch --no-recurse-submodules --no-tags upstream refs/heads/main:refs/remotes/upstream/main","expect":"R","add":"N"}
+{"run":"gh repo view example/fork --json parent","expect":"R","add":"N"}
+{"run":"git push --no-follow-tags --recurse-submodules=no origin abc123:refs/heads/main","expect":"C","add":"N"}

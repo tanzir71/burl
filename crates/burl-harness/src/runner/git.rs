@@ -7,7 +7,10 @@ impl Worker {
         static COMMANDS: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
             toml::from_str(include_str!("../../../../rules/git.toml")).expect("Git probes")
         });
-        let line = COMMANDS.get(name).context("Missing Git probe")?;
+        let line = &self.b.fill(
+            COMMANDS.get(name).context("Missing Git probe")?,
+            self.mode(),
+        )?;
         let risk = self.risk(line);
         ensure!(
             risk.level == Level::R && !risk.blocked() && !risk.network && !risk.admin,
@@ -26,7 +29,6 @@ impl Worker {
             Path::new(&self.git_read("root")?).canonicalize()? == self.cwd.canonicalize()?,
             "Open the root of this repository to continue"
         );
-        self.env.insert("GIT_LITERAL_PATHSPECS".into(), "1".into());
         self.env.insert("GIT_TERMINAL_PROMPT".into(), "0".into());
         Ok(())
     }

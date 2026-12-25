@@ -34,7 +34,7 @@ fn usable(s: &str) -> bool {
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-._".contains(&b))
 }
-fn github_repo(remote: &str) -> Result<&str> {
+pub(super) fn github_repo(remote: &str) -> Result<&str> {
     let path = remote
         .strip_prefix("https://github.com/")
         .or_else(|| remote.strip_prefix("git@github.com:"))

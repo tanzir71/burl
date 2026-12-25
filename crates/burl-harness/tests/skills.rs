@@ -1,4 +1,6 @@
 //! End-to-end checks touch only disposable repositories and our own listener.
+#[path = "checks/fork.rs"]
+mod fork;
 #[cfg(windows)]
 #[path = "checks/live.rs"]
 mod live;

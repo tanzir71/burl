@@ -23,6 +23,7 @@ mod actions;
 mod check;
 mod cleanup;
 mod fix;
+mod fork;
 mod git;
 mod inference;
 mod merge;
@@ -764,6 +765,7 @@ impl Worker {
                 hidden: step["hidden"] == true,
                 asks: self.sheet.personal
                     || step["id"] == "review" && step["do"] == "merge"
+                    || step["id"] == "compare" && step["do"] == "fork"
                     || step["do"] == "pick"
                     || !step["ask"].is_null()
                     || risk.level >= Level::H
@@ -900,7 +902,7 @@ impl Worker {
             "merge" if s["id"] == "tests" => {
                 return Ok(Some(fix::suite::Suite::detect(&self.cwd)?.command));
             }
-            "merge" if s["both"].is_string() => {}
+            "merge" | "fork" if s["both"].is_string() => {}
             "github_pages" => {
                 let key = if s["branch"].is_string() {
                     "enable_pages"
