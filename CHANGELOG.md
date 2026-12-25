@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- Connect a local model with `/model`, inspect its input with `/context` and ask about output with `/explain`. The shell and built-in skills work without a model. Model weights are a separate download.
+- Review a one-function test repair with `/fix` in a Rust, JavaScript or Python project. Burl checks the focused test and the full suite.
+- OpenRouter is optional. Review the masked request and estimated cost before sending it. Use `/usage` to see spending or `/local` to disconnect. Live billing verification is pending.
+- Teach a preference with `/learn`, review it with `/taste` and keep project facts in `/memory`. Save a reviewed routine, export it offline or sync through a private GitHub repository.
+- Choose Git Bash, WSL Bash or Windows PowerShell 5.1 for the terminal. Guided requests on Windows still require PowerShell 7.
+- Improved startup, command routing, confirmation prompts, screen-reader labels and 200% text.
+- Windows x64 only. The per-user installer is unsigned. Verify its SHA-256 against SHA256SUMS before opening it.
+
 ## 0.1.0
 
 - Open Skills with `/skill` or Ctrl Shift K. Pick a skill to see the steps and checks. Requests that need a model stop without running a command.

@@ -10,17 +10,17 @@ Use the latest stable Rust and the Visual Studio C++ build tools on Windows. Run
 
 Open the Skills screen with Ctrl Shift K or `/skill`. Open Settings with Ctrl comma. The current build supports threads, split panes, a multiline composer, saved command blocks and [guided requests](site/docs/skills.md) that work without a model. On Windows the guided steps use PowerShell 7. See the [terminal controls](site/docs/terminal.md) for history, completion, filtering, bookmarks and keyboard shortcuts. The design below also shows planned features.
 
-The source build also supports [local models](site/docs/models.md). Use Ctrl Shift M or `/model` to choose one, `/context` to inspect the prompt and `/explain` to describe a command without running it. Use `/fix` to review a test repair in a Git project. OpenRouter is optional. Review every remote request, check `/usage` or use `/local` to keep inference on this computer. The Windows 0.1 installer predates these commands.
+Windows 0.2 includes [local models](site/docs/models.md). Use Ctrl Shift M or `/model` to choose one, `/context` to inspect the prompt and `/explain` to describe a command without running it. Use `/fix` to review a test repair in a Git project. OpenRouter is optional. Review every remote request, check `/usage` or use `/local` to keep inference on this computer. Use `/taste` for learned preferences, `/memory` for project facts and `/sync` to review private GitHub sync or export offline.
 
 Run `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the shared assets or the skill files and regenerate before committing.
 
 ## Package a Windows release
 
-Use Windows x64, the latest stable Rust, [cargo-packager](https://crates.io/crates/cargo-packager) 0.11.8 and the GitHub CLI. Set the workspace version and the first changelog heading to the same version, regenerate the site and commit. Run `cargo xtask package 0.1.0` to produce the installer, SHA256SUMS and latest.json under `dist/0.1.0`. Test that installer on a clean machine.
+Use Windows x64, the latest stable Rust, [cargo-packager](https://crates.io/crates/cargo-packager) 0.11.8 and the GitHub CLI. Set the workspace version and the first changelog heading to the same version, regenerate the site and commit. Run `cargo xtask package 0.2.0` to produce the installer, SHA256SUMS and latest.json under `dist/0.2.0`. Test that installer on a clean machine.
 
 Packaging checks the Windows product name and both file and product versions of the app and installer against the workspace release. These fields identify the build. The files remain unsigned. See the [Code signing policy](https://tanzir71.github.io/burl/docs/signing/).
 
-On the same commit, `cargo xtask release 0.1.0` verifies the prepared files, pushes the tag and creates the GitHub release. Without an existing package it builds one first. Verify the public files, copy the published latest.json to `site/windows.json` and regenerate the site to enable Windows downloads.
+On the same commit, `cargo xtask release 0.2.0` verifies the prepared files, pushes the tag and creates the GitHub release. Without an existing package it builds one first. Verify the public files, copy the published latest.json to `site/windows.json` and regenerate the site to enable Windows downloads.
 
 ## Design
 

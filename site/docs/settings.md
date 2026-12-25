@@ -2,7 +2,7 @@
 
 Press Ctrl comma or choose Settings at the bottom of the thread list. Press 1 to cycle between the system, dark and light appearances. Press 2 on Windows to switch daily update checks on or off. They start off. [How updates work](../signing/).
 
-On first run, Esc dismisses setup with all learning and updates off. After that, Esc discards changes and Enter saves them. Windows 0.1 only stores your selections. The features below need a [source build](../install/).
+On first run, Esc dismisses setup with all learning and updates off. After that, Esc discards changes and Enter saves them.
 
 ## Taste and memory
 

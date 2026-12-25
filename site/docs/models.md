@@ -1,6 +1,6 @@
-# Models in the source build
+# Local models and OpenRouter
 
-The Windows 0.1 installer runs the shell and built-in skills. To try local models, [build the current source](../install/). Burl ships without model weights. You can keep using the terminal and skills when every server is stopped.
+[Burl for Windows](../install/) includes the model client. Download model weights separately through your local server. You can keep using the terminal and skills when every server is stopped.
 
 ## Choose a model
 

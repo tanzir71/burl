@@ -156,10 +156,13 @@ fn rings() -> String {
 fn build() -> Result<()> {
     let published = Path::new("site/windows.json");
     let windows = published.try_exists()?;
-    if windows {
+    let version = if windows {
         let manifest: burl_core::release::Release = serde_json::from_slice(&fs::read(published)?)?;
         manifest.windows()?;
-    }
+        manifest.version.to_string()
+    } else {
+        String::new()
+    };
     fs::create_dir_all("docs/assets")?;
     fs::write("docs/.nojekyll", "")?;
     let mut shared_bytes = 0;
@@ -220,6 +223,7 @@ fn build() -> Result<()> {
         ));
     }
     index = index
+        .replace("@version@", &version)
         .replace("@chips@", &chips)
         .replace("@replays@", &runs)
         .replace("@featured@", &skills::generate(&site)?)

@@ -20,7 +20,7 @@ On Windows, files marked for backup are copied under `%LOCALAPPDATA%\Burl\backup
 
 The catalogue records where the commands ran. The Windows checks use PowerShell 7 and disposable projects. The Linux checks used the reference scripts. The test notes identify simulated services and pending live checks. No installation or background service is required to browse the catalogue.
 
-## Save a personal skill in the source build
+## Save a personal skill
 
 Run the same sequence of three to eight commands successfully five times in a project. Open `/taste`, then press K. Review the proposed files, including the blanks for changing arguments and each step’s risk. Press S to save to `~/.burl/skills`.
 
