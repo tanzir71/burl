@@ -334,9 +334,16 @@ impl Fix<'_> {
         )?;
         let mut last = String::new();
         let mut tried = Vec::new();
+        let mut failures = std::collections::BTreeSet::new();
+        let mut repeated = false;
         let local = if self.req.model.is_some() { 2 } else { 0 };
         for round in 0..3 {
             let remote = round >= local;
+            // A repeat ends attempts with the same model. A configured larger
+            // model still needs explicit approval of the excerpt and cost.
+            if repeated && !(remote && round == local && self.req.router.connected()) {
+                break;
+            }
             if remote && !self.req.router.connected() {
                 if round == 0 {
                     return Err(NeedsModel.into());
@@ -434,7 +441,10 @@ impl Fix<'_> {
             let checked = (|| -> Result<bool> {
                 let (exit, focused) = self.tests(&suite, Some(&report.name))?;
                 if exit != 0 || focused.passed != 1 || focused.failed != 0 {
-                    last = if focused.fingerprint() == report.fingerprint() {
+                    let signature = focused.fingerprint();
+                    repeated =
+                        !failures.insert(("focused", focused.name.clone(), signature.clone()));
+                    last = if signature == report.fingerprint() {
                         "Same error. Try a different change."
                     } else {
                         "The focused test did not pass."
@@ -444,6 +454,7 @@ impl Fix<'_> {
                 }
                 let (exit, all) = self.tests(&suite, None)?;
                 if exit != 0 || all.failed != 0 || all.passed < report.count {
+                    repeated = !failures.insert(("suite", all.name.clone(), all.fingerprint()));
                     last = "Full run failed or fewer tests ran.".into();
                     return Ok(false);
                 }
@@ -464,6 +475,12 @@ impl Fix<'_> {
             checked?;
             tried.push(last.clone());
             self.sheet.checks = tried.join(" · ");
+        }
+        if repeated {
+            bail!(
+                "The same check failed twice. Restored the file. Choose a larger model with /model to try again. {}",
+                tried.join(" · ")
+            )
         }
         bail!(
             "Stopped after {} proposals. {} No patch kept.",

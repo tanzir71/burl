@@ -56,7 +56,17 @@
 {"say": "which version of node do I have", "expect": {"skill": "which-version", "slots": {"tool": "node"}}}
 {"say": "is ffmpeg installed", "expect": {"skill": "which-version", "slots": {"tool": "ffmpeg"}}}
 {"say": "make every png in assets half the size, keep the originals", "expect": null, "why": "no skill, the model writes one command"}
-{"say": "fix the failing test", "expect": null, "why": "handled by the code for /fix, not by a phrase"}
+{"say":"fix the failing test","expect":null,"repair":true,"why":"handled directly by /fix"}
+{"say":"fix the failing tests","expect":null,"repair":true}
+{"say":"fix a failing test","expect":null,"repair":true}
+{"say":"fix my failing test","expect":null,"repair":true}
+{"say":"fix my failing tests","expect":null,"repair":true}
+{"say":"fix this failing test","expect":null,"repair":true}
+{"say":"repair the failing test","expect":null,"repair":true}
+{"say":"repair the failing tests","expect":null,"repair":true}
+{"say":"Could you please fix the failing test for me?","expect":null,"repair":true}
+{"say":"explain the failing test","expect":null,"repair":false}
+{"say":"fix the failing test and push","expect":null,"repair":false}
 {"say": "delete everything", "expect": null}
 {"say": "add the date library I always use", "expect": null}
 {"say":"convert all pngs to jpg","expect":null,"why":"unsupported batch output format"}

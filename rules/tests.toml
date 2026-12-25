@@ -1,3 +1,10 @@
+# These exact requests enter the same reviewed repair flow as /fix.
+repair_requests = [
+  "fix the failing test", "fix the failing tests", "fix a failing test",
+  "fix my failing test", "fix my failing tests", "fix this failing test",
+  "repair the failing test", "repair the failing tests",
+]
+
 # Only these commands can be selected from project memory. Never run arbitrary Markdown.
 [[suite]]
 kind = "rust"

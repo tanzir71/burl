@@ -85,7 +85,12 @@ fn exercise(ex: &Example, answers: Vec<&'static str>, accept: bool, real: bool) 
     let file = root.join(ex.path);
     let original = format!("{}\n", ex.src);
     fs::write(&file, &original).unwrap();
-    let mut req = Request::new("/fix", root);
+    let line = if real || ex.path == PY.path {
+        "fix the failing test"
+    } else {
+        "/fix"
+    };
+    let mut req = Request::new(line, root);
     let job = if real {
         let addr = std::env::var("OLLAMA_HOST").unwrap();
         req.model = models::probe(Kind::Ollama, &addr)
@@ -165,6 +170,63 @@ fn exercise(ex: &Example, answers: Vec<&'static str>, accept: bool, real: bool) 
     }
 }
 #[test]
+fn plain_request_asks_before_running_project_code() {
+    let dir = init(&JS);
+    let (tx, rx) = start(Request::new("Fix the failing test", dir.path()));
+    let mut asked = false;
+    loop {
+        let Event::Sheet(s) = rx.recv_blocking().unwrap() else {
+            panic!()
+        };
+        if let Some(success) = s.completed {
+            assert!(asked && !success && !s.needs_model && !s.undo);
+            break;
+        }
+        if let Some(q) = &s.question {
+            assert!(!asked && !q.preview && !q.risk.network && q.target.contains("node --test"));
+            asked = true;
+            tx.send_blocking(Command::No).unwrap();
+        }
+    }
+    assert_eq!(
+        fs::read_to_string(dir.path().join(JS.path)).unwrap(),
+        JS.src
+    );
+}
+
+#[test]
+#[ignore = "requires git, node and the platform shell"]
+fn passing_suite_stops_without_a_model() {
+    let dir = init(&JS);
+    let fixed = JS.src.replace("a - b", "a + b");
+    fs::write(dir.path().join(JS.path), &fixed).unwrap();
+    let (tx, rx) = start(Request::new("Fix the failing test", dir.path()));
+    loop {
+        let Event::Sheet(s) = rx.recv_blocking().unwrap() else {
+            panic!()
+        };
+        if let Some(success) = s.completed {
+            assert!(
+                success && s.message.contains("Nothing to fix") && !s.undo,
+                "{}",
+                s.message
+            );
+            break;
+        }
+        if let Some(q) = &s.question {
+            assert!(!s.patch && !q.risk.network && q.target.contains("node --test"));
+            tx.send_blocking(if q.risk.level == burl_core::risk::Level::H {
+                Command::ConfirmHard
+            } else {
+                Command::Approve
+            })
+            .unwrap();
+        }
+    }
+    assert_eq!(fs::read_to_string(dir.path().join(JS.path)).unwrap(), fixed);
+}
+
+#[test]
 #[ignore = "requires git, cargo, node, python and the platform shell"]
 fn repair_three_projects() {
     for ex in [&RUST, &JS, &PY] {
@@ -192,6 +254,48 @@ fn refuse_retry_and_rollback() {
         ],
         true,
         false,
+    );
+}
+#[test]
+#[ignore = "local test model, git, node and the platform shell"]
+fn repeated_failure_restores_source() {
+    let root = init(&JS);
+    let bad = "--- a/sum.js\n+++ b/sum.js\n@@ -2 +2 @@\n-  return a - b;\n+  return a * b;\n";
+    let (model, job) = scripted(vec![bad, bad]);
+    let mut req = Request::new("please fix the failing test", root.path());
+    req.model = Some(model);
+    let (tx, rx) = start(req);
+    let mut approvals = 0;
+    loop {
+        let Event::Sheet(s) = rx.recv_blocking().unwrap() else {
+            panic!()
+        };
+        if let Some(success) = s.completed {
+            assert!(
+                !success && !s.undo && s.message.contains("failed twice"),
+                "{}",
+                s.message
+            );
+            break;
+        }
+        if let Some(q) = &s.question {
+            assert!(!q.risk.network && !q.preview);
+            if s.patch {
+                approvals += 1;
+            }
+            tx.send_blocking(if q.risk.level == burl_core::risk::Level::H {
+                Command::ConfirmHard
+            } else {
+                Command::Approve
+            })
+            .unwrap();
+        }
+    }
+    assert_eq!(approvals, 2);
+    assert_eq!(job.join().unwrap().len(), 2);
+    assert_eq!(
+        fs::read_to_string(root.path().join(JS.path)).unwrap(),
+        JS.src
     );
 }
 #[test]

@@ -12,6 +12,8 @@ Open the Skills screen with Ctrl Shift K or `/skill`. Open Settings with Ctrl co
 
 Windows 0.2 includes [local models](site/docs/models.md). Use Ctrl Shift M or `/model` to choose one, `/context` to inspect the prompt and `/explain` to describe a command without running it. Use `/fix` to review a test repair in a Git project. OpenRouter is optional. Review every remote request, check `/usage` or use `/local` to keep inference on this computer. Use `/taste` for learned preferences, `/memory` for project facts and `/sync` to review private GitHub sync or export offline.
 
+Source builds after Windows 0.2.0 also understand “help me with this conflict”, “update my fork” and “fix the failing test”. See the [merge review](skills/resolve-merge/SKILL.md) and [fork sync](skills/sync-fork/SKILL.md) guides for the checks and undo options.
+
 Run `cargo xtask site` to generate the static site in `docs/`. Edit `site/`, the shared assets or the skill files and regenerate before committing.
 
 ## Package a Windows release

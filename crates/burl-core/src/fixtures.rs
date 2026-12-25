@@ -9,7 +9,9 @@ fn check(src: &str, f: impl Fn(&V) -> V) {
 #[test]
 fn phrases() {
     check(include_str!("../../../fixtures/match.jsonl"), |v| {
-        match_request(v["say"].as_str().unwrap()).unwrap_or_default()
+        let line = v["say"].as_str().unwrap();
+        assert_eq!(repair_request(line), v["repair"] == true, "{line}");
+        match_request(line).unwrap_or_default()
     });
 }
 #[test]

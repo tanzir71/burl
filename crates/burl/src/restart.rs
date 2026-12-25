@@ -465,7 +465,7 @@ fn rendered_restart() {
                         shell.composer.programs = Arc::new(programs);
                         shell.request("git log --oneline -3".into(), None, w, cx);
                     } else if stage == "unmatched" {
-                        shell.request("fix the failing test".into(), None, w, cx);
+                        shell.request("explain the failing test".into(), None, w, cx);
                     } else if matches!(stage.as_str(), "sheet" | "light" | "zoom") {
                         shell.request("get this project running".into(), None, w, cx);
                     } else {

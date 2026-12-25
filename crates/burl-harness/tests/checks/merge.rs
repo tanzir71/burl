@@ -68,6 +68,47 @@ fn resolve(q: &Question) -> Command {
 }
 
 #[test]
+#[ignore = "local Qwen and a disposable Git merge"]
+fn local_suggestion_is_advisory() {
+    use burl_harness::models::{self, Kind};
+    let temp = conflict(true);
+    let root = temp.path();
+    let original = fs::read(root.join(NAME)).unwrap();
+    let mut req = Request::new("help me with this conflict", root);
+    req.model = models::probe(Kind::Ollama, &std::env::var("OLLAMA_HOST").unwrap())
+        .unwrap()
+        .models
+        .into_iter()
+        .find(|m| m.name == burl_core::model::DEFAULT_MODEL);
+    assert!(req.model.is_some());
+    let mut suggestion = false;
+    let result = respond(
+        req,
+        |q| {
+            if q.preview {
+                return Command::Run;
+            }
+            assert!(q.input && !q.risk.network);
+            if q.text.starts_with("Type resolve") {
+                assert!(q.text.contains("suggest"));
+                return Command::Fill("suggest".into());
+            }
+            assert!(q.target.contains("my text") && q.target.contains("incoming text"));
+            suggestion = q.target.starts_with("Local suggestion · ");
+            Command::No
+        },
+        false,
+    );
+    assert!(
+        suggestion && result.completed == Some(false),
+        "{}",
+        result.message
+    );
+    assert_eq!(fs::read(root.join(NAME)).unwrap(), original);
+    assert!(root.join(".git/MERGE_HEAD").exists());
+}
+
+#[test]
 fn review_test_commit_and_undo() {
     let temp = conflict(true);
     let root = temp.path();

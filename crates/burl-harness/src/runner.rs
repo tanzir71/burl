@@ -414,6 +414,10 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
     })
 }
 fn run(mut req: Request, commands: Receiver<Command>, events: Sender<Event>) -> Result<()> {
+    if req.error.is_none() && req.edited.is_none() && catalog::repair_request(&req.line) {
+        // Keep the same composer and sidebar approval rules as explicit /fix.
+        req.line = "/fix".into();
+    }
     if req.line == "/fix"
         || req.router.connected()
         || req.model.is_some()
@@ -1105,7 +1109,7 @@ mod picker_tests {
     #[test]
     fn unmatched_request_does_not_run_a_command() {
         let dir = tempfile::tempdir().unwrap();
-        let (_, rx) = start(Request::new("fix the failing test", dir.path()));
+        let (_, rx) = start(Request::new("explain the failing test", dir.path()));
         let Event::Sheet(sheet) = rx.recv_blocking().unwrap() else {
             panic!()
         };

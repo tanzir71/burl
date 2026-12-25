@@ -167,7 +167,7 @@ Read [tasks and chains](handover/reference/tasks-and-chains.md), starting with c
 
 **2026-12-25** — The [source skill](skills/resolve-merge/SKILL.md) reviews each file, checks and stages approved resolutions, runs the full detected test suite and asks before committing. Windows 0.2.0 predates this addition.
 Windows disposable Git tests covered real conflict output, both sides, manual edits, cancellation, abort, stale files and index, failed tests, both commit parents and local undo. Workspace tests, strict Clippy and all 331 reference cases passed.
-Limited to regular UTF-8 text in two-parent merges. Rebase and binary conflicts need manual resolution. Undo requires the same clean branch with no remotes or ignored files. The optional local suggestion path still needs a live model check.
+Limited to regular UTF-8 text in two-parent merges. Rebase and binary conflicts need manual resolution. Undo requires the same clean branch with no remotes or ignored files. A live local Qwen suggestion followed by refusal left the file unchanged.
 
 - [x] Sync a fork
 
@@ -175,7 +175,12 @@ Limited to regular UTF-8 text in two-parent merges. Rebase and binary conflicts 
 Seven Windows scenarios passed against disposable Git repositories, including an ordinary push, a rejected push, destination changes, stash and reapply, divergence and undo. Parent discovery used a simulated GitHub CLI. Live GitHub fork sync remains untested.
 Workspace tests, strict Clippy, 351 reference cases and the 45-page site passed. Windows 0.2.0 predates the new Git skills. The seven remaining chains are listed below in reference order.
 
-- [ ] Fix a failing test in a loop (2)
+- [x] Fix a failing test in a loop (2)
+
+**2026-12-25** — Source builds route “fix the failing test” directly to the [reviewed repair flow](site/docs/models.md#fix-one-failing-test). It stops retrying the same model after two matching failures. Windows 0.2.0 uses the original `/fix` command.
+Local Qwen repaired temporary Cargo, Node and Python unittest projects from the plain request. Each passed both tests and undo restored the original. Scripted checks covered approval, rollback, repeated failures and an already passing suite without a model.
+All 361 reference cases, the core tests, model and picker checks, strict Clippy and four native previews passed. Repairs remain limited to one tracked function. No live OpenRouter credits were used.
+
 - [ ] Ship a release (5)
 - [ ] Find what broke it with Git bisect (8)
 - [ ] Deploy to a server over SSH with rollback (9)

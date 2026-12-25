@@ -197,7 +197,7 @@ fn extract(rx: &Regex, line: &str, slots: &V) -> Option<V> {
     }
     Some(out)
 }
-pub fn match_request(line: &str) -> Option<V> {
+fn clean_request(line: &str) -> String {
     static START: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)^(?:(?:please|hey|hi|ok|okay|burl|just|now)[, ]+|(?:can|could|would|will) you (?:please )?|(?:i want to|i need to|i'd like to|help me|let's) )+").unwrap()
     });
@@ -209,7 +209,22 @@ pub fn match_request(line: &str) -> Option<V> {
         .collect::<Vec<_>>()
         .join(" ")
         .replace(", ", " ");
-    let line = format!(" {}", END.replace(&START.replace(&text, ""), ""));
+    END.replace(&START.replace(&text, ""), "").into_owned()
+}
+
+/// Repair owns a separate approval loop. It is never a model-selectable skill.
+pub fn repair_request(line: &str) -> bool {
+    static TESTS: LazyLock<V> = LazyLock::new(|| data(include_str!("../../../rules/tests.toml")));
+    let line = clean_request(line);
+    TESTS["repair_requests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| line.eq_ignore_ascii_case(p.as_str().unwrap()))
+}
+
+pub fn match_request(line: &str) -> Option<V> {
+    let line = format!(" {}", clean_request(line));
     let mut best = None;
     let mut tie = false;
     for (s, phrases) in SKILLS.iter().zip(PHRASES.iter()) {

@@ -31,6 +31,8 @@ A checked plan can be recalled in the same folder and shell with unchanged tools
 
 ## Fix one failing test
 
+In a source build after Windows 0.2.0, you can also type “fix the failing test” to start a test repair directly. If two patches produce the same failure, Burl restores the file and stops trying that model. Switching to a configured remote model still requires your approval.
+
 Run `/fix` in the root of a Git repository. A known error in the last block takes priority. Otherwise Burl saves a Git ref, asks before running project code and finds the first failing test. Use this only in a project you trust. Test runners execute code from the project and can have side effects of their own.
 
 Supported runners include Cargo, Node’s built-in test runner, unittest and pytest. For example, put “Tests run with cargo test” on its own line in `.burl/memory.md`. Burl recognizes specific commands. It cannot run arbitrary scripts from project notes.
