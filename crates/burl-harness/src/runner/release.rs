@@ -67,10 +67,10 @@ fn default_matches(raw: &str, branch: &str, head: &str) -> Result<()> {
     Ok(())
 }
 
-fn artifact(path: &Path) -> Result<String> {
+pub(super) fn artifact(path: &Path) -> Result<String> {
     ensure!(
         path.is_file() && !path.is_symlink(),
-        "Expected a regular package archive"
+        "Expected a regular archive"
     );
     let mut digest = Sha256::new();
     let mut file = fs::File::open(path)?;

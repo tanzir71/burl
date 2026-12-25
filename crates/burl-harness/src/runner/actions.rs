@@ -147,6 +147,9 @@ impl Worker {
                 if s["do"] == "rotate" && risk.network {
                     target = self.rotation_review(s)?;
                 }
+                if s["do"] == "migrate" && risk.network {
+                    target = self.database_review(s)?;
+                }
                 let q = Question {
                     input: false,
                     text,
@@ -325,6 +328,7 @@ impl Worker {
             "merge" => return self.merge_step(s, line, item),
             "deploy" => return self.deploy_step(s, line),
             "rotate" => return self.rotate_step(s, line),
+            "migrate" => return self.database_step(s),
             "bisect" => return self.bisect_step(s, line.context("Missing bisect command")?),
             "fork" => return self.fork_step(s, line.context("Missing Git command")?),
             "release" => return self.release_step(s, line.context("Missing release command")?),

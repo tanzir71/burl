@@ -368,3 +368,13 @@
 {"say":"rotate the ssh key for my server","expect":{"skill":"rotate-ssh-key","slots":{}}}
 {"say":"replace the ssh key on the server","expect":{"skill":"rotate-ssh-key","slots":{}}}
 {"say":"change my server ssh key","expect":{"skill":"rotate-ssh-key","slots":{}}}
+{"say":"run the migration","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"apply my migration","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"test the postgres migration","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"run a database migration","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"apply this postgresql migration","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"migrate my postgres database","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"back up and migrate my postgres database","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"migrate postgresql","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"back up and migrate the postgresql database","expect":{"skill":"migrate-postgres","slots":{}}}
+{"say":"run the postgres migration","expect":{"skill":"migrate-postgres","slots":{}}}

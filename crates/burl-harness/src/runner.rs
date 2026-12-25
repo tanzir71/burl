@@ -29,6 +29,7 @@ mod fork;
 mod git;
 mod inference;
 mod merge;
+mod migrate;
 mod project;
 mod release;
 mod restore;
@@ -398,6 +399,7 @@ fn prepare(req: Request, commands: Receiver<Command>, events: Sender<Event>) -> 
         backups,
         guard_after: None,
         undo_disabled: false,
+        undo_after_error: false,
         cwd,
         home,
         env,
@@ -502,6 +504,7 @@ struct Worker {
     backups: restore::Backups,
     guard_after: Option<String>,
     undo_disabled: bool,
+    undo_after_error: bool,
     cwd: PathBuf,
     home: PathBuf,
     env: Env,
@@ -543,9 +546,14 @@ impl Worker {
         self.sheet.completed = Some(result.is_ok());
         self.sheet.undo = !self.undo_disabled
             && !self.undoing
-            && result.is_ok()
+            && (result.is_ok() || self.undo_after_error)
             && self.undo_spec().is_some_and(|u| u["do"] != "none");
         self.sheet.message = result.unwrap_or_else(|e| e.to_string());
+        if self.sheet.completed == Some(false) && self.undo_after_error && self.sheet.undo {
+            self.sheet
+                .message
+                .push_str(". The migration committed. Undo is available.");
+        }
         self.notify();
         Ok(())
     }
@@ -777,7 +785,8 @@ impl Worker {
                 },
                 hidden: step["hidden"] == true,
                 asks: self.sheet.personal
-                    || step["id"] == "setup" && matches!(string(step, "do"), "deploy" | "rotate")
+                    || step["id"] == "setup"
+                        && matches!(string(step, "do"), "deploy" | "rotate" | "migrate")
                     || step["id"] == "review" && step["do"] == "merge"
                     || step["id"] == "compare" && step["do"] == "fork"
                     || step["id"] == "version" && step["do"] == "release"

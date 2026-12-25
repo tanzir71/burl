@@ -205,7 +205,12 @@ All 421 reference cases, 24 core tests, 15 runner tests, strict workspace Clippy
 Windows tests used a local OpenSSH SFTP subsystem with scripted login results for replacement, keeping both keys, failed access, disconnection and concurrent edits. Undo restored the original files. A separate, isolated agent verified two disposable Ed25519 keys. Live rotation and interactive passphrase entry remain untested.
 All 438 reference cases, 24 core tests, 19 runner tests, strict Clippy and 49 site pages passed. This supports direct port 22 hosts, an unrestricted old key and simple SSH config. Windows 0.2.0 predates this skill.
 
-- [ ] Back up and migrate a PostgreSQL database (11)
+- [x] Back up and migrate a PostgreSQL database (11)
+
+**2026-12-25** — The [source skill](skills/migrate-postgres/SKILL.md) saves a timestamped backup, compares schema and row counts on a restored copy, rehearses additive SQL, asks before applying and checks app health. Undo restores separately and swaps database names in one transaction. A stopped check after commit still offers undo.
+Seven Windows cases ran on disposable PostgreSQL 16.16 with loopback HTTP. They covered transaction failure, decline, changes to the SQL, backup or rows, stopping after commit, migration and undo. The restored database had two rows and the renamed copy kept all three.
+456 reference cases, 24 core tests, 21 runner tests, strict Clippy and 50 site pages passed. Use a trusted single-owner database, paused writes and simple CREATE TABLE, ADD COLUMN or CREATE INDEX statements. Remote TLS and production apps remain untested. Windows 0.2.0 predates this skill.
+
 - [ ] Debug a crashing container (14)
 - [ ] Tab groups
 - [ ] Snippets of output as links

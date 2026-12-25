@@ -11,6 +11,8 @@ mod fork;
 mod live;
 #[path = "checks/merge.rs"]
 mod merge;
+#[path = "checks/migrate.rs"]
+mod migrate;
 #[cfg(windows)]
 #[path = "checks/release.rs"]
 mod release;

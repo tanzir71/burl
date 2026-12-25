@@ -27,7 +27,7 @@ fn directory(path: &str) -> bool {
             .is_some_and(|p| p.split('/').all(word))
 }
 
-fn health_address(s: &str) -> Result<String> {
+pub(super) fn health_address(s: &str) -> Result<String> {
     let url = url::Url::parse(s)?;
     ensure!(
         matches!(url.scheme(), "http" | "https")
@@ -325,6 +325,9 @@ impl Worker {
 
     fn health(&mut self, s: &V) -> Result<()> {
         let url = health_address(string(&self.b.vars["server"], "health"))?;
+        self.verify_health(s, &url)
+    }
+    pub(super) fn verify_health(&mut self, s: &V, url: &str) -> Result<()> {
         let limit = seconds(s, "max_s", 60);
         let interval = Duration::from_millis(s["every_ms"].as_u64().unwrap_or(1000));
         let start = Instant::now();
@@ -339,7 +342,7 @@ impl Worker {
             self.poll()?;
             ensure!(start.elapsed() < limit, "Health check timed out");
             let ok = client
-                .get(&url)
+                .get(url)
                 .call()
                 .is_ok_and(|r| r.status().as_u16() == 200);
             consecutive = if ok { consecutive + 1 } else { 0 };

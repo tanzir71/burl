@@ -1,0 +1,39 @@
+# Run one reviewed client at a time. Authentication stays with libpq.
+[commands]
+dump = "pg_dump --no-password -h {host} -p {port} -U {role} -Fc -f {backup} -d {database}"
+list = "pg_restore --list {backup}"
+create = "createdb --no-password -h {host} -p {port} -U {role} -T template0 {database}"
+restore = "pg_restore --no-password -h {host} -p {port} -U {role} --no-owner --exit-on-error --single-transaction -d {database} {backup}"
+counts = "psql --no-password -h {host} -p {port} -U {role} -X -qAt -v ON_ERROR_STOP=1 -d {database} -f counts.sql"
+schema = "pg_dump --no-password -h {host} -p {port} -U {role} --schema-only --no-owner --no-privileges -d {database}"
+apply = "psql --no-password -h {host} -p {port} -U {role} -X -qAt -v ON_ERROR_STOP=1 --single-transaction -d {database} -f migration.sql"
+rename = "psql --no-password -h {host} -p {port} -U {role} -X -qAt -v ON_ERROR_STOP=1 --single-transaction -d postgres -f swap.sql"
+
+[sql]
+counts = '''
+SELECT pg_catalog.format(
+  'SELECT pg_catalog.json_build_array(%L, count(*)) FROM ONLY %I.%I',
+  pg_catalog.format('%I.%I', n.nspname, c.relname), n.nspname, c.relname)
+FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r','p') AND n.nspname NOT IN ('pg_catalog','information_schema')
+AND n.nspname NOT LIKE 'pg_toast%' AND n.nspname NOT LIKE 'pg_temp%'
+ORDER BY n.nspname, c.relname
+\gexec
+'''
+swap = '''
+ALTER DATABASE "{name}" RENAME TO "{kept}";
+ALTER DATABASE "{restored}" RENAME TO "{name}";
+'''
+
+# Additive DDL only. The harness matches each entire statement, including
+# every column. No psql escapes, expressions, function calls or transactions.
+[ddl]
+name = '[a-z_][a-z0-9_]{0,62}'
+table = '(?:<name>\.)?<name>'
+kind = '(?:smallint|bigint|int|integer|text|boolean|bool|date|timestamp|timestamptz|uuid|jsonb?|bigserial|serial|real|numeric(?:\(\d+(?:,\s*\d+)?\))?|varchar\(\d+\))'
+column = "<name>\\s+<kind>(?:\\s+(?:PRIMARY KEY|UNIQUE|NOT NULL|NULL|DEFAULT (?:NULL|TRUE|FALSE|-?[0-9]+|'[a-z0-9 _.-]*')|REFERENCES <table>\\s*\\(<name>\\)))*"
+statements = [
+  'ALTER\s+TABLE\s+<table>\s+ADD\s+(?:COLUMN\s+)?(?:IF NOT EXISTS\s+)?<column>',
+  'CREATE\s+TABLE\s+(?:IF NOT EXISTS\s+)?<table>\s*\(\s*<column>(?:\s*,\s*<column>)*\s*\)',
+  'CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF NOT EXISTS\s+)?<name>\s+ON\s+<table>\s*\(\s*<name>(?:\s*,\s*<name>)*\s*\)',
+]

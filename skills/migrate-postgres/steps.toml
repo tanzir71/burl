@@ -1,0 +1,71 @@
+id = "migrate-postgres"
+version = 1
+title = "Back up and migrate PostgreSQL"
+group = "chain"
+source_only = true
+phrases = [
+  "(run|apply|test) [the|my|a|this] (migration|postgres migration|postgresql migration|database migration)",
+  "(back up and migrate|migrate) [my|the|this] (postgres|postgresql|postgres database|postgresql database)",
+]
+
+[[steps]]
+id = "setup"
+title = "Choose the database, SQL file and health URL"
+do = "migrate"
+risk = "R"
+save = "db"
+
+[[steps]]
+id = "backup"
+save = "original"
+title = "Back up and inspect the archive"
+do = "migrate"
+risk = "H"
+flags = ["N"]
+ask = "Count rows and back up {db.address} to {db.backup}? Only restore databases you trust."
+
+[[steps]]
+id = "rehearse"
+save = "expected"
+title = "Restore a separate copy and try the migration"
+do = "migrate"
+risk = "H"
+flags = ["N"]
+ask = "Restore the backup as {db.trial} on {db.host} and run the reviewed SQL there? This copy will remain on the server."
+
+[[steps]]
+id = "apply"
+save = "applied"
+title = "Recheck and migrate the original database"
+do = "migrate"
+risk = "H"
+flags = ["N"]
+ask = "The rehearsal passed. Apply this SQL to {db.address}? Pause application writes first. Undo requires a separate restore."
+
+[[steps]]
+id = "check"
+title = "Compare schema and row counts, then check the app"
+do = "migrate"
+risk = "H"
+flags = ["N"]
+ask = "Verify the migrated database at {db.address} and check {db.health}?"
+max_s = 30
+every_ms = 1000
+
+[[done]]
+check = "last_step_ok"
+text = "Verified {db.address} against the rehearsal. Healthy app. Backup · {db.backup}"
+
+[[undo]]
+if = "applied is set"
+text = "Restore to a separate database and switch names"
+do = "migrate"
+risk = "H"
+flags = ["N"]
+ask = "Restore {db.address} from backup? Later writes will be absent from the restored database. Keep the migrated database as {db.kept}. Stop clients before continuing."
+
+[tested]
+linux = ""
+macos = ""
+windows = "2026-12-25"
+note = "Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Windows 0.2.0 predates this skill."

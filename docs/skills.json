@@ -305,6 +305,33 @@
     "url": "skills/rotate-ssh-key/"
   },
   {
+    "id": "migrate-postgres",
+    "title": "Back up and migrate PostgreSQL",
+    "group": "chain",
+    "version": 1,
+    "steps": 5,
+    "tested": {
+      "linux": "",
+      "macos": "",
+      "note": "Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Windows 0.2.0 predates this skill.",
+      "windows": "2026-12-25"
+    },
+    "ran": null,
+    "examples": [
+      "run the migration",
+      "apply my migration",
+      "test the postgres migration",
+      "run a database migration",
+      "apply this postgresql migration",
+      "migrate my postgres database",
+      "back up and migrate my postgres database",
+      "migrate postgresql",
+      "back up and migrate the postgresql database",
+      "run the postgres migration"
+    ],
+    "url": "skills/migrate-postgres/"
+  },
+  {
     "id": "find-file",
     "title": "Find a file by name",
     "group": "Files",
