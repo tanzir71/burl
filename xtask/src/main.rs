@@ -133,15 +133,14 @@ fn markdown(path: impl AsRef<Path>, windows: bool) -> Result<String> {
 // individual groups so the matching row can highlight the whole layer.
 fn rings() -> String {
     let mut svg = String::from(r#"<svg class="rings" viewBox="0 0 300 300" aria-hidden="true">"#);
-    for (name, radius, x, y, lines) in [
-        ("remote", 148, 239, 32, 11),
-        ("model", 100, 189, 106, 9),
-        ("skill", 62, 177, 180, 8),
-        ("shell", 28, 173, 254, 0),
+    for (name, radius, x, y, inner) in [
+        ("remote", 148, 239.33, 32, 104),
+        ("model", 100, 189.19, 106, 64),
+        ("skill", 62, 176.61, 180, 32),
+        ("shell", 28, 172.98, 254, 28),
     ] {
         svg.push_str(&format!(r#"<g class="{name}">"#));
-        for i in (1..=lines).rev() {
-            let r = radius - 4 * i;
+        for r in (inner..radius).step_by(4) {
             svg.push_str(&format!(
                 r#"<circle class="grain" cx="150" cy="{}" r="{r}"/>"#,
                 298 - r
@@ -290,6 +289,8 @@ mod tests {
     #[test]
     fn homepage_sections_and_replays() {
         let page = include_str!("../../site/index.html");
+        assert!(!page.contains("source only"));
+        assert!(page.contains("qwen3.5:4b"));
         let mut remaining = page;
         for section in [
             "@chips@",
@@ -319,7 +320,12 @@ mod tests {
                 .join(format!("site/replays/{run}.json"));
             let data: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
             let steps = data["steps"].as_array().unwrap();
-            assert_eq!(steps.is_empty(), data["needsModel"].is_string());
+            assert!(!steps.is_empty(), "No preview steps for {run}");
+            if run == "test" {
+                assert!(steps.iter().any(|step| step[1] == "ask"
+                    && step[2].as_str().is_some_and(|s| s.contains("patch"))));
+                assert_eq!(steps.last().unwrap()[4], "cargo test");
+            }
             assert!(
                 steps
                     .windows(2)

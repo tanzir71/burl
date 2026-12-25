@@ -2,7 +2,6 @@ id = "debug-container"
 version = 1
 title = "Debug a crashing container"
 group = "chain"
-source_only = true
 phrases = [
   "[my|the|this] [docker] container (keeps restarting|keeps crashing|is crashing|is restarting|exited)",
   "(debug|fix|diagnose) [a|my|the|this] (crashing|restarting|exited) [docker] container",
@@ -88,4 +87,4 @@ target = "{fix.preview}"
 windows = "2026-12-25"
 linux = ""
 macos = ""
-note = "Docker CLI and Compose read a loopback test API. Isolated command fixtures cover rebuild and undo. No live Docker workload. Windows 0.2.0 predates this skill."
+note = "Docker CLI and Compose read a loopback test API. Isolated command fixtures cover rebuild and undo. No live Docker workload. Included in Windows 0.3.0."

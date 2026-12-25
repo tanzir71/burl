@@ -2,7 +2,6 @@ id = "ship-release"
 version = 1
 title = "Ship a release"
 group = "chain"
-source_only = true
 phrases = [
   "(release|ship|publish) [a|the|my] [new|next] version",
   "(ship|publish|prepare|make|create) [a|the|my] [new|next] [github] release",
@@ -259,4 +258,4 @@ ask = "Recheck and delete {next.tag} and its tag from {project.slug}? Published 
 linux = ""
 macos = ""
 windows = "2026-12-25"
-note = "Windows 0.2.0 predates this skill. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo."
+note = "Included in Windows 0.3.0. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo."

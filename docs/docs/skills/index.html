@@ -30,6 +30,13 @@
 </div></header>
 <main><article class="prose"><h1>Run a skill</h1>
 <p>Burl recognizes requests using local phrase rules. Try <code>free port 3000</code>, <code>undo my last commit</code>, or <code>get this project running</code>. Use Ctrl I to treat a line as a request when it starts with a program name. Review the <a href="../terminal/">run sheet</a> before pressing Enter. An unmatched request stops. Select Browse skills to see what this build can do or try different words. Use <code>/skill</code> to pick a skill without guessing its phrase.</p>
+<h2>New in 0.3</h2>
+<ul>
+<li>Review a <a href="../../skills/resolve-merge/">merge conflict</a>, <a href="../../skills/sync-fork/">sync a fork</a>, <a href="../../skills/find-regression/">find a regression</a> or <a href="../../skills/ship-release/">prepare a release</a>.</li>
+<li>Type “fix the failing test” for a <a href="../models/#fix-one-failing-test">reviewed test repair</a>.</li>
+<li><a href="../../skills/deploy-server/">Deploy over SSH</a>, <a href="../../skills/rotate-ssh-key/">rotate an SSH key</a>, <a href="../../skills/migrate-postgres/">rehearse a PostgreSQL migration</a> or <a href="../../skills/debug-container/">debug a container</a>.</li>
+</ul>
+<p>Read the test notes for each skill before using it on a live system. Several checks used simulated services. Work in a disposable project first and keep independent backups.</p>
 <h2>What runs</h2>
 <p>Each chain has a human-readable <code>SKILL.md</code> and a <code>steps.toml</code> file. Everyday commands share <code>everyday.toml</code>. You can browse <a href="../../skills/">the catalogue</a> or inspect <a href="https://github.com/tanzir71/burl/tree/main/skills">the source files</a>.</p>
 <p>The shell switch in the catalogue shows templates. Burl fills their blanks and checks the resulting commands. A step can become riskier after the values are filled in. Some steps use built-in actions, such as reading project files or checking a server response.</p>

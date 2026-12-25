@@ -2,7 +2,6 @@ id = "rotate-ssh-key"
 version = 1
 title = "Rotate an SSH key"
 group = "chain"
-source_only = true
 phrases = [
   "(replace|rotate|change) [my|the|an] (server key|ssh key|server ssh key|ssh login key)",
   "(rotate|replace) [my|the] ssh key (on|for) [my|the] server",
@@ -72,4 +71,4 @@ ask = "Restore the original keys on {key.target} and revert any config change? L
 windows = "2026-12-25"
 linux = ""
 macos = ""
-note = "Local OpenSSH SFTP subsystem, disposable key agent and scripted login results. Live rotation is untested. Windows 0.2.0 predates this skill."
+note = "Local OpenSSH SFTP subsystem, disposable key agent and scripted login results. Live rotation is untested. Included in Windows 0.3.0."

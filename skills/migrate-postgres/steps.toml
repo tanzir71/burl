@@ -2,7 +2,6 @@ id = "migrate-postgres"
 version = 1
 title = "Back up and migrate PostgreSQL"
 group = "chain"
-source_only = true
 phrases = [
   "(run|apply|test) [the|my|a|this] (migration|postgres migration|postgresql migration|database migration)",
   "(back up and migrate|migrate) [my|the|this] (postgres|postgresql|postgres database|postgresql database)",
@@ -68,4 +67,4 @@ ask = "Restore {db.address} from backup? Later writes will be absent from the re
 linux = ""
 macos = ""
 windows = "2026-12-25"
-note = "Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Windows 0.2.0 predates this skill."
+note = "Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Included in Windows 0.3.0."

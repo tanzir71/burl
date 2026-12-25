@@ -151,7 +151,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Windows 0.2.0 predates this skill. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo.",
+      "note": "Included in Windows 0.3.0. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -178,7 +178,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Windows 0.2.0 predates this skill. Local Git remotes covered fast-forward, a backup branch, merge, stash and reapply, changed destinations, push and undo. A local GitHub CLI fixture supplied the parent.",
+      "note": "Included in Windows 0.3.0. Local Git remotes covered fast-forward, a backup branch, merge, stash and reapply, changed destinations, push and undo. A local GitHub CLI fixture supplied the parent.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -205,7 +205,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Windows 0.2.0 predates this skill. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo.",
+      "note": "Included in Windows 0.3.0. Tests ran real Git, Cargo and npm builds with local Git remotes and simulated publication. They covered changed drafts, tags and archives, failed builds, release verification and undo.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -232,7 +232,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Windows 0.2.0 predates this skill.",
+      "note": "Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Included in Windows 0.3.0.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -259,7 +259,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Local npm builds and HTTP tests with simulated SSH and SCP. Link swap and rollback also tested with GNU mv. No live deployment. Windows 0.2.0 predates this skill.",
+      "note": "Local npm builds and HTTP tests with simulated SSH and SCP. Link swap and rollback also tested with GNU mv. No live deployment. Included in Windows 0.3.0.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -286,7 +286,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Local OpenSSH SFTP subsystem, disposable key agent and scripted login results. Live rotation is untested. Windows 0.2.0 predates this skill.",
+      "note": "Local OpenSSH SFTP subsystem, disposable key agent and scripted login results. Live rotation is untested. Included in Windows 0.3.0.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -313,7 +313,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Windows 0.2.0 predates this skill.",
+      "note": "Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Included in Windows 0.3.0.",
       "windows": "2026-12-25"
     },
     "ran": null,
@@ -340,7 +340,7 @@
     "tested": {
       "linux": "",
       "macos": "",
-      "note": "Docker CLI and Compose read a loopback test API. Isolated command fixtures cover rebuild and undo. No live Docker workload. Windows 0.2.0 predates this skill.",
+      "note": "Docker CLI and Compose read a loopback test API. Isolated command fixtures cover rebuild and undo. No live Docker workload. Included in Windows 0.3.0.",
       "windows": "2026-12-25"
     },
     "ran": null,

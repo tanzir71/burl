@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Group threads with Ctrl Shift G. New threads inherit the current group. Search, fold or rename a group without hiding questions and failures.
+- Select terminal output and press Alt K to review a masked preview. Enter copies a link that contains the text. Anyone with the link can read it, so check for sensitive details first.
+- Ask Burl to resolve a merge conflict, sync a fork, find a regression with Git bisect or prepare a GitHub release. Publishing an npm package requires separate confirmation.
+- Type “fix the failing test” for a reviewed repair. Repeated identical failures stop the retry loop and restore the file.
+- Review an SSH deployment with a health check and rollback, rotate an SSH key, rehearse a PostgreSQL migration on a restored backup or diagnose a crashing Docker Compose service. Review the requirements and recovery steps in each skill before using it on live systems.
+- Windows x64. Guided steps require PowerShell 7. The per-user installer is unsigned. Verify its SHA-256 against SHA256SUMS before running it.
+
 ## 0.2.0
 
 - Connect a local model with `/model`, inspect its input with `/context` and ask about output with `/explain`. The shell and built-in skills work without a model. Model weights are a separate download.

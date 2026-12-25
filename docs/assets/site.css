@@ -53,7 +53,7 @@ header .button { min-height: 30px }
 .actions small { margin-left: 8px }
 .picker { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px }
 .chips { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px }
-.chips button { white-space: nowrap; flex: none; line-height: 26px; padding: 0 10px; font-size: 13px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); color: var(--text-muted) }
+.chips button { white-space: nowrap; flex: none; line-height: 26px; padding: 0 10px; font-size: 13px; letter-spacing: .005em; border: 1px solid var(--line-soft); border-radius: var(--radius-control); color: var(--text-muted) }
 .chips [aria-pressed=true] { background: var(--bg-tint); border-color: var(--accent-glass); color: var(--accent-glass) }
 .showcase { margin-bottom: 44px }
 .feature, footer { border-top: 1px solid var(--line-soft) }
@@ -65,7 +65,7 @@ header .button { min-height: 30px }
 .platforms small { display: block }
 .copy { display: flex; align-items: center; text-align: left; justify-content: space-between; gap: 8px; background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-control); padding: 6px 12px; width: 100% }
 .copy svg { color: var(--text-faint); width: 14px }
-footer .wrap { display: grid; grid-template-columns: 304px 1fr 130px 130px; column-gap: var(--site-gap); row-gap: 40px; padding: 40px 0; font-size: 13px; line-height: 20px }
+footer .wrap { display: grid; grid-template-columns: 304px 1fr 130px 130px; column-gap: var(--site-gap); row-gap: 40px; padding: 50px 0 34px; font-size: 13px; line-height: 20px }
 footer p { margin-top: 4px }
 footer p a { white-space: nowrap }
 footer nav a { display: block; color: var(--text-muted); margin-bottom: 6px }
@@ -107,7 +107,7 @@ footer small:last-child { grid-column: -2; text-align: right }
   .feature .wrap { grid-template-columns: 1fr; gap: 24px; padding: 48px 0 }
   footer nav, footer small:first-of-type { display: none }
   footer small:last-child { grid-column: 1/-1; text-align: left }
-  footer .wrap { grid-template-columns: 1fr 1fr; gap: 20px; padding: 32px 0 }
+  footer .wrap { grid-template-columns: 1fr 1fr; gap: 20px; padding: 32px 0 30px }
   footer section { grid-column: 1/-1 }
 }
 /* The design scales the 1280 × 800 window to the content column. */
@@ -167,15 +167,11 @@ footer small:last-child { grid-column: -2; text-align: right }
 .composer div { margin-top: .54cqw; font-size: .94cqw }
 .composer kbd { border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 .4cqw }
 .cursor { display: inline-block; vertical-align: middle; width: 2px; height: 1.4em; background: var(--accent-glass); margin-right: .7em }
-.needs-model { background: var(--bg-raised); padding: 16px; border: 1px solid var(--line-soft); border-radius: var(--radius-sheet) }
-.needs-model .button { display: inline-flex; margin-top: 12px; min-height: 28px }
-.needs-model kbd { font-size: 12px }
 .window [data-pending] { visibility: hidden }
 @media (max-width: 899px) {
   .window { display: block; aspect-ratio: auto; font-size: 13px; border: 0 }
   .threads, .history, .summary, .outcome, .composer div, .steps code, .rail div, .request small { display: none }
   .window svg, .window img { width: 16px; height: 16px }
-  .window .needs-model { margin-bottom: 12px }
   .window small, .window kbd { font-size: 12px }
   .terminal { padding: 0 12px 12px }
   .terminal .rail { margin: 0 -12px; padding: 0 14px; height: 40px; background: var(--bg-sunken); gap: 8px }
@@ -205,8 +201,8 @@ footer small:last-child { grid-column: -2; text-align: right }
 .layers > div { align-self: start; margin-top: -8px }
 .rings { width: 100%; height: auto; overflow: visible; color: var(--accent-glass); fill: none; stroke: currentColor; stroke-width: 1.5 }
 .rings .remote { color: var(--risk-leaves) }
-.grain { stroke-width: .5; opacity: .52 }
-.remote .grain { opacity: .36 }
+.grain { stroke-width: .5; opacity: .42 }
+.remote .grain { opacity: .28 }
 .rings path { stroke: var(--line-strong); stroke-width: 1 }
 .rings .pin { fill: var(--bg-window) }
 .shell .edge { fill: currentColor; stroke: none }
@@ -273,9 +269,11 @@ footer small:last-child { grid-column: -2; text-align: right }
 .review strong { margin-left: auto; color: inherit }
 .featured { display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0 32px }
 .featured a { border-top: 1px solid var(--line-soft); padding: 9px 0; display: flex; justify-content: space-between; align-items: center }
-.comparison { text-align: left; color: var(--text-muted); border-collapse: collapse; width: 100%; margin-top: -11px }
-.comparison th, .comparison td { border-bottom: 1px solid var(--line-soft); padding: 11px 6px 11px 0; vertical-align: top; width: 39%; font-weight: 400 }
-.comparison tr > :first-child { width: 25% }
+.comparison { text-align: left; color: var(--text-muted); border-collapse: collapse; width: 100%; margin-top: -12px }
+.comparison th, .comparison td { border-bottom: 1px solid var(--line-soft); padding: 11px 12px 11px 0; vertical-align: top; font-weight: 400 }
+.comparison tr > :first-child { width: 25.26% }
+.comparison tr > :nth-child(2) { width: 38.95% }
+.comparison tr > :last-child { padding-right: 0 }
 .comparison thead th { font-weight: 600 }
 .comparison tr > :nth-child(2) { color: var(--text-main) }
 .comparison thead th:first-of-type { color: var(--accent-glass) }
@@ -306,18 +304,19 @@ footer small:last-child { grid-column: -2; text-align: right }
   .comparison thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
   .comparison tbody, .comparison tr { display: block }
   .comparison tr { border-top: 1px solid var(--line-soft); padding: 12px 0 }
-  .comparison tbody tr > * { width: auto; border: none; padding: 0 }
+  .comparison tr:last-child { padding-bottom: 0 }
+  .comparison tbody tr > *, .comparison tbody tr > :nth-child(2) { width: auto; border: none; padding: 0 }
   .comparison tbody tr > th:first-child { width: auto; display: block; font-weight: 600 }
   .comparison td { display: grid; grid-template-columns: 58px auto; margin-top: 4px }
   .comparison td::before { content: "Burl"; color: var(--accent-glass) }
   .comparison td:last-child::before { content: "Warp"; color: inherit }
 }
 
-.machine p a { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
+.feature p a:hover, .feature p a:focus-visible { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
 .excerpt { background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-sheet); overflow: hidden }
 .excerpt > div { display: flex; align-items: center; min-height: 45px; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--line-soft) }
 .excerpt small { margin-left: auto }
-.excerpt dl { display: grid; grid-template-columns: 80px 1fr; row-gap: 12px; padding: 14px 18px 12px; font: 400 13px/20px Lilex, monospace }
+.excerpt dl { display: grid; grid-template-columns: 80px 1fr; row-gap: 14px; padding: 14px 18px 10px; font: 400 12px/18px Lilex, monospace }
 .excerpt dt { color: var(--text-faint) }
 .excerpt dd span { background: var(--bg-hover); border-radius: 4px; color: var(--text-muted); padding: 2px 7px }
 .guarantees { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 24px }
@@ -327,10 +326,9 @@ footer small:last-child { grid-column: -2; text-align: right }
 @media (max-width: 899px) {
   .machine .phone { display: block !important }
   .guarantees { display: block; margin: 0; font: inherit }
-  .guarantees > div + div { padding-bottom: 12px }
+  .guarantees > div + div { padding-block: 13px 12px }
   .guarantees > div:last-child { padding-bottom: 0 }
 }
-.habit p a { color: var(--accent-glass); text-decoration: underline; text-underline-offset: 3px }
 .learning { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 284px }
 .learning > div, .repo, .devices > div { background: var(--bg-raised); border: 1px solid var(--line-soft); border-radius: var(--radius-sheet) }
 .learning > div { padding: 20px }
@@ -365,10 +363,11 @@ footer small:last-child { grid-column: -2; text-align: right }
 }
 @media (max-width: 899px) {
   .learning, .sync-map { display: block; min-height: 0 }
-  .learning > div { padding: 15px 16px }
+  .learning > div { padding: 15px 16px 16px }
   .learning > div > div:first-child { margin-bottom: 13px }
   .evidence code:first-child { flex-basis: 35% }
   .repo { border-color: var(--line-soft) }
+  .repo > div:first-child { height: 40px }
   .repo > .phone { width: 100%; height: 39px }
   .devices { display: none }
 }

@@ -2,7 +2,6 @@ id = "deploy-server"
 version = 1
 group = "chain"
 title = "Deploy to a server over SSH"
-source_only = true
 phrases = [
   "(deploy|publish|ship) [this|the app|my app|this site] to [my|the|a] (server|linux server|ssh server) [over ssh|with rollback]",
   "deploy [this|the app|my app] (over|via) ssh [with rollback]",
@@ -69,4 +68,4 @@ ask = "Point {server.current} back to {previous} on {server.target}?"
 windows = "2026-12-25"
 macos = ""
 linux = ""
-note = "Local npm builds and HTTP tests with simulated SSH and SCP. Link swap and rollback also tested with GNU mv. No live deployment. Windows 0.2.0 predates this skill."
+note = "Local npm builds and HTTP tests with simulated SSH and SCP. Link swap and rollback also tested with GNU mv. No live deployment. Included in Windows 0.3.0."

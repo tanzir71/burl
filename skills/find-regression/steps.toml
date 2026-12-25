@@ -2,7 +2,6 @@ id = "find-regression"
 version = 1
 title = "Find what broke it"
 group = "chain"
-source_only = true
 phrases = [
   "(this|it|that) used to work",
   "find [out] (what|which commit) broke (this|it|the tests|the build)",
@@ -234,4 +233,4 @@ both = "git branch -D {revert.branch}"
 linux = ""
 macos = ""
 windows = "2026-12-25"
-note = "Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Windows 0.2.0 predates this skill."
+note = "Disposable Git histories with Node and Python. Tested an older passing tag, a verified revert and undo, refusal, cancellation, a skipped commit and exit 130. Included in Windows 0.3.0."

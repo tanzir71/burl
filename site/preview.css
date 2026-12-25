@@ -55,15 +55,11 @@
 .composer div { margin-top: .54cqw; font-size: .94cqw }
 .composer kbd { border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 .4cqw }
 .cursor { display: inline-block; vertical-align: middle; width: 2px; height: 1.4em; background: var(--accent-glass); margin-right: .7em }
-.needs-model { background: var(--bg-raised); padding: 16px; border: 1px solid var(--line-soft); border-radius: var(--radius-sheet) }
-.needs-model .button { display: inline-flex; margin-top: 12px; min-height: 28px }
-.needs-model kbd { font-size: 12px }
 .window [data-pending] { visibility: hidden }
 @media (max-width: 899px) {
   .window { display: block; aspect-ratio: auto; font-size: 13px; border: 0 }
   .threads, .history, .summary, .outcome, .composer div, .steps code, .rail div, .request small { display: none }
   .window svg, .window img { width: 16px; height: 16px }
-  .window .needs-model { margin-bottom: 12px }
   .window small, .window kbd { font-size: 12px }
   .terminal { padding: 0 12px 12px }
   .terminal .rail { margin: 0 -12px; padding: 0 14px; height: 40px; background: var(--bg-sunken); gap: 8px }

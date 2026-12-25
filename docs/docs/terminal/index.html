@@ -44,10 +44,10 @@
 <li>Ctrl Shift P opens the command palette. Ctrl plus and Ctrl minus change text size.</li>
 </ul>
 <p>Burl saves thread titles, folders, layout, completed command blocks and bookmarks locally in <code>%LOCALAPPDATA%\Burl\burl.db</code> on Windows. Commands and output can contain sensitive text. Putting a thread away keeps its history. Reopening a thread starts a fresh shell without rerunning its commands.</p>
-<h3>Thread groups in source builds</h3>
+<h3>Thread groups in 0.3</h3>
 <p>Press <strong>Ctrl Shift G</strong> to group the current thread. Type a name and press Enter to create a group, or use the arrow keys to choose an existing one. New threads opened with Ctrl Shift T inherit the current group.</p>
 <p>Click a group heading to fold or expand its open threads. Use Ctrl Shift P to rename, fold or leave the current group. Search by group name to find a thread again. Opening a thread expands its group.</p>
-<p>Group names and folds stay on this computer across restarts. Questions and failures stay visible above the groups. Running and Done keep their usual places. Windows 0.2.0 predates this feature.</p>
+<p>Group names and folds stay on this computer across restarts. Questions and failures stay visible above the groups. Running and Done keep their usual places.</p>
 <h2>Write a command</h2>
 <p>Enter runs a command. Shift Enter adds a line. Pasting into the composer leaves the text there for review, including line breaks. The folder, Git branch and active shell appear below your text.</p>
 <p>Commands use a monospaced font. When a line reads as a request, the typeface changes and a hint appears. Recognized requests open a <a href="../skills/">run sheet</a>. Ctrl I switches modes. Only switch a request to a command if you want the shell to run the exact text.</p>
@@ -76,10 +76,10 @@
 <h2>Select and copy</h2>
 <p>Drag across text to select it. Double-click to select a word or triple-click to select a line. Hold Shift while dragging if the program uses the mouse.</p>
 <p>Press Ctrl C to copy a selection. With no selection, Ctrl C interrupts the running program. Ctrl Shift C only copies.</p>
-<h3>Output links in source builds</h3>
+<h3>Output links in 0.3</h3>
 <p>Select part of a completed block and press <strong>Alt K</strong>. With no selection, Alt K uses the chosen block’s output. A filter limits the excerpt to matching rows. Commands and folder metadata stay out of the link.</p>
 <p>Check the masked preview for anything private. Press Enter to copy the link or Esc to cancel. A link holds up to 4 KiB of text. Select fewer lines if your chat app cuts off long links. Anyone with the link can read it. <a href="../../privacy/">How the link works</a>.</p>
-<p>Opening a link needs only a browser with JavaScript. Alt C copies the plain text from the page. Creating links requires a source build newer than Windows 0.2.0.</p>
+<p>Opening a link needs only a browser with JavaScript. Alt C copies the plain text from the page.</p>
 <h2>Paste</h2>
 <p>Press Ctrl V. Outside the composer, some programs treat pasted line breaks as Enter. In that case Burl asks before sending a multiline paste. Press Ctrl Enter to send it or Esc to cancel.</p>
 <h2>Scroll and follow links</h2>

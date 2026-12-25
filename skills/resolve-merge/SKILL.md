@@ -15,4 +15,4 @@ Open the repository root during a two-parent Git merge. Check the branch, both p
 
 Before committing, use the cancel-merge skill to abort. After committing, Burl can undo a clean local merge with no configured remotes if the branch and commit are unchanged.
 
-Burl runs `steps.toml` in this folder. This skill ships in source builds after Windows 0.2.0.
+Burl runs `steps.toml` in this folder. This skill ships with Burl 0.3.0 for Windows.

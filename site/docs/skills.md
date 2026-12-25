@@ -2,6 +2,14 @@
 
 Burl recognizes requests using local phrase rules. Try `free port 3000`, `undo my last commit`, or `get this project running`. Use Ctrl I to treat a line as a request when it starts with a program name. Review the [run sheet](../terminal/) before pressing Enter. An unmatched request stops. Select Browse skills to see what this build can do or try different words. Use `/skill` to pick a skill without guessing its phrase.
 
+## New in 0.3
+
+- Review a [merge conflict](../../skills/resolve-merge/), [sync a fork](../../skills/sync-fork/), [find a regression](../../skills/find-regression/) or [prepare a release](../../skills/ship-release/).
+- Type “fix the failing test” for a [reviewed test repair](../models/#fix-one-failing-test).
+- [Deploy over SSH](../../skills/deploy-server/), [rotate an SSH key](../../skills/rotate-ssh-key/), [rehearse a PostgreSQL migration](../../skills/migrate-postgres/) or [debug a container](../../skills/debug-container/).
+
+Read the test notes for each skill before using it on a live system. Several checks used simulated services. Work in a disposable project first and keep independent backups.
+
 ## What runs
 
 Each chain has a human-readable `SKILL.md` and a `steps.toml` file. Everyday commands share `everyday.toml`. You can browse [the catalogue](../../skills/) or inspect [the source files](https://github.com/tanzir71/burl/tree/main/skills).

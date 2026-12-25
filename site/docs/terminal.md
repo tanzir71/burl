@@ -22,13 +22,13 @@ Ctrl Shift T opens a thread in the current folder. The first command other than 
 
 Burl saves thread titles, folders, layout, completed command blocks and bookmarks locally in `%LOCALAPPDATA%\Burl\burl.db` on Windows. Commands and output can contain sensitive text. Putting a thread away keeps its history. Reopening a thread starts a fresh shell without rerunning its commands.
 
-### Thread groups in source builds
+### Thread groups in 0.3
 
 Press **Ctrl Shift G** to group the current thread. Type a name and press Enter to create a group, or use the arrow keys to choose an existing one. New threads opened with Ctrl Shift T inherit the current group.
 
 Click a group heading to fold or expand its open threads. Use Ctrl Shift P to rename, fold or leave the current group. Search by group name to find a thread again. Opening a thread expands its group.
 
-Group names and folds stay on this computer across restarts. Questions and failures stay visible above the groups. Running and Done keep their usual places. Windows 0.2.0 predates this feature.
+Group names and folds stay on this computer across restarts. Questions and failures stay visible above the groups. Running and Done keep their usual places.
 
 ## Write a command
 
@@ -69,13 +69,13 @@ Drag across text to select it. Double-click to select a word or triple-click to 
 
 Press Ctrl C to copy a selection. With no selection, Ctrl C interrupts the running program. Ctrl Shift C only copies.
 
-### Output links in source builds
+### Output links in 0.3
 
 Select part of a completed block and press **Alt K**. With no selection, Alt K uses the chosen block’s output. A filter limits the excerpt to matching rows. Commands and folder metadata stay out of the link.
 
 Check the masked preview for anything private. Press Enter to copy the link or Esc to cancel. A link holds up to 4 KiB of text. Select fewer lines if your chat app cuts off long links. Anyone with the link can read it. [How the link works](../../privacy/).
 
-Opening a link needs only a browser with JavaScript. Alt C copies the plain text from the page. Creating links requires a source build newer than Windows 0.2.0.
+Opening a link needs only a browser with JavaScript. Alt C copies the plain text from the page.
 
 ## Paste
 

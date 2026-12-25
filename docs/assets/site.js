@@ -94,14 +94,6 @@ function previews() {
     }
     const steps = find('.steps')
     steps.replaceChildren()
-    const message = find('.needs-model')
-    message.hidden = !run.needsModel
-    find('.sheet').hidden = !!run.needsModel
-    delete message.dataset.pending
-    if (run.needsModel) {
-      find('p', message).textContent = run.needsModel
-      reveal(message, 350)
-    }
     for (const [time, status, label, compact, code, risk, result] of run.steps) {
       const row = find('#step').content.firstElementChild.cloneNode(true)
       const [symbol, title, command, badge, state] = row.children

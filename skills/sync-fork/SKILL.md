@@ -16,4 +16,4 @@ Start at the root of a repository on the branch to update.
 
 Undo is local and available before pushing on a clean, unchanged branch. It leaves upstream, any backup branch and any stash in place. Use the merge review skill for conflicts.
 
-Burl runs `steps.toml` in this folder. This skill ships in source builds after Windows 0.2.0.
+Burl runs `steps.toml` in this folder. This skill ships with Burl 0.3.0 for Windows.

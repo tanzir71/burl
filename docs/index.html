@@ -65,7 +65,7 @@
         <div><span>3 h</span>Ubuntu<br><small>home folder</small></div>
         <div><span>5 h</span>Convert scans to WebP<br><small>rosid, main</small></div>
         <div class="shelves">Running &nbsp;1 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg><br>Done &nbsp;43 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg></div>
-        <div class="views">Skills &emsp; Settings</div>
+        <div class="views">Taste &emsp; Skills &emsp; Models &emsp; Sync</div>
       </div>
       <div class="terminal">
         <div class="rail"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z"/></svg> <span data-project></span><span class="slash">/</span><strong data-title></strong>
@@ -78,12 +78,11 @@
           <div class="steps"></div>
           <div class="keys"><b class="run"><span></span><kbd>Enter</kbd></b><b class="desktop">One step at a time <kbd>S</kbd></b><b>Edit steps <kbd>E</kbd></b><strong class="desktop">Cancel &nbsp; <kbd>Esc</kbd></strong></div>
         </div>
-        <div class="needs-model" hidden><p></p><a class="button primary" href="skills/">Browse skills <kbd>Enter</kbd></a></div>
         <div class="outcome" aria-live="polite"></div>
         <div class="composer">
           <span class="desktop">Slash for commands &nbsp; <kbd>/</kbd></span>
           <span class="cursor"></span><span class="desktop">Type a command, or say what you want</span><span class="phone">Say what you want</span>
-          <div><span><img src="assets/ring-skill-dark.svg" alt=""> No model</span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z"/></svg> <span data-path></span> &emsp; <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg> main</div>
+          <div><span><img src="assets/ring-local-dark.svg" alt=""> qwen3.5:4b</span><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z"/></svg> <span data-path></span> &emsp; <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,64a32,32,0,1,0-40,31v17a8,8,0,0,1-8,8H96a23.84,23.84,0,0,0-8,1.38V95a32,32,0,1,0-16,0v66a32,32,0,1,0,16,0V144a8,8,0,0,1,8-8h88a24,24,0,0,0,24-24V95A32.06,32.06,0,0,0,232,64ZM64,64A16,16,0,1,1,80,80,16,16,0,0,1,64,64ZM96,192a16,16,0,1,1-16-16A16,16,0,0,1,96,192ZM200,80a16,16,0,1,1,16-16A16,16,0,0,1,200,80Z"/></svg> main</div>
         </div>
       </div>
     </div>
@@ -94,9 +93,9 @@
   "prompt": "get this project running",
   "title": "Set up plotlume",
   "folder": "plotlume",
-  "caption": "Set up a cloned repo, no model used",
+  "caption": "Set up a cloned repo, 4 blanks filled on this machine",
   "summary": "Stops for you at 3 of them",
-  "end": "Finished when localhost:5173 answers.",
+  "end": "Finished when localhost:5173 answers. Opening servers in a new tab comes from your taste.",
   "history": [
     [
       "ls",
@@ -163,7 +162,7 @@
     [
       2010,
       "waiting",
-      "Check that port 5173 answers",
+      "Wait for an answer on port 5173",
       "Wait for port 5173",
       "up to 30 s",
       "",
@@ -391,9 +390,9 @@
   "prompt": "fix the failing test",
   "title": "Keep tab order after restart",
   "folder": "ingle",
-  "caption": "One failed test · session_restore",
-  "summary": "",
-  "end": "No commands ran. Your files are unchanged.",
+  "caption": "Fix one failing test · qwen3.5:4b",
+  "summary": "Review the change before writing it",
+  "end": "Finished when all 214 tests pass. The test count must stay the same or increase.",
   "history": [
     [
       "git status -sb",
@@ -411,31 +410,37 @@
       "1 failed, 213 passed"
     ]
   ],
-  "needsModel": "Fixing this test needs a model. This version can run a built-in skill or a command.",
-  "steps": []
+  "steps": [
+    [100, "done", "Save a restore point", "", "refs/burl/0412", "Changes files", "done"],
+    [450, "done", "Find the failing test", "", "session_restore::keeps_tab_order", "Reads only", "done"],
+    [810, "done", "Read the function", "", "src/session.rs · restore_tabs", "Reads only", "done"],
+    [1120, "ask", "Review the proposed patch", "Review the patch", "src/session.rs · 3 lines changed", "Changes files", "asks first"],
+    [1480, "waiting", "Run the focused test", "Run this test", "cargo test session_restore::keeps_tab_order", "", "if approved"],
+    [1840, "waiting", "Run the whole suite", "Run all tests", "cargo test", "", "if passed"]
+  ]
 }
 </script>
     <noscript>Enable JavaScript to play these design previews.</noscript>
   </section>
   <dl class="facts ui-body">
-    <div><dt>Built for</dt><dd>Windows</dd></div>
-    <div><dt>Shell</dt><dd>PowerShell</dd></div>
-    <div><dt>Local models · source only</dt><dd>Ollama, LM Studio, llama.cpp</dd></div>
-    <div><dt>Bigger models · source only</dt><dd>OpenRouter</dd></div>
+    <div><dt>Runs on</dt><dd><a href="docs/install/">Windows, Linux (source)</a></dd></div>
+    <div><dt>Shells</dt><dd>PowerShell, bash, zsh, fish</dd></div>
+    <div><dt>Local models</dt><dd>Ollama, LM Studio, llama.cpp</dd></div>
+    <div><dt>Bigger models</dt><dd>OpenRouter</dd></div>
     <div><dt>Licence</dt><dd>Apache 2.0</dd></div>
   </dl>
 </div>
 <section class="feature"><div class="wrap">
   <div><h2 class="site-headline">It tries the smallest thing first</h2>
-    <p>Each request stops at the first ring that can settle it.<span class="desktop"> Commands, skills and known errors work without a model.</span></p>
+    <p>Each request stops at the first ring that can settle it.<span class="desktop"> Most of the work happens before any model is asked.</span></p>
   </div>
   <div class="layers">
-    <svg class="rings" viewBox="0 0 300 300" aria-hidden="true"><g class="remote"><circle class="grain" cx="150" cy="194" r="104"/><circle class="grain" cx="150" cy="190" r="108"/><circle class="grain" cx="150" cy="186" r="112"/><circle class="grain" cx="150" cy="182" r="116"/><circle class="grain" cx="150" cy="178" r="120"/><circle class="grain" cx="150" cy="174" r="124"/><circle class="grain" cx="150" cy="170" r="128"/><circle class="grain" cx="150" cy="166" r="132"/><circle class="grain" cx="150" cy="162" r="136"/><circle class="grain" cx="150" cy="158" r="140"/><circle class="grain" cx="150" cy="154" r="144"/><circle class="edge" cx="150" cy="150" r="148"/><path d="M239 32H328"/><circle class="pin" cx="239" cy="32" r="2.5"/></g><g class="model"><circle class="grain" cx="150" cy="234" r="64"/><circle class="grain" cx="150" cy="230" r="68"/><circle class="grain" cx="150" cy="226" r="72"/><circle class="grain" cx="150" cy="222" r="76"/><circle class="grain" cx="150" cy="218" r="80"/><circle class="grain" cx="150" cy="214" r="84"/><circle class="grain" cx="150" cy="210" r="88"/><circle class="grain" cx="150" cy="206" r="92"/><circle class="grain" cx="150" cy="202" r="96"/><circle class="edge" cx="150" cy="198" r="100"/><path d="M189 106H328"/><circle class="pin" cx="189" cy="106" r="2.5"/></g><g class="skill"><circle class="grain" cx="150" cy="268" r="30"/><circle class="grain" cx="150" cy="264" r="34"/><circle class="grain" cx="150" cy="260" r="38"/><circle class="grain" cx="150" cy="256" r="42"/><circle class="grain" cx="150" cy="252" r="46"/><circle class="grain" cx="150" cy="248" r="50"/><circle class="grain" cx="150" cy="244" r="54"/><circle class="grain" cx="150" cy="240" r="58"/><circle class="edge" cx="150" cy="236" r="62"/><path d="M177 180H328"/><circle class="pin" cx="177" cy="180" r="2.5"/></g><g class="shell"><circle class="edge" cx="150" cy="270" r="28"/><path d="M173 254H328"/><circle class="pin" cx="173" cy="254" r="2.5"/></g></svg>
+    <svg class="rings" viewBox="0 0 300 300" aria-hidden="true"><g class="remote"><circle class="grain" cx="150" cy="194" r="104"/><circle class="grain" cx="150" cy="190" r="108"/><circle class="grain" cx="150" cy="186" r="112"/><circle class="grain" cx="150" cy="182" r="116"/><circle class="grain" cx="150" cy="178" r="120"/><circle class="grain" cx="150" cy="174" r="124"/><circle class="grain" cx="150" cy="170" r="128"/><circle class="grain" cx="150" cy="166" r="132"/><circle class="grain" cx="150" cy="162" r="136"/><circle class="grain" cx="150" cy="158" r="140"/><circle class="grain" cx="150" cy="154" r="144"/><circle class="edge" cx="150" cy="150" r="148"/><path d="M239.33 32H328"/><circle class="pin" cx="239.33" cy="32" r="2.5"/></g><g class="model"><circle class="grain" cx="150" cy="234" r="64"/><circle class="grain" cx="150" cy="230" r="68"/><circle class="grain" cx="150" cy="226" r="72"/><circle class="grain" cx="150" cy="222" r="76"/><circle class="grain" cx="150" cy="218" r="80"/><circle class="grain" cx="150" cy="214" r="84"/><circle class="grain" cx="150" cy="210" r="88"/><circle class="grain" cx="150" cy="206" r="92"/><circle class="grain" cx="150" cy="202" r="96"/><circle class="edge" cx="150" cy="198" r="100"/><path d="M189.19 106H328"/><circle class="pin" cx="189.19" cy="106" r="2.5"/></g><g class="skill"><circle class="grain" cx="150" cy="266" r="32"/><circle class="grain" cx="150" cy="262" r="36"/><circle class="grain" cx="150" cy="258" r="40"/><circle class="grain" cx="150" cy="254" r="44"/><circle class="grain" cx="150" cy="250" r="48"/><circle class="grain" cx="150" cy="246" r="52"/><circle class="grain" cx="150" cy="242" r="56"/><circle class="grain" cx="150" cy="238" r="60"/><circle class="edge" cx="150" cy="236" r="62"/><path d="M176.61 180H328"/><circle class="pin" cx="176.61" cy="180" r="2.5"/></g><g class="shell"><circle class="edge" cx="150" cy="270" r="28"/><path d="M172.98 254H328"/><circle class="pin" cx="172.98" cy="254" r="2.5"/></g></svg>
     <div>
-      <div class="legend"><small>Layer</small><small>Action</small></div>
-      <a class="remote" href="docs/models/"><strong>OpenRouter</strong> <code>fix the failing test</code><small>source only</small><p>One failed step, if you allow it</p></a>
-      <a class="model" href="docs/models/"><strong>Local model</strong> <code>half-size every png here</code><small>source only</small><p>Fills in blanks, or writes one command</p></a>
-      <a class="skill" href="skills/free-port/"><strong>Skills</strong> <code>port 3000 is taken</code><small>shows steps</small><p>Tested steps, matched by phrase or error</p></a>
+      <div class="legend"><small>Layer</small><small>Target</small></div>
+      <a class="remote" href="docs/models/"><strong>OpenRouter</strong> <code>fix the failing test</code><small>about $0.002</small><p>One failed step, if you allow it</p></a>
+      <a class="model" href="docs/models/"><strong>Local model</strong> <code>half-size every png here</code><small>about 2 s</small><p>Fills in blanks, or writes one command</p></a>
+      <a class="skill" href="skills/free-port/"><strong>Skills</strong> <code>port 3000 is taken</code><small>under 100 ms</small><p>Tested steps, matched by phrase or error</p></a>
       <a class="shell" href="docs/terminal/"><strong>Your shell</strong> <code>git status</code><small>as typed</small><p>A command is a command</p></a>
     </div>
   </div>
@@ -467,7 +472,7 @@
       <div class="desktop"><small>Tue</small><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg> Tidy old branches</div>
       <div class="desktop"><small>Mon</small><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg> Fix the tray icon</div>
       <div class="desktop more">Show 40 more</div>
-      <div class="tools">Skills &emsp; Settings</div>
+      <div class="tools">Taste &emsp; Skills &emsp; Models &emsp; Sync</div>
     </div>
     <dl class="notes desktop">
       <dt>It names itself</dt><dd>After the first thing you run or ask.</dd>
@@ -480,7 +485,7 @@
 </div></section>
 <section class="feature"><div class="wrap">
   <div><h2 class="site-headline">Chains that know when to stop</h2>
-    <p>Each skill shows its steps, asks at the risky ones and ends with a check.<span class="desktop"> You can add stops before it runs.</span></p>
+    <p>Each skill shows its steps, asks at the risky ones and ends with a check.<span class="desktop"> You can add stops before any step runs.</span></p>
   </div>
   <div>
     <div class="cleanup ui-body desktop" data-theme="dark">
@@ -505,7 +510,7 @@
 </div></section>
 <section class="feature habit"><div class="wrap">
   <div><h2 class="site-headline">It learns how you work, and shows you why</h2>
-    <p class="desktop">Change npm to pnpm a few times and Burl starts with pnpm. Each <a href="docs/settings/">habit</a> lists the edits that taught it and never skips a question.</p>
+    <p class="desktop">Change npm to pnpm a few times and it starts with pnpm. A <a href="docs/settings/">habit</a> lists the commands that taught it, and never skips a question.</p>
   </div>
   <div class="learning ui-body">
     <div class="evidence">
@@ -513,7 +518,7 @@
       <div><code>npm install</code><code>pnpm install</code><small class="desktop">18 Dec</small></div>
       <div><code>npm i zod</code><code>pnpm add zod</code><small class="desktop">19 Dec</small></div>
       <div class="desktop"><code>npm run dev</code><code>pnpm dev</code><small>19 Dec</small></div>
-      <div><code>npm test</code><code>pnpm test</code><small class="desktop">Today</small></div>
+      <div><code>npx vitest</code><code>pnpm vitest</code><small class="desktop">Today</small></div>
       <small class="desktop"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,66.34l-40-40A8,8,0,0,0,168,24H88A16,16,0,0,0,72,40V56H56A16,16,0,0,0,40,72V216a16,16,0,0,0,16,16H168a16,16,0,0,0,16-16V200h16a16,16,0,0,0,16-16V72A8,8,0,0,0,213.66,66.34ZM168,216H56V72h76.69L168,107.31v84.53c0,.06,0,.11,0,.16s0,.1,0,.16V216Zm32-32H184V104a8,8,0,0,0-2.34-5.66l-40-40A8,8,0,0,0,136,56H88V40h76.69L200,75.31Zm-56-32a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h48A8,8,0,0,1,144,152Zm0,32a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h48A8,8,0,0,1,144,184Z"/></svg> .burl/taste/packages.md</small>
     </div>
     <div class="confidence desktop">
@@ -538,7 +543,7 @@
 </div></section>
 <section class="feature habit"><div class="wrap">
   <div><h2 class="site-headline">The same taste on every computer</h2>
-    <p><a href="docs/settings/">Sync habits and skills</a> through a private GitHub repo you own.<span class="desktop"> Review the files before the first push and whenever a file is new.</span></p>
+    <p><a href="docs/settings/">Taste and skills</a> go to a private GitHub repo you own.<span class="desktop"> No account with us and no server in between.</span> You review files before sync starts.</p>
   </div>
   <div class="sync-map ui-body">
     <div class="devices desktop">
@@ -578,12 +583,12 @@ computers.md</pre>
 </div></section>
 <section class="feature machine"><div class="wrap">
   <div><h2 class="site-headline">Your machine first</h2>
-    <p class="desktop">Burl finds <a href="docs/models/">Ollama, LM Studio and llama.cpp</a> on your computer. OpenRouter is for the odd step that needs more.</p>
-    <p class="phone"><a href="docs/models/">Ollama, LM Studio and llama.cpp</a> run locally.</p>
+    <p class="desktop">Finds <a href="docs/models/">Ollama, LM Studio and llama.cpp</a> by itself and talks to them directly. OpenRouter is for the odd step that needs more.</p>
+    <p class="phone"><a href="docs/models/">Ollama, LM Studio and llama.cpp</a>, with no relay.</p>
   </div>
   <div>
     <div class="excerpt desktop ui-body">
-      <div><span class="leaves"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg></span> <strong>One failed step, ready to review</strong><small>Example estimate · $0.002</small></div>
+      <div><span class="leaves"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg></span> <strong>OpenRouter preview for one failed step</strong><small>2.1k tokens, about $0.002</small></div>
       <dl>
         <dt>goal</dt><dd>make session_restore::keeps_tab_order pass</dd>
         <dt>step</dt><dd>patch src/session.rs, lines 70 to 110</dd>
@@ -595,7 +600,7 @@ computers.md</pre>
     <dl class="guarantees ui-body">
       <div class="desktop"><dt>Suits ordinary laptops</dt><dd>The default model is a 4 GB download.</dd></div>
       <div><dt>Works with no connection</dt><dd>Shell, skills and local models carry on.</dd></div>
-      <div><dt class="desktop">A spend limit from day one</dt><dt class="phone">Optional OpenRouter</dt><dd>Up to $10 per key. Review each estimate.</dd></div>
+      <div><dt class="desktop">A spend limit from day one</dt><dt class="phone">Optional OpenRouter</dt><dd class="desktop">Up to $10 per key. Review each estimate.</dd><dd class="phone">With a spend limit from day one.</dd></div>
       <div class="phone"><dt>You see what leaves</dt><dd>40 error lines at most, with known secrets hidden.</dd></div>
     </dl>
   </div>
@@ -607,10 +612,11 @@ computers.md</pre>
   <table class="comparison ui-body">
     <thead><tr><td></td><th scope="col">Burl</th><th scope="col">Warp</th></tr></thead>
     <tbody>
-      <tr><th scope="row">First launch</th><td>Works offline</td><td><a href="https://docs.warp.dev/support-and-community/troubleshooting-and-support/using-warp-offline/">Requires a connection</a></td></tr>
-      <tr><th scope="row">Without a connection</th><td>Shell and local skills</td><td><a href="https://docs.warp.dev/support-and-community/troubleshooting-and-support/using-warp-offline/">Terminal after setup, no agent</a></td></tr>
-      <tr><th scope="row">Usage reports</th><td>None</td><td><a href="https://docs.warp.dev/support-and-community/privacy-and-security/privacy/">Controlled in privacy settings</a></td></tr>
-      <tr><th scope="row">Licence</th><td>Apache 2.0</td><td><a href="https://github.com/warpdotdev/warp#licensing">AGPL v3, with MIT for the UI framework</a></td></tr>
+      <tr><th scope="row">Local models</th><td>Direct, on localhost</td><td><a href="https://docs.warp.dev/agents/inference/custom-inference-endpoint/">Need a public address<span class="desktop">, such as a tunnel</span></a></td></tr>
+      <tr class="desktop"><th scope="row">Without a connection</th><td>Shell, skills and local model</td><td><a href="https://docs.warp.dev/support-and-community/troubleshooting-and-support/using-warp-offline/">Terminal after setup, no agent</a></td></tr>
+      <tr><th scope="row">Learned habits</th><td>In files you can read and edit</td><td><a href="https://docs.warp.dev/agents/capabilities/rules/">Written rules in Warp Drive or project files such as AGENTS.md</a></td></tr>
+      <tr class="desktop"><th scope="row">Usage reports</th><td>None</td><td><a href="https://docs.warp.dev/support-and-community/privacy-and-security/privacy/">Controlled in privacy settings</a></td></tr>
+      <tr><th scope="row">Licence</th><td>Apache 2.0, all of it</td><td><a href="https://github.com/warpdotdev/warp#licensing">AGPL v3<span class="desktop">, with MIT for the UI framework</span><span class="phone">&nbsp;and MIT</span></a></td></tr>
     </tbody>
   </table>
 </div></section>

@@ -14,7 +14,7 @@ Daily update checks are off initially. If you turn them on, Burl requests releas
 
 ## Output links
 
-In source builds, Alt K prepares an output link locally. Review the text before copying it. Burl masks recognized secrets, but it can miss sensitive details. The link includes the preview as readable data after the #. This part stays out of the request for the page. The reader displays it as plain text in your browser.
+In Burl 0.3, Alt K prepares an output link locally. Review the text before copying it. Burl masks recognized secrets, but it can miss sensitive details. The link includes the preview as readable data after the #. This part stays out of the request for the page. The reader displays it as plain text in your browser.
 
 The link is unencrypted and cannot be revoked. Anyone who sees it can read and forward the output. Clipboard tools, chat services and browser history may keep copies.
 

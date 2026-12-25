@@ -36,7 +36,6 @@
 version = 1
 title = &quot;Back up and migrate PostgreSQL&quot;
 group = &quot;chain&quot;
-source_only = true
 phrases = [
   &quot;(run|apply|test) [the|my|a|this] (migration|postgres migration|postgresql migration|database migration)&quot;,
   &quot;(back up and migrate|migrate) [my|the|this] (postgres|postgresql|postgres database|postgresql database)&quot;,
@@ -102,13 +101,13 @@ ask = &quot;Restore {db.address} from backup? Later writes will be absent from t
 linux = &quot;&quot;
 macos = &quot;&quot;
 windows = &quot;2026-12-25&quot;
-note = &quot;Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Windows 0.2.0 predates this skill.&quot;
+note = &quot;Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Included in Windows 0.3.0.&quot;
 </pre>
 <h2>Say any of these</h2><div class="examples"><code>run the migration</code><code>apply my migration</code></div>
 <div class="switch"><h2>What it runs</h2><div><button data-shell="sh" aria-pressed="true">bash and zsh</button><button data-shell="pwsh" aria-pressed="false">PowerShell</button></div></div>
-<p class="muted">5 steps · Source build only · Templates only. Replace the values in braces before use.</p>
+<p class="muted">5 steps · Templates only. Replace the values in braces before use.</p>
 <ol><li><div class="step-title"><strong>Choose the database, SQL file and health URL</strong><span class="">Reads only</span></div><div class="sh"><small>Built-in action · migrate</small></div><div class="pwsh"><small>Built-in action · migrate</small></div></li><li><div class="step-title"><strong>Back up and inspect the archive</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><small>Built-in action · migrate</small></div><div class="pwsh"><small>Built-in action · migrate</small></div></li><li><div class="step-title"><strong>Restore a separate copy and try the migration</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><small>Built-in action · migrate</small></div><div class="pwsh"><small>Built-in action · migrate</small></div></li><li><div class="step-title"><strong>Recheck and migrate the original database</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><small>Built-in action · migrate</small></div><div class="pwsh"><small>Built-in action · migrate</small></div></li><li><div class="step-title"><strong>Compare schema and row counts, then check the app</strong><span class="danger">Hard to undo</span><span class="leaves">Leaves this machine</span><span>Asks you</span></div><div class="sh"><small>Built-in action · migrate</small></div><div class="pwsh"><small>Built-in action · migrate</small></div></li></ol>
-</section><dl><dt>Finished when</dt><dd>Verified {db.address} against the rehearsal. Healthy app. Backup · {db.backup}</dd><dt>Way back</dt><dd>Restore to a separate database and switch names</dd><dt>Tested on</dt><dd>Windows, 2026-12-25</dd><dt>Not tested yet</dt><dd>Linux, macOS</dd><dt>Test notes</dt><dd>Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Windows 0.2.0 predates this skill.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/migrate-postgres/steps.toml">skills/migrate-postgres/steps.toml</a></dd></dl></div></main>
+</section><dl><dt>Finished when</dt><dd>Verified {db.address} against the rehearsal. Healthy app. Backup · {db.backup}</dd><dt>Way back</dt><dd>Restore to a separate database and switch names</dd><dt>Tested on</dt><dd>Windows, 2026-12-25</dd><dt>Not tested yet</dt><dd>Linux, macOS</dd><dt>Test notes</dt><dd>Disposable PostgreSQL 16.16 cluster with local HTTP checks. Tested replay, transaction failure, changed inputs, approval, restore and data retention. Included in Windows 0.3.0.</dd><dt>File</dt><dd><a href="https://github.com/tanzir71/burl/blob/main/skills/migrate-postgres/steps.toml">skills/migrate-postgres/steps.toml</a></dd></dl></div></main>
 <footer><div class="wrap">
   <section><a href="../../privacy/"><strong>Privacy</strong></a><p>No tracking or usage reports. Daily update checks contact GitHub only if you switch them on.</p></section>
   <section><strong>About the installers</strong><p>Not signed yet, so Windows will ask once. See the <a href="../../docs/signing/">Code signing policy</a> for checksums and source.</p></section>

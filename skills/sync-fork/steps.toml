@@ -2,7 +2,6 @@ id = "sync-fork"
 version = 1
 title = "Sync a fork"
 group = "chain"
-source_only = true
 guard = "git rev-parse HEAD"
 phrases = [
   "(update|sync|synchronize|refresh) [my|our|this|the|a] [github|git] fork [with upstream|from upstream|with the original]",
@@ -155,4 +154,4 @@ both = "git reset --keep {fork.base}"
 linux = ""
 macos = ""
 windows = "2026-12-25"
-note = "Windows 0.2.0 predates this skill. Local Git remotes covered fast-forward, a backup branch, merge, stash and reapply, changed destinations, push and undo. A local GitHub CLI fixture supplied the parent."
+note = "Included in Windows 0.3.0. Local Git remotes covered fast-forward, a backup branch, merge, stash and reapply, changed destinations, push and undo. A local GitHub CLI fixture supplied the parent."

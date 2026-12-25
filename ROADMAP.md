@@ -221,11 +221,11 @@ All 116 default workspace checks, 474 reference cases, strict Clippy and 51 site
 
 **2026-12-25** — In source builds, Ctrl Shift G groups a thread. New threads inherit the current group. Search finds groups and the palette renames, folds or leaves them. The sidebar follows the existing Running and Done style, with failures and questions above the groups.
 Five thread tests, an eight-thread restart across processes, eight app tests, strict Clippy and 51 site pages passed. Native Windows previews checked the sidebar and group picker with Ctrl Shift G and Enter.
-Groups stay local and support names up to 48 characters. Older saved sessions open ungrouped. [Controls](site/docs/terminal.md#thread-groups-in-source-builds) describe the source feature. Windows 0.2.0 predates it.
+Groups stay local and support names up to 48 characters. Older saved sessions open ungrouped. [Controls](site/docs/terminal.md#thread-groups-in-03) describe the source feature. Windows 0.2.0 predates it.
 
 - [x] Snippets of output as links
 
-**2026-12-25** — [Alt K](site/docs/terminal.md#output-links-in-source-builds) previews masked output from a selection or filtered block. Enter copies the reviewed text in a URL fragment. Esc clears the preview. Link creation requires a source build.
+**2026-12-25** — [Alt K](site/docs/terminal.md#output-links-in-03) previews masked output from a selection or filtered block. Enter copies the reviewed text in a URL fragment. Esc clears the preview. Link creation requires a source build.
 The Windows preview, workspace tests, strict Clippy, 474 reference cases and 52 site pages passed. Chromium and WebKit checks covered plain text, invalid links, clipboard actions and requests at 1440, 390 and 320 pixels.
 Links hold up to 4 KiB. The [reader](https://tanzir71.github.io/burl/snippet/) needs JavaScript. Anyone with the link can read it, so check for secrets that masking might miss.
 

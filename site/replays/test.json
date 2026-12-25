@@ -2,9 +2,9 @@
   "prompt": "fix the failing test",
   "title": "Keep tab order after restart",
   "folder": "ingle",
-  "caption": "One failed test · session_restore",
-  "summary": "",
-  "end": "No commands ran. Your files are unchanged.",
+  "caption": "Fix one failing test · qwen3.5:4b",
+  "summary": "Review the change before writing it",
+  "end": "Finished when all 214 tests pass. The test count must stay the same or increase.",
   "history": [
     [
       "git status -sb",
@@ -22,6 +22,12 @@
       "1 failed, 213 passed"
     ]
   ],
-  "needsModel": "Fixing this test needs a model. This version can run a built-in skill or a command.",
-  "steps": []
+  "steps": [
+    [100, "done", "Save a restore point", "", "refs/burl/0412", "Changes files", "done"],
+    [450, "done", "Find the failing test", "", "session_restore::keeps_tab_order", "Reads only", "done"],
+    [810, "done", "Read the function", "", "src/session.rs · restore_tabs", "Reads only", "done"],
+    [1120, "ask", "Review the proposed patch", "Review the patch", "src/session.rs · 3 lines changed", "Changes files", "asks first"],
+    [1480, "waiting", "Run the focused test", "Run this test", "cargo test session_restore::keeps_tab_order", "", "if approved"],
+    [1840, "waiting", "Run the whole suite", "Run all tests", "cargo test", "", "if passed"]
+  ]
 }

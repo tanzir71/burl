@@ -2,7 +2,6 @@ id = "resolve-merge"
 version = 1
 title = "Resolve a merge conflict"
 group = "chain"
-source_only = true
 guard = "git rev-parse HEAD"
 phrases = [
   "[help] with [this|the|my|these] [merge|git] (conflict|conflicts)",
@@ -121,4 +120,4 @@ both = "git reset --hard {base}"
 linux = ""
 macos = ""
 windows = "2026-12-25"
-note = "Windows 0.2.0 predates this skill. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo."
+note = "Included in Windows 0.3.0. Temporary Git repositories covered two text conflicts, manual editing, stale reviews, cancellation, abort, passing and failing tests, commit and local undo."
